@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\DataTables\PengajuanCutiDataTable;
+use App\Http\Requests\ReviewPengajuanCutiRequest;
+use App\Http\Requests\StorePengajuanCutiRequest;
+use App\Models\ActivityLog;
+use App\Models\JenisCuti;
+use App\Models\Pegawai;
+use App\Models\PengajuanCuti;
+use App\Models\PeriodeCuti;
+use App\Models\UnitKerja;
+use App\Services\PengajuanCutiService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+
+class PengajuanCutiController extends Controller
+{
+    public function index(PengajuanCutiDataTable $dataTable): JsonResponse|View
+    {
+        $user = Auth::user();
+        $canReview = $user->hasPermission('cuti.approve');
+        $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
+        $unitKerjas = UnitKerja::query()->orderBy('nama')->get(['id', 'kode', 'nama']);
+        $periodeCutis = PeriodeCuti::query()
+            ->orderByDesc('tanggal_mulai')
+            ->orderByDesc('id')
+            ->get(['id', 'kode', 'nama', 'tanggal_mulai', 'tanggal_selesai']);
+        $jenisCutis = JenisCuti::query()->orderBy('nama')->get(['id', 'nama', 'standar_cuti']);
+
+        $requestedUnitId = request()->integer('unit_kerja_id');
+        $requestedPeriodId = request()->integer('periode_cuti_id');
+        $requestedStatus = request()->query('status');
+
+        $selectedUnitId = $unitKerjas->contains('id', $requestedUnitId) ? $requestedUnitId : null;
+        $selectedPeriodId = $periodeCutis->contains('id', $requestedPeriodId)
+            ? $requestedPeriodId
+            : $periodeCutis->first()?->id;
+        $selectedStatus = is_string($requestedStatus) && array_key_exists($requestedStatus, PengajuanCuti::STATUSES)
+            ? $requestedStatus
+            : PengajuanCuti::STATUS_DIAJUKAN;
+
+        $dataTable->setReviewAccess($canReview);
+
+        return $dataTable->render('layouts.pages.pengajuan-cuti.index', [
+            'unitKerjas' => $unitKerjas,
+            'periodeCutis' => $periodeCutis,
+            'jenisCutis' => $jenisCutis,
+            'selectedUnitId' => $selectedUnitId,
+            'selectedPeriodId' => $selectedPeriodId,
+            'selectedStatus' => $selectedStatus,
+            'canReview' => $canReview,
+            'canCreate' => $user->hasPermission('cuti.create'),
+            'canSubmit' => $user->hasPermission('cuti.create')
+                && $pegawai !== null
+                && $periodeCutis->isNotEmpty()
+                && $jenisCutis->isNotEmpty(),
+            'pegawai' => $pegawai,
+        ]);
+    }
+
+    public function store(
+        StorePengajuanCutiRequest $request,
+        PengajuanCutiService $pengajuanCutiService,
+    ): RedirectResponse {
+        $pegawai = Pegawai::query()->where('user_id', $request->user()->id)->first();
+
+        if ($pegawai === null) {
+            throw ValidationException::withMessages([
+                'pegawai' => 'Akun ini belum terhubung dengan data pegawai.',
+            ]);
+        }
+
+        $validated = $request->validated();
+        $pengajuan = $pengajuanCutiService->submit($pegawai, $validated);
+
+        ActivityLog::record(
+            Auth::user(),
+            'system',
+            'Mengajukan Cuti',
+            "Pengajuan {$pengajuan->jenisCuti->nama} selama {$pengajuan->lama_cuti} hari kerja.",
+            'info',
+        );
+
+        return redirect()
+            ->route('pengajuan-cuti.index', [
+                'periode_cuti_id' => $pengajuan->periode_cuti_id,
+                'status' => PengajuanCuti::STATUS_DIAJUKAN,
+            ])
+            ->with('success', 'Pengajuan cuti berhasil dikirim.');
+    }
+
+    public function review(
+        ReviewPengajuanCutiRequest $request,
+        PengajuanCutiService $pengajuanCutiService,
+    ): RedirectResponse {
+        $validated = $request->validated();
+        $selectedIds = array_map('intval', $validated['selected_ids']);
+        $note = isset($validated['catatan_validasi']) ? trim($validated['catatan_validasi']) : null;
+        $count = $pengajuanCutiService->review(
+            $selectedIds,
+            $validated['action'],
+            $note ?: null,
+            $request->user(),
+        );
+        $statusLabel = PengajuanCuti::STATUSES[$validated['action']];
+        $actionLabel = match ($validated['action']) {
+            PengajuanCuti::STATUS_DISETUJUI => 'Menyetujui',
+            PengajuanCuti::STATUS_DITOLAK => 'Menolak',
+            PengajuanCuti::STATUS_DIBATALKAN => 'Membatalkan',
+        };
+
+        ActivityLog::record(
+            Auth::user(),
+            'system',
+            "{$actionLabel} Pengajuan Cuti",
+            "Memproses {$count} pengajuan cuti menjadi status {$statusLabel}.",
+            $validated['action'] === PengajuanCuti::STATUS_DISETUJUI ? 'success' : 'warning',
+        );
+
+        $filters = array_filter([
+            'unit_kerja_id' => $validated['unit_kerja_id'] ?? null,
+            'periode_cuti_id' => $validated['periode_cuti_id'] ?? null,
+            'status' => $validated['status_filter'] ?? null,
+        ], fn (mixed $value): bool => $value !== null && $value !== '');
+
+        return redirect()
+            ->route('pengajuan-cuti.index', $filters)
+            ->with('success', "{$count} pengajuan cuti berhasil diproses menjadi {$statusLabel}.");
+    }
+}

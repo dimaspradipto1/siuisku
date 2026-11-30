@@ -44,6 +44,7 @@ use App\Http\Controllers\OutputPenelitianController;
 use App\Http\Controllers\PangkatController;
 use App\Http\Controllers\PekerjaanController;
 use App\Http\Controllers\PerguruanTinggiController;
+use App\Http\Controllers\PengajuanCutiController;
 use App\Http\Controllers\PeriodeCutiController;
 use App\Http\Controllers\PresensiMesinController;
 use App\Http\Controllers\ProdiPerguruanTinggiController;
@@ -206,6 +207,12 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('import', 'import')->middleware('permission:cuti.create')->name('import');
         Route::post('generate', 'generate')->middleware('permission:cuti.create')->name('generate');
         Route::put('{jatah_cuti}', 'update')->middleware('permission:cuti.update')->name('update');
+    });
+
+    Route::middleware('permission:cuti.view')->prefix('pengajuan-cuti')->name('pengajuan-cuti.')->controller(PengajuanCutiController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('permission:cuti.create')->name('store');
+        Route::post('review', 'review')->middleware('permission:cuti.approve')->name('review');
     });
 
     Route::middleware('permission:kehadiran.view')->prefix('rekap-kehadiran')->name('rekap-kehadiran.')->controller(RekapKehadiranController::class)->group(function () {

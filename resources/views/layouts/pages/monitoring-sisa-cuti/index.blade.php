@@ -92,8 +92,8 @@
       </div>
 
       <div class="alert alert-light border py-2 small" role="note">
-        Data pemakaian permohonan cuti belum tersedia. Kolom <strong>Cuti Dipakai</strong> dan <strong>Sisa Cuti</strong>
-        ditampilkan sebagai “-” sampai sumber pemakaian cuti tersedia; nilai tersebut tidak dianggap 0.
+        <strong>Cuti Dipakai</strong> dihitung dari pengajuan berstatus Disetujui. Pengajuan yang masih menunggu validasi
+        tidak dihitung sebagai pemakaian, tetapi tetap memesan jatah agar pengajuan tidak melebihi saldo.
       </div>
 
       <div class="card border-top border-success">
@@ -184,9 +184,9 @@
             <dt class="col-sm-4">Jumlah Cuti</dt>
             <dd class="col-sm-8" data-detail="jumlah">-</dd>
             <dt class="col-sm-4">Cuti Dipakai</dt>
-            <dd class="col-sm-8">Belum tersedia</dd>
+            <dd class="col-sm-8" data-detail="dipakai">-</dd>
             <dt class="col-sm-4">Sisa Cuti</dt>
-            <dd class="col-sm-8">Belum tersedia</dd>
+            <dd class="col-sm-8" data-detail="sisa">-</dd>
           </dl>
         </div>
       </div>

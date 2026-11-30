@@ -3,6 +3,7 @@
 namespace App\DataTables;
 
 use App\Models\JatahCuti;
+use App\Models\PengajuanCuti;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
@@ -20,13 +21,17 @@ class MonitoringSisaCutiDataTable extends DataTable
             ->editColumn('jumlah_cuti', function (JatahCuti $item) {
                 return e($this->formatQuantity((float) $item->jumlah_cuti));
             })
-            ->addColumn('cuti_dipakai', '<span class="text-muted" title="Data pemakaian cuti belum tersedia">-</span>')
-            ->addColumn('sisa_cuti', '<span class="text-muted" title="Sisa cuti belum dapat dihitung">-</span>')
+            ->addColumn('cuti_dipakai', fn (JatahCuti $item): string => $this->formatQuantity((float) $item->cuti_dipakai_terhitung))
+            ->addColumn('sisa_cuti', fn (JatahCuti $item): string => $this->formatQuantity(
+                (float) $item->jumlah_cuti - (float) $item->cuti_dipakai_terhitung,
+            ))
             ->addColumn('action', function (JatahCuti $item) {
                 $updateUrl = route('monitoring-sisa-cuti.update', array_merge(
                     ['jatah_cuti' => $item->id],
                     request()->only(['unit_kerja_id', 'periode_cuti_id', 'jenis_cuti_id']),
                 ));
+                $cutiDipakai = $this->formatQuantity((float) $item->cuti_dipakai_terhitung);
+                $sisaCuti = $this->formatQuantity((float) $item->jumlah_cuti - (float) $item->cuti_dipakai_terhitung);
 
                 return '
                     <div class="d-inline-flex align-items-center justify-content-center gap-1">
@@ -41,7 +46,9 @@ class MonitoringSisaCutiDataTable extends DataTable
                             data-unit="'.e($item->unit_kerja ?? '-').'"
                             data-periode="'.e($item->periode_kode.' - '.$item->periode_nama).'"
                             data-jenis="'.e($item->jenis_cuti).'"
-                            data-jumlah="'.e($this->formatQuantity((float) $item->jumlah_cuti)).'">
+                            data-jumlah="'.e($this->formatQuantity((float) $item->jumlah_cuti)).'"
+                            data-dipakai="'.e($cutiDipakai).'"
+                            data-sisa="'.e($sisaCuti).'">
                             <i class="fa-solid fa-eye"></i>
                         </button>
                         <button type="button"
@@ -63,11 +70,22 @@ class MonitoringSisaCutiDataTable extends DataTable
 
     public function query(JatahCuti $model): QueryBuilder
     {
+        $approvedCutiDays = PengajuanCuti::query()
+            ->select(['pegawai_id', 'periode_cuti_id', 'jenis_cuti_id'])
+            ->selectRaw('SUM(lama_cuti) AS cuti_dipakai_terhitung')
+            ->where('status', PengajuanCuti::STATUS_DISETUJUI)
+            ->groupBy('pegawai_id', 'periode_cuti_id', 'jenis_cuti_id');
+
         return $model->newQuery()
             ->join('pegawais', 'pegawais.id', '=', 'jatah_cutis.pegawai_id')
             ->leftJoin('unit_kerjas', 'unit_kerjas.id', '=', 'pegawais.unit_kerja_id')
             ->join('periode_cutis', 'periode_cutis.id', '=', 'jatah_cutis.periode_cuti_id')
             ->join('jenis_cutis', 'jenis_cutis.id', '=', 'jatah_cutis.jenis_cuti_id')
+            ->leftJoinSub($approvedCutiDays, 'cuti_terpakai', function ($join): void {
+                $join->on('cuti_terpakai.pegawai_id', '=', 'jatah_cutis.pegawai_id')
+                    ->on('cuti_terpakai.periode_cuti_id', '=', 'jatah_cutis.periode_cuti_id')
+                    ->on('cuti_terpakai.jenis_cuti_id', '=', 'jatah_cutis.jenis_cuti_id');
+            })
             ->select([
                 'jatah_cutis.*',
                 'pegawais.nip',
@@ -77,6 +95,7 @@ class MonitoringSisaCutiDataTable extends DataTable
                 'periode_cutis.nama as periode_nama',
                 'jenis_cutis.nama as jenis_cuti',
             ])
+            ->selectRaw('COALESCE(cuti_terpakai.cuti_dipakai_terhitung, 0) AS cuti_dipakai_terhitung')
             ->when(request()->integer('unit_kerja_id') > 0, function (QueryBuilder $query): void {
                 $query->where('pegawais.unit_kerja_id', request()->integer('unit_kerja_id'));
             })

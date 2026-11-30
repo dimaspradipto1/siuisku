@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\JatahCuti;
 use App\Models\JenisCuti;
 use App\Models\Pegawai;
+use App\Models\PengajuanCuti;
 use App\Models\PeriodeCuti;
 use App\Models\Role;
 use App\Models\StatusAktif;
@@ -42,7 +43,7 @@ class MonitoringSisaCutiTest extends TestCase
         $this->get(route('monitoring-sisa-cuti.index'))
             ->assertOk()
             ->assertSee('Sisa Cuti Pegawai')
-            ->assertSee('ditampilkan sebagai “-”')
+            ->assertSee('Cuti Dipakai')
             ->assertSee('monitoring-sisa-cuti-table');
 
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
@@ -68,6 +69,16 @@ class MonitoringSisaCutiTest extends TestCase
             'jenis_cuti_id' => $jenisCuti->id,
             'jumlah_cuti' => 12,
         ]);
+        PengajuanCuti::factory()
+            ->for($pegawai)
+            ->for($periodeCuti)
+            ->for($jenisCuti)
+            ->create([
+                'tanggal_mulai' => '2026-03-02',
+                'tanggal_selesai' => '2026-03-05',
+                'lama_cuti' => 4,
+                'status' => PengajuanCuti::STATUS_DISETUJUI,
+            ]);
         JatahCuti::create([
             'pegawai_id' => $otherPegawai->id,
             'periode_cuti_id' => $periodeCuti->id,
@@ -87,8 +98,8 @@ class MonitoringSisaCutiTest extends TestCase
             ->assertJsonPath('data.0.nip', '1000000001')
             ->assertJsonPath('data.0.nama_pegawai', 'Adit Pegawai')
             ->assertJsonPath('data.0.jumlah_cuti', '12')
-            ->assertJsonPath('data.0.cuti_dipakai', '<span class="text-muted" title="Data pemakaian cuti belum tersedia">-</span>')
-            ->assertJsonPath('data.0.sisa_cuti', '<span class="text-muted" title="Sisa cuti belum dapat dihitung">-</span>');
+            ->assertJsonPath('data.0.cuti_dipakai', '4')
+            ->assertJsonPath('data.0.sisa_cuti', '8');
     }
 
     public function test_import_upserts_rows_from_the_workbook(): void

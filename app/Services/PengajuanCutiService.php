@@ -1,0 +1,215 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\HariLibur;
+use App\Models\JatahCuti;
+use App\Models\JenisCuti;
+use App\Models\Pegawai;
+use App\Models\PengajuanCuti;
+use App\Models\PeriodeCuti;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class PengajuanCutiService
+{
+    /**
+     * @param  array{periode_cuti_id: int|string, jenis_cuti_id: int|string, tanggal_mulai: string, tanggal_selesai: string, keperluan: string}  $attributes
+     */
+    public function submit(Pegawai $pegawai, array $attributes): PengajuanCuti
+    {
+        return DB::transaction(function () use ($pegawai, $attributes): PengajuanCuti {
+            $pegawai = Pegawai::query()->lockForUpdate()->findOrFail($pegawai->id);
+            $periodeCuti = PeriodeCuti::query()->findOrFail((int) $attributes['periode_cuti_id']);
+            $jenisCuti = JenisCuti::query()->findOrFail((int) $attributes['jenis_cuti_id']);
+            $tanggalMulai = CarbonImmutable::parse($attributes['tanggal_mulai'])->startOfDay();
+            $tanggalSelesai = CarbonImmutable::parse($attributes['tanggal_selesai'])->startOfDay();
+
+            if (
+                $tanggalMulai->toDateString() < $periodeCuti->tanggal_mulai->toDateString()
+                || $tanggalSelesai->toDateString() > $periodeCuti->tanggal_selesai->toDateString()
+            ) {
+                throw ValidationException::withMessages([
+                    'tanggal_mulai' => 'Tanggal cuti harus berada di dalam periode cuti yang dipilih.',
+                ]);
+            }
+
+            $lamaCuti = $this->workingDays($tanggalMulai, $tanggalSelesai);
+            if ($lamaCuti < 1) {
+                throw ValidationException::withMessages([
+                    'tanggal_mulai' => 'Rentang pengajuan harus mencakup setidaknya satu hari kerja.',
+                ]);
+            }
+
+            $hasOverlappingRequest = PengajuanCuti::query()
+                ->where('pegawai_id', $pegawai->id)
+                ->whereIn('status', [
+                    PengajuanCuti::STATUS_DIAJUKAN,
+                    PengajuanCuti::STATUS_DISETUJUI,
+                ])
+                ->whereDate('tanggal_mulai', '<=', $tanggalSelesai->toDateString())
+                ->whereDate('tanggal_selesai', '>=', $tanggalMulai->toDateString())
+                ->exists();
+
+            if ($hasOverlappingRequest) {
+                throw ValidationException::withMessages([
+                    'tanggal_mulai' => 'Tanggal pengajuan bertumpang tindih dengan pengajuan cuti aktif lainnya.',
+                ]);
+            }
+
+            if ($jenisCuti->standar_cuti > 0) {
+                $jatahCuti = JatahCuti::query()
+                    ->where('pegawai_id', $pegawai->id)
+                    ->where('periode_cuti_id', $periodeCuti->id)
+                    ->where('jenis_cuti_id', $jenisCuti->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($jatahCuti === null) {
+                    throw ValidationException::withMessages([
+                        'jenis_cuti_id' => 'Jatah untuk jenis dan periode cuti ini belum tersedia.',
+                    ]);
+                }
+
+                $hariTerpesan = PengajuanCuti::query()
+                    ->where('pegawai_id', $pegawai->id)
+                    ->where('periode_cuti_id', $periodeCuti->id)
+                    ->where('jenis_cuti_id', $jenisCuti->id)
+                    ->whereIn('status', [
+                        PengajuanCuti::STATUS_DIAJUKAN,
+                        PengajuanCuti::STATUS_DISETUJUI,
+                    ])
+                    ->sum('lama_cuti');
+
+                if ($hariTerpesan + $lamaCuti > (float) $jatahCuti->jumlah_cuti) {
+                    throw ValidationException::withMessages([
+                        'tanggal_selesai' => 'Jumlah hari pengajuan melebihi sisa jatah cuti yang tersedia.',
+                    ]);
+                }
+            }
+
+            return PengajuanCuti::create([
+                'pegawai_id' => $pegawai->id,
+                'periode_cuti_id' => $periodeCuti->id,
+                'jenis_cuti_id' => $jenisCuti->id,
+                'tanggal_mulai' => $tanggalMulai->toDateString(),
+                'tanggal_selesai' => $tanggalSelesai->toDateString(),
+                'lama_cuti' => $lamaCuti,
+                'keperluan' => trim($attributes['keperluan']),
+                'status' => PengajuanCuti::STATUS_DIAJUKAN,
+            ]);
+        }, 3);
+    }
+
+    /**
+     * @param  array<int, int>  $selectedIds
+     */
+    public function review(array $selectedIds, string $action, ?string $note, User $validator): int
+    {
+        return DB::transaction(function () use ($selectedIds, $action, $note, $validator): int {
+            $pengajuans = PengajuanCuti::query()
+                ->with(['pegawai', 'jenisCuti', 'periodeCuti'])
+                ->whereIn('id', $selectedIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($pengajuans->count() !== count($selectedIds)) {
+                throw ValidationException::withMessages([
+                    'selected_ids' => 'Salah satu pengajuan cuti tidak ditemukan.',
+                ]);
+            }
+
+            foreach ($pengajuans as $pengajuan) {
+                if ($pengajuan->status !== PengajuanCuti::STATUS_DIAJUKAN) {
+                    throw ValidationException::withMessages([
+                        'selected_ids' => "Pengajuan NIP {$pengajuan->pegawai->nip} bukan berstatus Diajukan.",
+                    ]);
+                }
+
+                if ($action === PengajuanCuti::STATUS_DISETUJUI) {
+                    $this->ensureAllowanceCanBeApproved($pengajuan);
+                }
+            }
+
+            $validatedAt = now();
+            foreach ($pengajuans as $pengajuan) {
+                $pengajuan->update([
+                    'status' => $action,
+                    'catatan_validasi' => $note,
+                    'validated_by' => $validator->id,
+                    'validated_at' => $validatedAt,
+                ]);
+            }
+
+            return $pengajuans->count();
+        }, 3);
+    }
+
+    private function ensureAllowanceCanBeApproved(PengajuanCuti $pengajuan): void
+    {
+        if ($pengajuan->jenisCuti->standar_cuti <= 0) {
+            return;
+        }
+
+        $jatahCuti = JatahCuti::query()
+            ->where('pegawai_id', $pengajuan->pegawai_id)
+            ->where('periode_cuti_id', $pengajuan->periode_cuti_id)
+            ->where('jenis_cuti_id', $pengajuan->jenis_cuti_id)
+            ->lockForUpdate()
+            ->first();
+
+        if ($jatahCuti === null) {
+            throw ValidationException::withMessages([
+                'selected_ids' => "Jatah cuti NIP {$pengajuan->pegawai->nip} belum tersedia.",
+            ]);
+        }
+
+        $hariTerpesan = PengajuanCuti::query()
+            ->where('pegawai_id', $pengajuan->pegawai_id)
+            ->where('periode_cuti_id', $pengajuan->periode_cuti_id)
+            ->where('jenis_cuti_id', $pengajuan->jenis_cuti_id)
+            ->whereIn('status', [
+                PengajuanCuti::STATUS_DIAJUKAN,
+                PengajuanCuti::STATUS_DISETUJUI,
+            ])
+            ->sum('lama_cuti');
+
+        if ($hariTerpesan > (float) $jatahCuti->jumlah_cuti) {
+            throw ValidationException::withMessages([
+                'selected_ids' => "Jatah cuti NIP {$pengajuan->pegawai->nip} tidak mencukupi untuk persetujuan.",
+            ]);
+        }
+    }
+
+    private function workingDays(CarbonImmutable $start, CarbonImmutable $end): int
+    {
+        $holidays = HariLibur::query()
+            ->whereDate('tanggal_mulai', '<=', $end->toDateString())
+            ->where(function ($query) use ($start): void {
+                $query->whereNull('tanggal_selesai')
+                    ->orWhereDate('tanggal_selesai', '>=', $start->toDateString());
+            })
+            ->get(['tanggal_mulai', 'tanggal_selesai']);
+
+        $workingDays = 0;
+        for ($date = $start; $date->lte($end); $date = $date->addDay()) {
+            if (! $date->isWeekday()) {
+                continue;
+            }
+
+            $isHoliday = $holidays->contains(
+                fn (HariLibur $holiday): bool => $date->gte($holiday->tanggal_mulai)
+                    && $date->lte($holiday->tanggal_selesai ?? $holiday->tanggal_mulai),
+            );
+
+            if (! $isHoliday) {
+                $workingDays++;
+            }
+        }
+
+        return $workingDays;
+    }
+}
