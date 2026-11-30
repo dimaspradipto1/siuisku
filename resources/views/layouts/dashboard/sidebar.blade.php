@@ -64,21 +64,20 @@
                   </a>
               </li>
 
-              <li class="nav-item has-submenu {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*') ? 'active' : '' }}">
-                  <a class="nav-link {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'active' : '' }}">
+                  <a class="nav-link {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-calendar-x"></i></span>
                       <span class="nav-text">Cuti</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*') ? 'show' : '' }}">
+                  <ul class="nav-submenu {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('periode-cuti.*') ? 'active' : '' }}" href="{{ route('periode-cuti.index') }}"><span class="nav-dot"></span>Periode
                               Cuti</a></li>
                       <li><a class="nav-link {{ request()->routeIs('monitoring-sisa-cuti.*') ? 'active' : '' }}" href="{{ route('monitoring-sisa-cuti.index') }}"><span class="nav-dot"></span>Monitoring
                               Sisa Cuti</a></li>
                       <li><a class="nav-link {{ request()->routeIs('pengajuan-cuti.*') ? 'active' : '' }}" href="{{ route('pengajuan-cuti.index') }}"><span class="nav-dot"></span>Permohonan
                               Cuti</a></li>
-                      <li><a class="nav-link " href="components-buttons.html"><span class="nav-dot"></span>Permohonan
-                              izin</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('pengajuan-izin.*') ? 'active' : '' }}" href="{{ route('pengajuan-izin.index') }}"><span class="nav-dot"></span>Permohonan Izin</a></li>
                   </ul>
               </li>
 

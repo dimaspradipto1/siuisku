@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\HariLibur;
 use App\Models\JatahCuti;
 use App\Models\JenisCuti;
+use App\Models\JenisIzin;
 use App\Models\Pegawai;
 use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
 use App\Models\PeriodeCuti;
 use App\Models\Permission;
 use App\Models\Role;
@@ -150,10 +152,46 @@ class PengajuanCutiTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonPath(
                 'errors.tanggal_mulai.0',
-                'Tanggal pengajuan bertumpang tindih dengan pengajuan cuti aktif lainnya.',
+                'Tanggal pengajuan bertumpang tindih dengan permohonan cuti atau izin aktif lainnya.',
             );
 
         $this->assertDatabaseCount('pengajuan_cutis', 1);
+    }
+
+    public function test_employee_cannot_submit_cuti_overlapping_an_active_izin_request(): void
+    {
+        [, $pegawai] = $this->actingAsEmployee();
+        $periodeCuti = $this->createPeriodeCuti();
+        $jenisCuti = $this->createJenisCuti();
+        $jenisIzin = JenisIzin::create([
+            'kode' => 'IZN',
+            'nama' => 'Izin Keluarga',
+            'potong_cuti' => false,
+        ]);
+        $this->createJatah($pegawai, $periodeCuti, $jenisCuti, 12);
+        PengajuanIzin::factory()->create([
+            'pegawai_id' => $pegawai->id,
+            'jenis_izin_id' => $jenisIzin->id,
+            'tanggal_mulai' => '2026-03-02',
+            'tanggal_selesai' => '2026-03-04',
+            'lama_izin' => 3,
+            'status' => PengajuanIzin::STATUS_DIAJUKAN,
+        ]);
+
+        $this->postJson(route('pengajuan-cuti.store'), [
+            'periode_cuti_id' => $periodeCuti->id,
+            'jenis_cuti_id' => $jenisCuti->id,
+            'tanggal_mulai' => '2026-03-04',
+            'tanggal_selesai' => '2026-03-06',
+            'keperluan' => 'Keperluan keluarga',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.tanggal_mulai.0',
+                'Tanggal pengajuan bertumpang tindih dengan permohonan cuti atau izin aktif lainnya.',
+            );
+
+        $this->assertDatabaseCount('pengajuan_cutis', 0);
     }
 
     public function test_employee_can_only_see_their_own_leave_requests(): void

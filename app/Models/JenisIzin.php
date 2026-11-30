@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['kode', 'nama', 'jenis_kehadiran_id', 'maksimal_hari', 'potong_cuti'])]
 class JenisIzin extends Model
@@ -22,5 +23,10 @@ class JenisIzin extends Model
     public function jenisKehadiran(): BelongsTo
     {
         return $this->belongsTo(JenisKehadiran::class, 'jenis_kehadiran_id');
+    }
+
+    public function pengajuanIzins(): HasMany
+    {
+        return $this->hasMany(PengajuanIzin::class);
     }
 }

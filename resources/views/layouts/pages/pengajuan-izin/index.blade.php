@@ -1,0 +1,395 @@
+@extends('layouts.dashboard.template')
+
+@section('content')
+  <main class="main">
+    <div class="main-content">
+      <div class="page-header fx-page-header">
+        <div>
+          <h1 class="page-title">Pengajuan Izin</h1>
+          <nav class="breadcrumb mb-0">
+            <a href="{{ route('dashboard') }}" class="breadcrumb-item">Beranda</a>
+            <span class="breadcrumb-item">Operasional</span>
+            <span class="breadcrumb-item">Cuti</span>
+            <span class="breadcrumb-item active">Permohonan Izin</span>
+          </nav>
+          <span class="small text-muted">Daftar Pengajuan Izin</span>
+        </div>
+        @if ($canSubmit)
+          <div class="page-header-actions">
+            <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#pengajuanIzinCreateModal">
+              <i class="fa-solid fa-plus me-1"></i>Ajukan Izin
+            </button>
+          </div>
+        @endif
+      </div>
+
+      @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+          <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+      @endif
+
+      @if ($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          <strong>Permohonan belum dapat diproses:</strong>
+          <ul class="mb-0 mt-1">
+            @foreach ($errors->all() as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+      @endif
+
+      @if (! $canReview && $pegawai === null)
+        <div class="alert alert-warning" role="alert">
+          Akun ini belum terhubung dengan data pegawai. Permohonan izin belum dapat dibuat.
+        </div>
+      @endif
+
+      @if ($canCreate && $pegawai !== null && $jenisIzins->isEmpty())
+        <div class="alert alert-warning" role="alert">
+          Tambahkan Jenis Izin terlebih dahulu sebelum menerima permohonan.
+        </div>
+      @endif
+
+      <div class="card border-top border-success mb-3">
+        <div class="card-body">
+          <form action="{{ route('pengajuan-izin.index') }}" method="GET" class="row align-items-end g-3">
+            <div class="col-12 col-md-6">
+              <label for="filterPengajuanIzinUnit" class="form-label fw-semibold text-primary">Unit Kerja</label>
+              <select id="filterPengajuanIzinUnit" name="unit_kerja_id" class="form-select form-select-sm select2">
+                <option value="">-- Semua Unit Kerja --</option>
+                @foreach ($unitKerjas as $unitKerja)
+                  <option value="{{ $unitKerja->id }}" @selected((string) $selectedUnitId === (string) $unitKerja->id)>
+                    {{ $unitKerja->kode }} - {{ $unitKerja->nama }}
+                  </option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="filterPengajuanIzinJenis" class="form-label fw-semibold text-primary">Jenis Izin</label>
+              <select id="filterPengajuanIzinJenis" name="jenis_izin_id" class="form-select form-select-sm">
+                <option value="">-- Pilih Jenis Izin --</option>
+                @foreach ($jenisIzins as $jenisIzin)
+                  <option value="{{ $jenisIzin->id }}" @selected((string) $selectedJenisId === (string) $jenisIzin->id)>
+                    {{ $jenisIzin->nama }}
+                  </option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="filterPengajuanIzinStatus" class="form-label fw-semibold text-primary">Status</label>
+              <select id="filterPengajuanIzinStatus" name="status" class="form-select form-select-sm">
+                <option value="" @selected($selectedStatus === '')>-- Semua Status --</option>
+                @foreach (\App\Models\PengajuanIzin::STATUSES as $status => $label)
+                  <option value="{{ $status }}" @selected($selectedStatus === $status)>{{ $label }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-12 col-md-3">
+              <button type="submit" class="btn btn-primary btn-sm w-100">
+                <i class="fa-solid fa-filter me-1"></i>Tampilkan
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card border-top border-success">
+        <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <h5 class="card-title mb-0">Daftar Pengajuan Izin</h5>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="btnRefreshPengajuanIzin" class="btn btn-primary btn-sm" title="Muat ulang daftar">
+              <i class="fa-solid fa-rotate"></i>
+            </button>
+            @if ($canReview)
+              <button type="button" class="btn btn-success btn-sm btn-proses-pengajuan-izin" data-action="disetujui">
+                <i class="fa-solid fa-check me-1"></i>Setujui
+              </button>
+              <button type="button" class="btn btn-danger btn-sm btn-proses-pengajuan-izin" data-action="ditolak">
+                <i class="fa-solid fa-xmark me-1"></i>Tolak
+              </button>
+              <button type="button" class="btn btn-warning btn-sm text-white btn-proses-pengajuan-izin" data-action="dibatalkan">
+                <i class="fa-solid fa-ban me-1"></i>Batalkan
+              </button>
+            @elseif ($canCancelOwn)
+              <button type="button" class="btn btn-warning btn-sm text-white btn-proses-pengajuan-izin" data-action="cancel-own">
+                <i class="fa-solid fa-ban me-1"></i>Batalkan
+              </button>
+            @endif
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive pengajuan-izin-table-wrap">
+            {!! $dataTable->table() !!}
+          </div>
+        </div>
+      </div>
+
+      @if ($canReview || $canCancelOwn)
+        <form
+          id="bulkPengajuanIzinForm"
+          data-review-url="{{ route('pengajuan-izin.review') }}"
+          data-cancel-url="{{ route('pengajuan-izin.cancel') }}"
+          method="POST"
+          class="d-none"
+        >
+          @csrf
+          <input type="hidden" name="action" id="bulkPengajuanIzinAction">
+          <input type="hidden" name="unit_kerja_id" value="{{ $selectedUnitId }}">
+          <input type="hidden" name="jenis_izin_id" value="{{ $selectedJenisId }}">
+          <input type="hidden" name="status_filter" value="{{ $selectedStatus }}">
+          <div id="bulkPengajuanIzinIds"></div>
+        </form>
+      @endif
+    </div>
+  </main>
+
+  @if ($canSubmit)
+    <div class="modal fade" id="pengajuanIzinCreateModal" tabindex="-1" aria-labelledby="pengajuanIzinCreateTitle" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+          <form action="{{ route('pengajuan-izin.store') }}" method="POST">
+            @csrf
+            <div class="modal-header">
+              <h5 class="modal-title" id="pengajuanIzinCreateTitle">Form Permohonan Izin</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-12">
+                  <label for="pengajuanIzinJenis" class="form-label">Jenis Izin</label>
+                  <select id="pengajuanIzinJenis" name="jenis_izin_id" class="form-select" required>
+                    <option value="">-- Pilih Jenis Izin --</option>
+                    @foreach ($jenisIzins as $jenisIzin)
+                      <option
+                        value="{{ $jenisIzin->id }}"
+                        data-max-hari="{{ $jenisIzin->maksimal_hari ?? '' }}"
+                        data-potong-cuti="{{ $jenisIzin->potong_cuti ? '1' : '0' }}"
+                        @selected((string) old('jenis_izin_id') === (string) $jenisIzin->id)
+                      >
+                        {{ $jenisIzin->nama }}
+                      </option>
+                    @endforeach
+                  </select>
+                  <div class="form-text" id="pengajuanIzinJenisNote">Pilih jenis izin untuk melihat ketentuannya.</div>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="pengajuanIzinTanggalMulai" class="form-label">Tanggal Mulai</label>
+                  <input id="pengajuanIzinTanggalMulai" type="date" name="tanggal_mulai" class="form-control" value="{{ old('tanggal_mulai') }}" required>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="pengajuanIzinTanggalSelesai" class="form-label">Tanggal Selesai</label>
+                  <input id="pengajuanIzinTanggalSelesai" type="date" name="tanggal_selesai" class="form-control" value="{{ old('tanggal_selesai') }}" required>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="pengajuanIzinLama" class="form-label">Lama Izin</label>
+                  <input id="pengajuanIzinLama" type="text" class="form-control" value="" readonly aria-describedby="pengajuanIzinLamaNote">
+                  <div class="form-text" id="pengajuanIzinLamaNote">Dihitung dalam hari kalender, termasuk akhir pekan.</div>
+                </div>
+                <div class="col-12">
+                  <label for="pengajuanIzinKeterangan" class="form-label">Keterangan Izin</label>
+                  <textarea id="pengajuanIzinKeterangan" name="keterangan" class="form-control" rows="3" maxlength="2000" required>{{ old('keterangan') }}</textarea>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-success btn-sm text-white">
+                <i class="fa-solid fa-paper-plane me-1"></i>Kirim Permohonan
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  @endif
+
+  <div class="modal fade" id="pengajuanIzinDetailModal" tabindex="-1" aria-labelledby="pengajuanIzinDetailTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="pengajuanIzinDetailTitle">Rincian Pengajuan Izin</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <dl class="row mb-0">
+            <dt class="col-sm-4">NIP</dt>
+            <dd class="col-sm-8" data-detail="nip">-</dd>
+            <dt class="col-sm-4">Nama Pegawai</dt>
+            <dd class="col-sm-8" data-detail="nama">-</dd>
+            <dt class="col-sm-4">Unit Kerja</dt>
+            <dd class="col-sm-8" data-detail="unit">-</dd>
+            <dt class="col-sm-4">Jenis Izin</dt>
+            <dd class="col-sm-8" data-detail="jenis">-</dd>
+            <dt class="col-sm-4">Rentang Tanggal</dt>
+            <dd class="col-sm-8"><span data-detail="mulai">-</span> s.d. <span data-detail="selesai">-</span></dd>
+            <dt class="col-sm-4">Lama Izin</dt>
+            <dd class="col-sm-8" data-detail="lama">-</dd>
+            <dt class="col-sm-4">Potong Cuti</dt>
+            <dd class="col-sm-8" data-detail="potong">-</dd>
+            <dt class="col-sm-4">Status</dt>
+            <dd class="col-sm-8" data-detail="status">-</dd>
+            <dt class="col-sm-4">Keterangan</dt>
+            <dd class="col-sm-8 text-break" data-detail="keterangan">-</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+@endsection
+
+@push('style')
+  <style>
+    .pengajuan-izin-table-wrap,
+    .pengajuan-izin-table-wrap .dt-container,
+    #pengajuan-izin-table,
+    #pengajuan-izin-table th,
+    #pengajuan-izin-table td {
+      font-size: 11px !important;
+    }
+
+    #pengajuan-izin-table th,
+    #pengajuan-izin-table td {
+      padding: 0.45rem 0.55rem;
+      white-space: nowrap;
+    }
+
+    #pengajuan-izin-table thead th {
+      background-color: #0b4a81;
+      color: #fff;
+      vertical-align: middle;
+    }
+
+    #pengajuan-izin-table td:nth-child(5) {
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+@endpush
+
+@push('scripts')
+  @if (app()->environment('production'))
+    {!! str_replace('http:', 'https:', $dataTable->scripts()) !!}
+  @else
+    {!! $dataTable->scripts() !!}
+  @endif
+  <script>
+    document.getElementById('btnRefreshPengajuanIzin')?.addEventListener('click', function () {
+      window.LaravelDataTables?.['pengajuan-izin-table']?.ajax.reload(null, false);
+    });
+
+    document.getElementById('selectAllPengajuanIzin')?.addEventListener('change', function () {
+      document.querySelectorAll('#pengajuan-izin-table .pengajuan-izin-select').forEach(function (checkbox) {
+        checkbox.checked = this.checked;
+      }, this);
+    });
+
+    document.querySelectorAll('.btn-proses-pengajuan-izin').forEach(function (button) {
+      button.addEventListener('click', function () {
+        const selected = document.querySelectorAll('#pengajuan-izin-table .pengajuan-izin-select:checked');
+        if (selected.length === 0) {
+          alert('Pilih minimal satu permohonan izin terlebih dahulu.');
+          return;
+        }
+
+        const labels = {
+          disetujui: 'menyetujui',
+          ditolak: 'menolak',
+          dibatalkan: 'membatalkan',
+          'cancel-own': 'membatalkan',
+        };
+        if (!confirm(`Yakin ingin ${labels[button.dataset.action]} ${selected.length} permohonan izin terpilih?`)) {
+          return;
+        }
+
+        const form = document.getElementById('bulkPengajuanIzinForm');
+        const actionInput = document.getElementById('bulkPengajuanIzinAction');
+        const container = document.getElementById('bulkPengajuanIzinIds');
+        container.replaceChildren();
+        selected.forEach(function (checkbox) {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = 'selected_ids[]';
+          input.value = checkbox.value;
+          container.appendChild(input);
+        });
+
+        if (button.dataset.action === 'cancel-own') {
+          form.action = form.dataset.cancelUrl;
+          actionInput.disabled = true;
+        } else {
+          form.action = form.dataset.reviewUrl;
+          actionInput.disabled = false;
+          actionInput.value = button.dataset.action;
+        }
+        form.submit();
+      });
+    });
+
+    document.getElementById('pengajuanIzinDetailModal')?.addEventListener('show.bs.modal', function (event) {
+      const button = event.relatedTarget;
+      if (!(button instanceof HTMLElement)) {
+        return;
+      }
+
+      this.querySelectorAll('[data-detail]').forEach(function (field) {
+        const key = field.getAttribute('data-detail');
+        field.textContent = button.getAttribute('data-' + key) || '-';
+      });
+    });
+
+    function updateIzinDuration() {
+      const startValue = document.getElementById('pengajuanIzinTanggalMulai')?.value;
+      const endValue = document.getElementById('pengajuanIzinTanggalSelesai')?.value;
+      const durationField = document.getElementById('pengajuanIzinLama');
+      if (!durationField) {
+        return;
+      }
+
+      if (!startValue || !endValue) {
+        durationField.value = '';
+        return;
+      }
+
+      const startParts = startValue.split('-').map(Number);
+      const endParts = endValue.split('-').map(Number);
+      const start = Date.UTC(startParts[0], startParts[1] - 1, startParts[2]);
+      const end = Date.UTC(endParts[0], endParts[1] - 1, endParts[2]);
+      durationField.value = end >= start ? `${Math.floor((end - start) / 86400000) + 1} Hari` : '';
+    }
+
+    document.getElementById('pengajuanIzinTanggalMulai')?.addEventListener('change', updateIzinDuration);
+    document.getElementById('pengajuanIzinTanggalSelesai')?.addEventListener('change', updateIzinDuration);
+    updateIzinDuration();
+
+    document.getElementById('pengajuanIzinJenis')?.addEventListener('change', function () {
+      const option = this.options[this.selectedIndex];
+      const note = document.getElementById('pengajuanIzinJenisNote');
+      if (!option.value) {
+        note.textContent = 'Pilih jenis izin untuk melihat ketentuannya.';
+      } else {
+        const maximum = option.dataset.maxHari
+          ? `Maksimal ${option.dataset.maxHari} hari kalender. `
+          : '';
+        const deduction = option.dataset.potongCuti === '1'
+          ? 'Jatah Tahunan dicadangkan saat menunggu validasi dan dipotong setelah disetujui.'
+          : 'Tidak memotong jatah cuti.';
+        note.textContent = maximum + deduction;
+      }
+    });
+    document.getElementById('pengajuanIzinJenis')?.dispatchEvent(new Event('change'));
+
+    @if ($errors->hasAny(['jenis_izin_id', 'tanggal_mulai', 'tanggal_selesai', 'keterangan']))
+      window.addEventListener('load', function () {
+        const modal = document.getElementById('pengajuanIzinCreateModal');
+        if (modal) {
+          bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+      });
+    @endif
+  </script>
+@endpush

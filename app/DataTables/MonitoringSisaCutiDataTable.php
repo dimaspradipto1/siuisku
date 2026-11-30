@@ -3,7 +3,9 @@
 namespace App\DataTables;
 
 use App\Models\JatahCuti;
+use App\Models\JenisCuti;
 use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
@@ -75,6 +77,13 @@ class MonitoringSisaCutiDataTable extends DataTable
             ->selectRaw('SUM(lama_cuti) AS cuti_dipakai_terhitung')
             ->where('status', PengajuanCuti::STATUS_DISETUJUI)
             ->groupBy('pegawai_id', 'periode_cuti_id', 'jenis_cuti_id');
+        $approvedDeductibleIzinDays = PengajuanIzin::query()
+            ->select(['pegawai_id', 'periode_cuti_id'])
+            ->selectRaw('SUM(lama_izin) AS izin_dipakai_terhitung')
+            ->where('status', PengajuanIzin::STATUS_DISETUJUI)
+            ->where('potong_cuti', true)
+            ->whereNotNull('periode_cuti_id')
+            ->groupBy('pegawai_id', 'periode_cuti_id');
 
         return $model->newQuery()
             ->join('pegawais', 'pegawais.id', '=', 'jatah_cutis.pegawai_id')
@@ -86,6 +95,10 @@ class MonitoringSisaCutiDataTable extends DataTable
                     ->on('cuti_terpakai.periode_cuti_id', '=', 'jatah_cutis.periode_cuti_id')
                     ->on('cuti_terpakai.jenis_cuti_id', '=', 'jatah_cutis.jenis_cuti_id');
             })
+            ->leftJoinSub($approvedDeductibleIzinDays, 'izin_terpakai', function ($join): void {
+                $join->on('izin_terpakai.pegawai_id', '=', 'jatah_cutis.pegawai_id')
+                    ->on('izin_terpakai.periode_cuti_id', '=', 'jatah_cutis.periode_cuti_id');
+            })
             ->select([
                 'jatah_cutis.*',
                 'pegawais.nip',
@@ -95,7 +108,10 @@ class MonitoringSisaCutiDataTable extends DataTable
                 'periode_cutis.nama as periode_nama',
                 'jenis_cutis.nama as jenis_cuti',
             ])
-            ->selectRaw('COALESCE(cuti_terpakai.cuti_dipakai_terhitung, 0) AS cuti_dipakai_terhitung')
+            ->selectRaw(
+                'COALESCE(cuti_terpakai.cuti_dipakai_terhitung, 0) + CASE WHEN jenis_cutis.kode = ? THEN COALESCE(izin_terpakai.izin_dipakai_terhitung, 0) ELSE 0 END AS cuti_dipakai_terhitung',
+                [JenisCuti::KODE_TAHUNAN],
+            )
             ->when(request()->integer('unit_kerja_id') > 0, function (QueryBuilder $query): void {
                 $query->where('pegawais.unit_kerja_id', request()->integer('unit_kerja_id'));
             })

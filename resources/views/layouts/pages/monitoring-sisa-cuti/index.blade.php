@@ -92,8 +92,8 @@
       </div>
 
       <div class="alert alert-light border py-2 small" role="note">
-        <strong>Cuti Dipakai</strong> dihitung dari pengajuan berstatus Disetujui. Pengajuan yang masih menunggu validasi
-        tidak dihitung sebagai pemakaian, tetapi tetap memesan jatah agar pengajuan tidak melebihi saldo.
+        <strong>Cuti Dipakai</strong> mencakup cuti yang Disetujui dan izin yang Disetujui dengan aturan potong cuti.
+        Pengajuan yang menunggu validasi belum dihitung sebagai pemakaian, tetapi tetap memesan jatah.
       </div>
 
       <div class="card border-top border-success">

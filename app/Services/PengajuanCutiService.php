@@ -7,6 +7,7 @@ use App\Models\JatahCuti;
 use App\Models\JenisCuti;
 use App\Models\Pegawai;
 use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
 use App\Models\PeriodeCuti;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -52,10 +53,19 @@ class PengajuanCutiService
                 ->whereDate('tanggal_mulai', '<=', $tanggalSelesai->toDateString())
                 ->whereDate('tanggal_selesai', '>=', $tanggalMulai->toDateString())
                 ->exists();
+            $hasOverlappingIzin = PengajuanIzin::query()
+                ->where('pegawai_id', $pegawai->id)
+                ->whereIn('status', [
+                    PengajuanIzin::STATUS_DIAJUKAN,
+                    PengajuanIzin::STATUS_DISETUJUI,
+                ])
+                ->whereDate('tanggal_mulai', '<=', $tanggalSelesai->toDateString())
+                ->whereDate('tanggal_selesai', '>=', $tanggalMulai->toDateString())
+                ->exists();
 
-            if ($hasOverlappingRequest) {
+            if ($hasOverlappingRequest || $hasOverlappingIzin) {
                 throw ValidationException::withMessages([
-                    'tanggal_mulai' => 'Tanggal pengajuan bertumpang tindih dengan pengajuan cuti aktif lainnya.',
+                    'tanggal_mulai' => 'Tanggal pengajuan bertumpang tindih dengan permohonan cuti atau izin aktif lainnya.',
                 ]);
             }
 

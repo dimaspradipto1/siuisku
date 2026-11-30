@@ -43,8 +43,9 @@ use App\Http\Controllers\NegaraController;
 use App\Http\Controllers\OutputPenelitianController;
 use App\Http\Controllers\PangkatController;
 use App\Http\Controllers\PekerjaanController;
-use App\Http\Controllers\PerguruanTinggiController;
 use App\Http\Controllers\PengajuanCutiController;
+use App\Http\Controllers\PengajuanIzinController;
+use App\Http\Controllers\PerguruanTinggiController;
 use App\Http\Controllers\PeriodeCutiController;
 use App\Http\Controllers\PresensiMesinController;
 use App\Http\Controllers\ProdiPerguruanTinggiController;
@@ -213,6 +214,13 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->middleware('permission:cuti.create')->name('store');
         Route::post('review', 'review')->middleware('permission:cuti.approve')->name('review');
+    });
+
+    Route::middleware('permission:cuti.view')->prefix('pengajuan-izin')->name('pengajuan-izin.')->controller(PengajuanIzinController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('permission:cuti.create')->name('store');
+        Route::post('review', 'review')->middleware('permission:cuti.approve')->name('review');
+        Route::post('cancel', 'cancel')->middleware('permission:cuti.create')->name('cancel');
     });
 
     Route::middleware('permission:kehadiran.view')->prefix('rekap-kehadiran')->name('rekap-kehadiran.')->controller(RekapKehadiranController::class)->group(function () {
