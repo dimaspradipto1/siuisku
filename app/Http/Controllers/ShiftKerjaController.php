@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\DataTables\ShiftKerjaDataTable;
+use App\Http\Requests\ShiftKerjaBulkDestroyRequest;
 use App\Http\Requests\ShiftKerjaRequest;
 use App\Models\ActivityLog;
 use App\Models\JamKerja;
@@ -99,6 +100,26 @@ class ShiftKerjaController extends Controller
         return redirect()
             ->route('shift-kerja.index')
             ->with('success', "Shift kerja {$name} berhasil dihapus.");
+    }
+
+    public function bulkDestroy(ShiftKerjaBulkDestroyRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+        $count = ShiftKerja::query()
+            ->whereKey($validated['ids'])
+            ->delete();
+
+        ActivityLog::record(
+            Auth::user(),
+            'system',
+            'Menghapus Shift Kerja',
+            "Menghapus {$count} shift kerja.",
+            'warning',
+        );
+
+        return redirect()
+            ->route('shift-kerja.index')
+            ->with('success', "{$count} shift kerja berhasil dihapus.");
     }
 
     private function formView(ShiftKerja $shiftKerja, bool $isEdit, bool $isReadOnly): View

@@ -43,14 +43,18 @@ class ShiftKerjaTest extends TestCase
         $this->get(route('shift-kerja.index'))
             ->assertOk()
             ->assertSee('Daftar Shift Kerja')
+            ->assertSee('btnBulkDeleteShiftKerja')
+            ->assertSee('btnRefreshShiftKerja')
             ->assertSee('LaravelDataTables["shift-kerja-table"]', false);
 
-        $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('shift-kerja.index', ['draw' => 1]))
             ->assertOk()
             ->assertJsonPath('recordsTotal', 1)
             ->assertJsonPath('data.0.senin', '08:00 s/d 20:00')
             ->assertJsonPath('data.0.selasa', 'Libur');
+
+        $this->assertStringContainsString('shift-kerja-select', $response->json('data.0.select'));
     }
 
     public function test_can_create_update_view_and_delete_shift_kerja(): void
@@ -114,6 +118,74 @@ class ShiftKerjaTest extends TestCase
             ->assertRedirect(route('shift-kerja.index'));
 
         $this->assertDatabaseMissing('shift_kerjas', ['id' => $shiftKerja->id]);
+    }
+
+    public function test_can_bulk_delete_selected_shift_kerja(): void
+    {
+        $this->actingAsAdmin();
+        $firstShift = ShiftKerja::create(['nama' => 'Shift Pagi']);
+        $secondShift = ShiftKerja::create(['nama' => 'Shift Malam']);
+        $unselectedShift = ShiftKerja::create(['nama' => 'Shift Akhir Pekan']);
+
+        $this->post(route('shift-kerja.bulk-destroy'), [
+            'ids' => [$firstShift->id, $secondShift->id],
+        ])
+            ->assertRedirect(route('shift-kerja.index'))
+            ->assertSessionHas('success', '2 shift kerja berhasil dihapus.');
+
+        $this->assertDatabaseMissing('shift_kerjas', ['id' => $firstShift->id]);
+        $this->assertDatabaseMissing('shift_kerjas', ['id' => $secondShift->id]);
+        $this->assertDatabaseHas('shift_kerjas', ['id' => $unselectedShift->id]);
+    }
+
+    public function test_bulk_delete_rejects_empty_or_unknown_shift_selection(): void
+    {
+        $this->actingAsAdmin();
+        $shiftKerja = ShiftKerja::create(['nama' => 'Shift Pagi']);
+
+        $this->from(route('shift-kerja.index'))
+            ->post(route('shift-kerja.bulk-destroy'), ['ids' => []])
+            ->assertRedirect(route('shift-kerja.index'))
+            ->assertSessionHasErrors(['ids' => 'Pilih minimal satu shift kerja terlebih dahulu.']);
+
+        $this->from(route('shift-kerja.index'))
+            ->post(route('shift-kerja.bulk-destroy'), ['ids' => [999999]])
+            ->assertRedirect(route('shift-kerja.index'))
+            ->assertSessionHasErrors('ids.0');
+
+        $this->assertDatabaseHas('shift_kerjas', ['id' => $shiftKerja->id]);
+    }
+
+    public function test_view_only_users_cannot_bulk_delete_shift_kerja(): void
+    {
+        $role = Role::create([
+            'kode' => 'kehadiran_viewer',
+            'nama' => 'Kehadiran Viewer',
+            'scope' => 'universitas',
+        ]);
+        $permission = Permission::create([
+            'modul_kode' => 'simpeg',
+            'menu' => 'Kehadiran',
+            'kode' => 'kehadiran.view',
+            'nama' => 'Lihat Kehadiran',
+            'aksi' => 'view',
+        ]);
+        $role->permissions()->attach($permission);
+        $user = User::create([
+            'name' => 'Viewer',
+            'username' => 'viewer',
+            'email' => 'viewer@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+        $shiftKerja = ShiftKerja::create(['nama' => 'Shift Viewer']);
+        $this->actingAs($user)->withSession(['active_role_id' => $role->id]);
+
+        $this->post(route('shift-kerja.bulk-destroy'), [
+            'ids' => [$shiftKerja->id],
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('shift_kerjas', ['id' => $shiftKerja->id]);
     }
 
     public function test_rejects_duplicate_shift_names_and_unknown_work_hours(): void
@@ -193,6 +265,7 @@ class ShiftKerjaTest extends TestCase
         $this->assertStringContainsString('title="Lihat"', $response->json('data.0.action'));
         $this->assertStringNotContainsString('title="Edit"', $response->json('data.0.action'));
         $this->assertStringNotContainsString('title="Hapus"', $response->json('data.0.action'));
+        $this->assertSame('', $response->json('data.0.select'));
 
         $this->get(route('shift-kerja.show', $shiftKerja))
             ->assertOk()

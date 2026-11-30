@@ -15,8 +15,8 @@ class ShiftKerjaDataTable extends DataTable
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
         $dataTable = new EloquentDataTable($query);
-        $canUpdate = auth()->user()->hasPermission('kehadiran.update');
         $canDelete = auth()->user()->hasPermission('kehadiran.delete');
+        $canUpdate = auth()->user()->hasPermission('kehadiran.update');
 
         foreach ([
             'senin' => 'seninJamKerja',
@@ -37,7 +37,13 @@ class ShiftKerjaDataTable extends DataTable
         }
 
         return $dataTable
-            ->addIndexColumn()
+            ->addColumn('select', function (ShiftKerja $shiftKerja) use ($canDelete): string {
+                if (! $canDelete) {
+                    return '';
+                }
+
+                return '<input type="checkbox" class="form-check-input shift-kerja-select" value="'.$shiftKerja->getKey().'" aria-label="Pilih shift '.e($shiftKerja->nama).'">';
+            })
             ->addColumn('action', function (ShiftKerja $shiftKerja) use ($canUpdate, $canDelete): string {
                 $showUrl = route('shift-kerja.show', $shiftKerja);
                 $editUrl = route('shift-kerja.edit', $shiftKerja);
@@ -78,7 +84,7 @@ class ShiftKerjaDataTable extends DataTable
 
                 return $actions.'</div>';
             })
-            ->rawColumns(['action'])
+            ->rawColumns(['select', 'action'])
             ->setRowId('id');
     }
 
@@ -133,7 +139,7 @@ class ShiftKerjaDataTable extends DataTable
     public function getColumns(): array
     {
         return [
-            Column::computed('DT_RowIndex')->title('No')->searchable(false)->orderable(false)->width(50)->addClass('text-center'),
+            Column::computed('select')->title('')->searchable(false)->orderable(false)->width(40)->addClass('text-center shift-kerja-select-column'),
             Column::make('nama')->title('Nama Shift'),
             Column::computed('senin')->title('Senin')->searchable(false),
             Column::computed('selasa')->title('Selasa')->searchable(false),

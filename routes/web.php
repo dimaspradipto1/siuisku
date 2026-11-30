@@ -148,6 +148,10 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::resource('golongan-darah', GolonganDarahController::class)->except(['show']);
     });
 
+    Route::post('shift-kerja/bulk-destroy', [ShiftKerjaController::class, 'bulkDestroy'])
+        ->middleware(['permission:kehadiran.view', 'permission:kehadiran.delete'])
+        ->name('shift-kerja.bulk-destroy');
+
     Route::resource('shift-kerja', ShiftKerjaController::class)
         ->middleware('permission:kehadiran.view')
         ->middlewareFor(['create', 'store', 'edit', 'update'], 'permission:kehadiran.update')
