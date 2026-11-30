@@ -78,7 +78,7 @@ class InputPresensiTest extends TestCase
         $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('input-presensi.index', ['tanggal' => '2026-11-27', 'draw' => 1]))
             ->assertOk()
-            ->assertJsonPath('recordsTotal', 2)
+            ->assertJsonPath('recordsTotal', 1)
             ->assertJsonPath('data.0.nip', '1027108604')
             ->assertJsonPath('data.0.jam_datang', '08:12')
             ->assertJsonPath('data.0.jam_pulang', '16:00')
@@ -89,7 +89,6 @@ class InputPresensiTest extends TestCase
         $this->assertStringContainsString('Wajah', $response->json('data.0.verifikasi'));
         $this->assertStringContainsString('Absensi Masuk', $response->json('data.0.tipe_absensi'));
         $this->assertStringContainsString('Absensi Pulang', $response->json('data.0.tipe_absensi'));
-        $this->assertStringContainsString('Data belum dimasukkan', $response->json('data.1.status'));
 
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('input-presensi.index', [
@@ -109,8 +108,14 @@ class InputPresensiTest extends TestCase
                 'draw' => 3,
             ]))
             ->assertOk()
-            ->assertJsonPath('recordsTotal', 1)
-            ->assertJsonPath('data.0.nip', '1027108605');
+            ->assertJsonPath('recordsTotal', 0)
+            ->assertJsonPath('data', []);
+
+        $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('input-presensi.index', ['tanggal' => '2026-11-30', 'draw' => 4]))
+            ->assertOk()
+            ->assertJsonPath('recordsTotal', 0)
+            ->assertJsonPath('data', []);
     }
 
     public function test_can_create_update_and_delete_daily_attendance_with_optional_metadata(): void

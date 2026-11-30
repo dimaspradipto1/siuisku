@@ -142,11 +142,15 @@ class InputPresensiDataTable extends DataTable
             ->selectRaw('COALESCE(manual.jabatan, logs.jabatan, jabatan_fungsionals.nama) AS jabatan')
             ->selectRaw('COALESCE(manual.kantor, logs.kantor) AS kantor')
             ->when($unitKerjaId, fn (QueryBuilder $query) => $query->where('pegawais.unit_kerja_id', $unitKerjaId))
+            ->where(function (QueryBuilder $query): void {
+                $query->whereNotNull('manual.id')
+                    ->orWhere('logs.total_logs', '>', 0);
+            })
             ->orderBy('pegawais.nama')
             ->orderBy('pegawais.id');
 
         if ($statusId) {
-            $query->where(function (QueryBuilder $query) use ($statusId, $hadirId, $belumDiinputId): void {
+            $query->where(function (QueryBuilder $query) use ($statusId, $hadirId): void {
                 $query->where('manual.jenis_kehadiran_id', $statusId);
 
                 if ((string) $statusId === (string) $hadirId) {
@@ -155,11 +159,6 @@ class InputPresensiDataTable extends DataTable
                         ->where('logs.total_logs', '>', 0));
                 }
 
-                if ((string) $statusId === (string) $belumDiinputId) {
-                    $query->orWhere(fn (QueryBuilder $query) => $query
-                        ->whereNull('manual.jenis_kehadiran_id')
-                        ->whereNull('logs.total_logs'));
-                }
             });
         }
 
@@ -183,7 +182,7 @@ class InputPresensiDataTable extends DataTable
                     'infoEmpty' => 'Belum ada data presensi',
                     'infoFiltered' => '(disaring dari _MAX_ total data)',
                     'zeroRecords' => 'Tidak ada data presensi yang cocok',
-                    'emptyTable' => 'Belum ada pegawai untuk ditampilkan',
+                    'emptyTable' => 'Belum ada data presensi pada tanggal ini',
                     'paginate' => [
                         'first' => 'Pertama',
                         'last' => 'Terakhir',
