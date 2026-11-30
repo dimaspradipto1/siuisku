@@ -46,6 +46,7 @@ use App\Http\Controllers\PresensiMesinController;
 use App\Http\Controllers\ProdiPerguruanTinggiController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProvinsiController;
+use App\Http\Controllers\RekapKehadiranController;
 use App\Http\Controllers\RumpunBidangIlmuController;
 use App\Http\Controllers\SettingKehadiranController;
 use App\Http\Controllers\SettingValidasiController;
@@ -182,6 +183,10 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     });
 
     Route::middleware('permission:kehadiran.view')->prefix('monitoring-presensi')->name('monitoring-presensi.')->controller(MonitoringPresensiController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+    });
+
+    Route::middleware('permission:kehadiran.view')->prefix('rekap-kehadiran')->name('rekap-kehadiran.')->controller(RekapKehadiranController::class)->group(function () {
         Route::get('/', 'index')->name('index');
     });
 
