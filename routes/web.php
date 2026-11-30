@@ -37,6 +37,7 @@ use App\Http\Controllers\KlasifikasiSdmController;
 use App\Http\Controllers\ModulController;
 use App\Http\Controllers\MonitoringKegiatanController;
 use App\Http\Controllers\MonitoringPresensiController;
+use App\Http\Controllers\MonitoringSisaCutiController;
 use App\Http\Controllers\MonitoringValidasiController;
 use App\Http\Controllers\NegaraController;
 use App\Http\Controllers\OutputPenelitianController;
@@ -197,6 +198,14 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('/', 'store')->middleware('permission:cuti.create')->name('store');
         Route::put('{periode_cuti}', 'update')->middleware('permission:cuti.update')->name('update');
         Route::delete('{periode_cuti}', 'destroy')->middleware('permission:cuti.delete')->name('destroy');
+    });
+
+    Route::middleware('permission:cuti.view')->prefix('monitoring-sisa-cuti')->name('monitoring-sisa-cuti.')->controller(MonitoringSisaCutiController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('template', 'template')->name('template');
+        Route::post('import', 'import')->middleware('permission:cuti.create')->name('import');
+        Route::post('generate', 'generate')->middleware('permission:cuti.create')->name('generate');
+        Route::put('{jatah_cuti}', 'update')->middleware('permission:cuti.update')->name('update');
     });
 
     Route::middleware('permission:kehadiran.view')->prefix('rekap-kehadiran')->name('rekap-kehadiran.')->controller(RekapKehadiranController::class)->group(function () {
