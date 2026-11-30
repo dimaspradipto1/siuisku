@@ -35,6 +35,7 @@ use App\Http\Controllers\KabupatenKotaController;
 use App\Http\Controllers\KecamatanController;
 use App\Http\Controllers\KlasifikasiSdmController;
 use App\Http\Controllers\ModulController;
+use App\Http\Controllers\MonitoringKegiatanController;
 use App\Http\Controllers\MonitoringPresensiController;
 use App\Http\Controllers\MonitoringValidasiController;
 use App\Http\Controllers\NegaraController;
@@ -183,6 +184,10 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     });
 
     Route::middleware('permission:kehadiran.view')->prefix('monitoring-presensi')->name('monitoring-presensi.')->controller(MonitoringPresensiController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+    });
+
+    Route::middleware('permission:kehadiran.view')->prefix('monitoring-kegiatan')->name('monitoring-kegiatan.')->controller(MonitoringKegiatanController::class)->group(function () {
         Route::get('/', 'index')->name('index');
     });
 
