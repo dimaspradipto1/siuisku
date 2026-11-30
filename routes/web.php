@@ -44,6 +44,7 @@ use App\Http\Controllers\ProdiPerguruanTinggiController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProvinsiController;
 use App\Http\Controllers\RumpunBidangIlmuController;
+use App\Http\Controllers\SettingKehadiranController;
 use App\Http\Controllers\SettingValidasiController;
 use App\Http\Controllers\StatusAktifController;
 use App\Http\Controllers\StatusPernikahanController;
@@ -144,6 +145,14 @@ Route::middleware(['auth', 'checkrole'])->group(function(){
         Route::resource('bank', BankController::class)->except(['show']);
         Route::resource('suku', SukuController::class)->except(['show']);
         Route::resource('golongan-darah', GolonganDarahController::class)->except(['show']);
+    });
+
+    Route::middleware('permission:kehadiran.view')->prefix('setting-kehadiran')->name('setting-kehadiran.')->controller(SettingKehadiranController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::put('/', 'update')->name('update');
+        Route::post('gedung', 'storeGedung')->name('gedung.store');
+        Route::put('gedung/{gedung}', 'updateGedung')->name('gedung.update');
+        Route::delete('gedung/{gedung}', 'destroyGedung')->name('gedung.destroy');
     });
 
     Route::middleware('permission:validasi.view')->prefix('setting-validasi')->name('setting-validasi.')->controller(SettingValidasiController::class)->group(function () {

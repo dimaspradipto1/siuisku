@@ -66,6 +66,7 @@ class DatabaseSeeder extends Seeder
             RiwayatPendidikanFormalSeeder::class,
             RiwayatDiklatSeeder::class,
             RiwayatPekerjaanSeeder::class,
+            SettingKehadiranSeeder::class,
         ]);
     }
 }
