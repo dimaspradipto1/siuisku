@@ -42,6 +42,7 @@ use App\Http\Controllers\PekerjaanController;
 use App\Http\Controllers\PerguruanTinggiController;
 use App\Http\Controllers\ProdiPerguruanTinggiController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PresensiMesinController;
 use App\Http\Controllers\ProvinsiController;
 use App\Http\Controllers\RumpunBidangIlmuController;
 use App\Http\Controllers\SettingKehadiranController;
@@ -153,6 +154,12 @@ Route::middleware(['auth', 'checkrole'])->group(function(){
         Route::post('gedung', 'storeGedung')->name('gedung.store');
         Route::put('gedung/{gedung}', 'updateGedung')->name('gedung.update');
         Route::delete('gedung/{gedung}', 'destroyGedung')->name('gedung.destroy');
+    });
+
+    Route::middleware('permission:kehadiran.view')->prefix('data-presensi-finger')->name('presensi-mesin.')->controller(PresensiMesinController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->name('export');
+        Route::post('import', 'import')->middleware('permission:kehadiran.update')->name('import');
     });
 
     Route::middleware('permission:validasi.view')->prefix('setting-validasi')->name('setting-validasi.')->controller(SettingValidasiController::class)->group(function () {
