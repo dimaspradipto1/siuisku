@@ -101,6 +101,10 @@ class MonitoringPresensiDataTable extends DataTable
             ->selectRaw("COALESCE(manual.kantor, logs.kantor, '-') AS lokasi")
             ->when($unitKerjaId, fn (QueryBuilder $query) => $query->where('pegawais.unit_kerja_id', $unitKerjaId))
             ->when($lokasi, fn (QueryBuilder $query) => $query->whereRaw('COALESCE(manual.kantor, logs.kantor) = ?', [$lokasi]))
+            ->where(function (QueryBuilder $query): void {
+                $query->whereNotNull('manual.id')
+                    ->orWhere('logs.total_logs', '>', 0);
+            })
             ->orderBy('pegawais.nama')
             ->orderBy('pegawais.id');
 
@@ -142,7 +146,7 @@ class MonitoringPresensiDataTable extends DataTable
                     'infoEmpty' => 'Belum ada data presensi',
                     'infoFiltered' => '(disaring dari _MAX_ total data)',
                     'zeroRecords' => 'Tidak ada data monitoring presensi yang cocok',
-                    'emptyTable' => 'Belum ada data pegawai untuk tanggal ini',
+                    'emptyTable' => 'Belum ada data presensi pada tanggal ini',
                     'paginate' => [
                         'first' => 'Pertama',
                         'last' => 'Terakhir',
