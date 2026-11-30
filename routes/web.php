@@ -35,6 +35,7 @@ use App\Http\Controllers\KabupatenKotaController;
 use App\Http\Controllers\KecamatanController;
 use App\Http\Controllers\KlasifikasiSdmController;
 use App\Http\Controllers\ModulController;
+use App\Http\Controllers\MonitoringPresensiController;
 use App\Http\Controllers\MonitoringValidasiController;
 use App\Http\Controllers\NegaraController;
 use App\Http\Controllers\OutputPenelitianController;
@@ -178,6 +179,10 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('/', 'store')->middleware('permission:kehadiran.create')->name('store');
         Route::put('{presensiHarian}', 'update')->middleware('permission:kehadiran.update')->name('update');
         Route::delete('{presensiHarian}', 'destroy')->middleware('permission:kehadiran.delete')->name('destroy');
+    });
+
+    Route::middleware('permission:kehadiran.view')->prefix('monitoring-presensi')->name('monitoring-presensi.')->controller(MonitoringPresensiController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
     });
 
     Route::middleware('permission:validasi.view')->prefix('setting-validasi')->name('setting-validasi.')->controller(SettingValidasiController::class)->group(function () {

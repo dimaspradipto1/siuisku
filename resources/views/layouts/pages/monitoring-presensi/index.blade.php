@@ -1,0 +1,137 @@
+@extends('layouts.dashboard.template')
+
+@section('content')
+  <main class="main">
+    <div class="main-content">
+      <div class="page-header fx-page-header">
+        <div>
+          <h1 class="page-title">Monitoring Presensi</h1>
+          <nav class="breadcrumb mb-0">
+            <a href="{{ route('dashboard') }}" class="breadcrumb-item">Beranda</a>
+            <span class="breadcrumb-item">Operasional</span>
+            <span class="breadcrumb-item">Kehadiran</span>
+            <span class="breadcrumb-item active">Monitoring Presensi</span>
+          </nav>
+        </div>
+        <div class="page-header-actions">
+          <button type="button" id="btnRefreshMonitoringPresensi" class="btn btn-primary btn-sm" title="Muat ulang daftar">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="card border-top border-success mb-3">
+        <div class="card-header bg-white">
+          <h5 class="card-title mb-0">Daftar Monitoring Presensi</h5>
+        </div>
+        <div class="card-body">
+          <form action="{{ route('monitoring-presensi.index') }}" method="GET" class="row align-items-end g-3">
+            <div class="col-12 col-md-6 col-xl-3">
+              <label for="filterMonitoringUnit" class="form-label fw-semibold text-primary">Unit Kerja</label>
+              <select id="filterMonitoringUnit" name="unit_kerja_id" class="form-select form-select-sm select2">
+                <option value="">-- Semua Unit Kerja --</option>
+                @foreach ($unitKerjas as $unitKerja)
+                  <option value="{{ $unitKerja->id }}" @selected((string) $unitKerjaId === (string) $unitKerja->id)>
+                    {{ $unitKerja->kode ? $unitKerja->kode . ' - ' : '' }}{{ $unitKerja->nama }}
+                  </option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-12 col-md-6 col-xl-2">
+              <label for="filterMonitoringTanggal" class="form-label fw-semibold text-primary">Tanggal</label>
+              <input type="date" id="filterMonitoringTanggal" name="tanggal" class="form-control form-control-sm" value="{{ $tanggal }}" required>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+              <label for="filterMonitoringStatus" class="form-label fw-semibold text-primary">Status Presensi</label>
+              <select id="filterMonitoringStatus" name="status_id" class="form-select form-select-sm">
+                <option value="">-- Semua Status Presensi --</option>
+                @foreach ($jenisKehadirans as $jenisKehadiran)
+                  <option value="{{ $jenisKehadiran->id }}" @selected((string) $statusId === (string) $jenisKehadiran->id)>
+                    {{ $jenisKehadiran->nama }}
+                  </option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-12 col-md-6 col-xl-2">
+              <label for="filterMonitoringLokasi" class="form-label fw-semibold text-primary">Lokasi</label>
+              <select id="filterMonitoringLokasi" name="lokasi" class="form-select form-select-sm">
+                <option value="">-- Semua Lokasi --</option>
+                @foreach ($lokasis as $namaLokasi)
+                  <option value="{{ $namaLokasi }}" @selected($lokasi === $namaLokasi)>{{ $namaLokasi }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-12 col-xl-2">
+              <button type="submit" class="btn btn-primary btn-sm w-100">
+                <i class="fa-solid fa-filter me-1"></i>Tampilkan
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="alert alert-light border py-2 small" role="note">
+        Jam kerja ditampilkan “-” karena shift belum ditetapkan ke pegawai. Status Terlambat hanya berasal dari input presensi manual; status tanpa catatan presensi ditampilkan sebagai Alpha.
+      </div>
+
+      <div class="card border-top border-success">
+        <div class="card-body">
+          <div class="table-responsive monitoring-presensi-table-wrap">
+            {!! $dataTable->table() !!}
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+@endsection
+
+@push('style')
+  <style>
+    .monitoring-presensi-table-wrap,
+    .monitoring-presensi-table-wrap .dt-container,
+    #monitoring-presensi-table,
+    #monitoring-presensi-table th,
+    #monitoring-presensi-table td {
+      font-size: 11px !important;
+    }
+
+    #monitoring-presensi-table th,
+    #monitoring-presensi-table td {
+      padding: 0.45rem 0.55rem;
+      white-space: nowrap;
+    }
+
+    #monitoring-presensi-table thead th {
+      background-color: #0b4a81;
+      color: #fff;
+      vertical-align: middle;
+    }
+
+    #monitoring-presensi-table th:first-child,
+    #monitoring-presensi-table td:first-child {
+      min-width: 220px;
+      white-space: normal;
+    }
+  </style>
+@endpush
+
+@push('scripts')
+  @if (app()->environment('production'))
+    {!! str_replace('http:', 'https:', $dataTable->scripts()) !!}
+  @else
+    {!! $dataTable->scripts() !!}
+  @endif
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const table = window.LaravelDataTables && window.LaravelDataTables['monitoring-presensi-table'];
+      const refreshButton = document.getElementById('btnRefreshMonitoringPresensi');
+
+      if (refreshButton && table) {
+        refreshButton.addEventListener('click', function () {
+          table.ajax.reload(null, false);
+        });
+      }
+    });
+  </script>
+@endpush
