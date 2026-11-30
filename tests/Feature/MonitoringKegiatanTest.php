@@ -107,11 +107,16 @@ class MonitoringKegiatanTest extends TestCase
             'kantor' => 'Kampus Utama',
         ]);
 
-        $this->get(route('monitoring-kegiatan.index', ['tanggal' => '2026-11-30']))
+        $page = $this->get(route('monitoring-kegiatan.index', ['tanggal' => '2026-11-30']))
             ->assertOk()
             ->assertSee('Monitoring Kegiatan')
             ->assertSee('Rencana/realisasi pekerjaan, file, dan foto belum tersedia')
             ->assertSee('monitoring-kegiatan-table');
+
+        $this->assertSame(
+            1,
+            substr_count($page->getContent(), '<span class="nav-text">Monitoring Kegiatan</span>'),
+        );
 
         $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('monitoring-kegiatan.index', [
