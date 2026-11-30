@@ -40,13 +40,14 @@ use App\Http\Controllers\OutputPenelitianController;
 use App\Http\Controllers\PangkatController;
 use App\Http\Controllers\PekerjaanController;
 use App\Http\Controllers\PerguruanTinggiController;
+use App\Http\Controllers\PresensiMesinController;
 use App\Http\Controllers\ProdiPerguruanTinggiController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\PresensiMesinController;
 use App\Http\Controllers\ProvinsiController;
 use App\Http\Controllers\RumpunBidangIlmuController;
 use App\Http\Controllers\SettingKehadiranController;
 use App\Http\Controllers\SettingValidasiController;
+use App\Http\Controllers\ShiftKerjaController;
 use App\Http\Controllers\StatusAktifController;
 use App\Http\Controllers\StatusPernikahanController;
 use App\Http\Controllers\SukuController;
@@ -68,8 +69,7 @@ use Illuminate\Support\Facades\Route;
 //     return view('welcome');
 // });
 
-
-Route::controller(AuthController::class)->group(function(){
+Route::controller(AuthController::class)->group(function () {
     Route::get('/', 'login')->name('login');
     Route::post('loginproses', 'loginproses')->name('loginproses');
     Route::get('register', 'register')->name('register');
@@ -77,7 +77,7 @@ Route::controller(AuthController::class)->group(function(){
     Route::get('logout', 'logout')->name('logout');
 });
 
-Route::middleware(['auth', 'checkrole'])->group(function(){
+Route::middleware(['auth', 'checkrole'])->group(function () {
     Route::get('modul', [ModulController::class, 'index'])->name('modul');
     Route::get('modul/masuk/{userRole}', [ModulController::class, 'masuk'])->name('modul.masuk');
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -147,6 +147,11 @@ Route::middleware(['auth', 'checkrole'])->group(function(){
         Route::resource('suku', SukuController::class)->except(['show']);
         Route::resource('golongan-darah', GolonganDarahController::class)->except(['show']);
     });
+
+    Route::resource('shift-kerja', ShiftKerjaController::class)
+        ->middleware('permission:kehadiran.view')
+        ->middlewareFor(['create', 'store', 'edit', 'update'], 'permission:kehadiran.update')
+        ->middlewareFor('destroy', 'permission:kehadiran.delete');
 
     Route::middleware('permission:kehadiran.view')->prefix('setting-kehadiran')->name('setting-kehadiran.')->controller(SettingKehadiranController::class)->group(function () {
         Route::get('/', 'index')->name('index');

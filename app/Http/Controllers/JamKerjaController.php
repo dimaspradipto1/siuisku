@@ -6,6 +6,7 @@ use App\DataTables\JamKerjaDataTable;
 use App\Http\Requests\JamKerjaRequest;
 use App\Models\ActivityLog;
 use App\Models\JamKerja;
+use App\Models\ShiftKerja;
 use Illuminate\Support\Facades\Auth;
 
 class JamKerjaController extends Controller
@@ -71,6 +72,12 @@ class JamKerjaController extends Controller
 
     public function destroy(JamKerja $jamKerja)
     {
+        if (ShiftKerja::usesJamKerja($jamKerja)) {
+            return redirect()
+                ->route('jam-kerja.index')
+                ->with('error', 'Jam kerja tidak dapat dihapus karena sedang digunakan pada shift kerja.');
+        }
+
         $label = "{$jamKerja->nama} ({$jamKerja->jam_datang} - {$jamKerja->jam_pulang})";
         $jamKerja->delete();
 
