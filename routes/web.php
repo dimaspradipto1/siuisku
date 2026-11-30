@@ -13,6 +13,7 @@ use App\Http\Controllers\GolonganDarahController;
 use App\Http\Controllers\HakAksesController;
 use App\Http\Controllers\HariLiburController;
 use App\Http\Controllers\HubunganKerjaController;
+use App\Http\Controllers\InputPresensiController;
 use App\Http\Controllers\JabatanFungsionalController;
 use App\Http\Controllers\JabatanStrukturalController;
 use App\Http\Controllers\JamKerjaController;
@@ -169,6 +170,14 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('export', 'export')->name('export');
         Route::post('import', 'import')->middleware('permission:kehadiran.update')->name('import');
+    });
+
+    Route::middleware('permission:kehadiran.view')->prefix('input-presensi')->name('input-presensi.')->controller(InputPresensiController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('template', 'template')->name('template');
+        Route::post('/', 'store')->middleware('permission:kehadiran.create')->name('store');
+        Route::put('{presensiHarian}', 'update')->middleware('permission:kehadiran.update')->name('update');
+        Route::delete('{presensiHarian}', 'destroy')->middleware('permission:kehadiran.delete')->name('destroy');
     });
 
     Route::middleware('permission:validasi.view')->prefix('setting-validasi')->name('setting-validasi.')->controller(SettingValidasiController::class)->group(function () {

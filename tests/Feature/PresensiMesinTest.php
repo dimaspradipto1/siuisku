@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Pegawai;
 use App\Models\PresensiMesin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,8 +58,11 @@ class PresensiMesinTest extends TestCase
         $file = $this->makeExcelUpload([$row, $row]);
 
         try {
-            $this->post(route('presensi-mesin.import'), ['file' => $file])
-                ->assertRedirect(route('presensi-mesin.index'))
+            $this->post(route('presensi-mesin.import'), [
+                'file' => $file,
+                'return_to' => 'input-presensi.index',
+            ])
+                ->assertRedirect(route('input-presensi.index'))
                 ->assertSessionHas('success', 'Impor selesai: 1 log baru disimpan, 1 duplikat dilewati.');
 
             $this->post(route('presensi-mesin.import'), ['file' => $file])
@@ -96,6 +100,43 @@ class PresensiMesinTest extends TestCase
         $this->assertDatabaseCount('presensi_mesins', 0);
     }
 
+    public function test_import_allows_nullable_columns_and_keeps_unmatched_pegawai_logs(): void
+    {
+        $this->actingAsAdmin();
+        $pegawai = Pegawai::create([
+            'nip' => '1027108604',
+            'nama' => 'Pegawai Cocok',
+        ]);
+        $headers = ['ID', 'Nama', 'Tanggal Absensi', 'Jam Absensi'];
+        $rows = [
+            [(string) $pegawai->id, 'Pegawai Cocok', '2026-11-27', '08:00'],
+            ['999999', 'Pegawai Tidak Cocok', '2026-11-27', '08:15'],
+        ];
+        $file = $this->makeExcelUpload($rows, $headers);
+
+        try {
+            $this->post(route('presensi-mesin.import'), ['file' => $file])
+                ->assertRedirect(route('presensi-mesin.index'))
+                ->assertSessionHas('success', 'Impor selesai: 2 log baru disimpan, 0 duplikat dilewati.');
+        } finally {
+            @unlink($file->getPathname());
+        }
+
+        $this->assertDatabaseHas('presensi_mesins', [
+            'finger_id' => (string) $pegawai->id,
+            'pegawai_id' => $pegawai->id,
+            'verifikasi' => null,
+            'tipe_absensi' => null,
+            'jabatan' => null,
+            'kantor' => null,
+        ]);
+        $this->assertDatabaseHas('presensi_mesins', [
+            'finger_id' => '999999',
+            'pegawai_id' => null,
+            'nama_pegawai' => 'Pegawai Tidak Cocok',
+        ]);
+    }
+
     public function test_export_only_includes_logs_in_the_selected_date_range(): void
     {
         $this->actingAsAdmin();
@@ -128,12 +169,12 @@ class PresensiMesinTest extends TestCase
     /**
      * @param  array<int, array<int, string>>  $rows
      */
-    private function makeExcelUpload(array $rows): UploadedFile
+    private function makeExcelUpload(array $rows, ?array $headers = null): UploadedFile
     {
         $path = tempnam(sys_get_temp_dir(), 'presensi-import-');
-        $workbook = new Spreadsheet();
+        $workbook = new Spreadsheet;
         $sheet = $workbook->getActiveSheet();
-        $sheet->fromArray([self::HEADERS, ...$rows], null, 'A1');
+        $sheet->fromArray([$headers ?? self::HEADERS, ...$rows], null, 'A1');
         (new Xlsx($workbook))->save($path);
         $workbook->disconnectWorksheets();
 

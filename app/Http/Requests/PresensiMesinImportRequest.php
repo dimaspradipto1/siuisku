@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class PresensiMesinImportRequest extends FormRequest
 {
@@ -15,6 +16,7 @@ class PresensiMesinImportRequest extends FormRequest
     {
         return [
             'file' => ['required', 'file', 'mimes:xlsx', 'max:10240'],
+            'return_to' => ['nullable', 'string', Rule::in(['input-presensi.index', 'presensi-mesin.index'])],
         ];
     }
 

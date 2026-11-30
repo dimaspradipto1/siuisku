@@ -31,6 +31,7 @@ class PresensiMesinController extends Controller
         PresensiMesinImportRequest $request,
         PresensiMesinImportService $importService,
     ): RedirectResponse {
+        $validated = $request->validated();
         $result = $importService->import($request->file('file'));
 
         ActivityLog::record(
@@ -42,7 +43,7 @@ class PresensiMesinController extends Controller
         );
 
         return redirect()
-            ->route('presensi-mesin.index')
+            ->route($validated['return_to'] ?? 'presensi-mesin.index')
             ->with('success', "Impor selesai: {$result['imported']} log baru disimpan, {$result['duplicates']} duplikat dilewati.");
     }
 
@@ -50,7 +51,7 @@ class PresensiMesinController extends Controller
     {
         $startDate = $request->validated('tanggal_mulai');
         $endDate = $request->validated('tanggal_selesai');
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Log Presensi Finger');
 

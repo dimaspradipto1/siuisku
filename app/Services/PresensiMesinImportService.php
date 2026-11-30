@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Pegawai;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Illuminate\Http\UploadedFile;
@@ -9,11 +10,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\Shared\Date;
+use PhpOffice\PhpSpreadsheet\Exception as SpreadsheetException;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\Exception as ReaderException;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use PhpOffice\PhpSpreadsheet\Exception as SpreadsheetException;
 
 class PresensiMesinImportService
 {
@@ -27,6 +28,13 @@ class PresensiMesinImportService
         'tipe absensi' => 'tipe_absensi',
         'jabatan' => 'jabatan',
         'kantor' => 'kantor',
+    ];
+
+    private const REQUIRED_HEADERS = [
+        'id',
+        'nama',
+        'tanggal absensi',
+        'jam absensi',
     ];
 
     public function import(UploadedFile $file): array
@@ -90,6 +98,21 @@ class PresensiMesinImportService
             ]);
         }
 
+        $pegawaiIds = collect($records)
+            ->pluck('finger_id')
+            ->filter(fn (string $fingerId): bool => filter_var($fingerId, FILTER_VALIDATE_INT) !== false)
+            ->map(fn (string $fingerId): int => (int) $fingerId)
+            ->unique()
+            ->values();
+        $pegawaiIdMap = $pegawaiIds->isEmpty()
+            ? []
+            : Pegawai::query()->whereIn('id', $pegawaiIds)->pluck('id', 'id')->all();
+
+        foreach ($records as &$record) {
+            $record['pegawai_id'] = $pegawaiIdMap[(int) $record['finger_id']] ?? null;
+        }
+        unset($record);
+
         $imported = 0;
         DB::transaction(function () use ($records, &$imported): void {
             foreach (array_chunk($records, 500) as $batch) {
@@ -120,29 +143,35 @@ class PresensiMesinImportService
             }
         }
 
-        $missing = array_diff(array_keys(self::HEADERS), array_keys($columns));
+        $missing = array_diff(self::REQUIRED_HEADERS, array_keys($columns));
         if ($missing !== []) {
             throw ValidationException::withMessages([
-                'file' => 'Header Excel tidak sesuai. Kolom yang wajib ada: '.implode(', ', array_keys(self::HEADERS)).'.',
+                'file' => 'Header Excel tidak sesuai. Kolom yang wajib ada: '.implode(', ', self::REQUIRED_HEADERS).'.',
             ]);
         }
 
         $mappedColumns = [];
         foreach (self::HEADERS as $header => $field) {
-            $mappedColumns[$field] = $columns[$header];
+            $mappedColumns[$field] = $columns[$header] ?? null;
         }
 
         return $mappedColumns;
     }
 
     /**
-     * @param  array<string, int>  $columns
+     * @param  array<string, int|null>  $columns
      * @return array<string, string|null>|null
      */
     private function readRecord(Worksheet $sheet, array $columns, int $row): ?array
     {
         $values = [];
         foreach ($columns as $field => $columnIndex) {
+            if ($columnIndex === null) {
+                $values[$field] = '';
+
+                continue;
+            }
+
             $column = Coordinate::stringFromColumnIndex($columnIndex);
             $cell = $sheet->getCell($column.$row);
             $raw = $cell->getValue();
@@ -162,7 +191,7 @@ class PresensiMesinImportService
         $values['finger_id'] = $this->requiredText($values['finger_id'], 64, 'ID');
         $values['nama_pegawai'] = $this->requiredText($values['nama_pegawai'], 150, 'Nama');
         $values['verifikasi'] = $this->optionalText($values['verifikasi'], 50, 'Verifikasi');
-        $values['tipe_absensi'] = $this->requiredText($values['tipe_absensi'], 100, 'Tipe Absensi');
+        $values['tipe_absensi'] = $this->optionalText($values['tipe_absensi'], 100, 'Tipe Absensi');
         $values['jabatan'] = $this->optionalText($values['jabatan'], 150, 'Jabatan');
         $values['kantor'] = $this->optionalText($values['kantor'], 150, 'Kantor');
 

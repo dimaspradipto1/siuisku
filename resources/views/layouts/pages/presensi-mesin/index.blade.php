@@ -42,8 +42,8 @@
             </div>
             <div class="card-body">
               <p class="text-muted">
-                Unggah file Excel <strong>.xlsx</strong> hasil mesin finger. File harus memiliki kolom:
-                Cloud ID, ID, Nama, Tanggal Absensi, Jam Absensi, Verifikasi, Tipe Absensi, Jabatan, dan Kantor.
+                Unggah file Excel <strong>.xlsx</strong> hasil mesin finger. Kolom ID, Nama, Tanggal Absensi, dan Jam Absensi wajib tersedia.
+                Cloud ID, Verifikasi, Tipe Absensi, Jabatan, dan Kantor boleh dikosongkan.
               </p>
               @if (auth()->user()->hasPermission('kehadiran.update'))
                 <form action="{{ route('presensi-mesin.import') }}" method="POST" enctype="multipart/form-data">
@@ -63,7 +63,7 @@
                 </div>
               @endif
               <div class="alert alert-light border mt-3 mb-0">
-                <small>Log disimpan sebagai data mentah. Impor ulang tidak menggandakan catatan yang sama; ringkasan harian belum dihitung dari data ini.</small>
+                <small>Log yang tidak cocok ke ID pegawai tetap disimpan tanpa relasi. Impor ulang tidak menggandakan catatan yang sama.</small>
               </div>
             </div>
           </div>
