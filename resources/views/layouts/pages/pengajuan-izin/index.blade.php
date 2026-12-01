@@ -17,7 +17,7 @@
         @if ($canSubmit)
           <div class="page-header-actions">
             <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#pengajuanIzinCreateModal">
-              <i class="fa-solid fa-plus me-1"></i>Ajukan Izin
+              <i class="fa-solid fa-plus me-1"></i>{{ $canReview ? 'Tambah Baru' : 'Ajukan Izin' }}
             </button>
           </div>
         @endif
@@ -48,9 +48,15 @@
         </div>
       @endif
 
-      @if ($canCreate && $pegawai !== null && $jenisIzins->isEmpty())
+      @if ($canCreate && ($canReview || $pegawai !== null) && $jenisIzins->isEmpty())
         <div class="alert alert-warning" role="alert">
           Tambahkan Jenis Izin terlebih dahulu sebelum menerima permohonan.
+        </div>
+      @endif
+
+      @if ($canCreate && $canReview && $pegawaiOptions->isEmpty())
+        <div class="alert alert-warning" role="alert">
+          Data pegawai belum tersedia untuk membuat permohonan izin.
         </div>
       @endif
 
@@ -159,6 +165,19 @@
             </div>
             <div class="modal-body">
               <div class="row g-3">
+                @if ($canReview)
+                  <div class="col-12">
+                    <label for="pengajuanIzinPegawai" class="form-label">Pegawai</label>
+                    <select id="pengajuanIzinPegawai" name="pegawai_id" class="form-select" required>
+                      <option value="">-- Pilih Pegawai --</option>
+                      @foreach ($pegawaiOptions as $pegawaiOption)
+                        <option value="{{ $pegawaiOption->id }}" @selected((string) old('pegawai_id') === (string) $pegawaiOption->id)>
+                          {{ $pegawaiOption->nip }} - {{ $pegawaiOption->nama }}
+                        </option>
+                      @endforeach
+                    </select>
+                  </div>
+                @endif
                 <div class="col-12">
                   <label for="pengajuanIzinJenis" class="form-label">Jenis Izin</label>
                   <select id="pengajuanIzinJenis" name="jenis_izin_id" class="form-select" required>
@@ -383,7 +402,7 @@
     });
     document.getElementById('pengajuanIzinJenis')?.dispatchEvent(new Event('change'));
 
-    @if ($errors->hasAny(['jenis_izin_id', 'tanggal_mulai', 'tanggal_selesai', 'keterangan']))
+    @if ($errors->hasAny(['pegawai_id', 'jenis_izin_id', 'tanggal_mulai', 'tanggal_selesai', 'keterangan']))
       window.addEventListener('load', function () {
         const modal = document.getElementById('pengajuanIzinCreateModal');
         if (modal) {

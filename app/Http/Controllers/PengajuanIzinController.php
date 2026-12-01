@@ -26,6 +26,9 @@ class PengajuanIzinController extends Controller
         $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
         $canReview = $user->hasPermission('cuti.approve');
         $canCreate = $user->hasPermission('cuti.create');
+        $pegawaiOptions = $canReview
+            ? Pegawai::query()->orderBy('nama')->get(['id', 'nip', 'nama'])
+            : collect();
         $unitKerjas = UnitKerja::query()->orderBy('nama')->get(['id', 'kode', 'nama']);
         $jenisIzins = JenisIzin::query()->orderBy('nama')->get([
             'id',
@@ -58,8 +61,11 @@ class PengajuanIzinController extends Controller
             'canReview' => $canReview,
             'canCreate' => $canCreate,
             'canCancelOwn' => $canCreate && $pegawai !== null,
-            'canSubmit' => $canCreate && $pegawai !== null && $jenisIzins->isNotEmpty(),
+            'canSubmit' => $canCreate
+                && $jenisIzins->isNotEmpty()
+                && ($canReview ? $pegawaiOptions->isNotEmpty() : $pegawai !== null),
             'pegawai' => $pegawai,
+            'pegawaiOptions' => $pegawaiOptions,
         ]);
     }
 
@@ -67,7 +73,10 @@ class PengajuanIzinController extends Controller
         StorePengajuanIzinRequest $request,
         PengajuanIzinService $pengajuanIzinService,
     ): RedirectResponse {
-        $pegawai = Pegawai::query()->where('user_id', $request->user()->id)->first();
+        $validated = $request->validated();
+        $pegawai = $request->user()->hasPermission('cuti.approve')
+            ? Pegawai::query()->findOrFail((int) $validated['pegawai_id'])
+            : Pegawai::query()->where('user_id', $request->user()->id)->first();
 
         if ($pegawai === null) {
             throw ValidationException::withMessages([
@@ -75,13 +84,14 @@ class PengajuanIzinController extends Controller
             ]);
         }
 
-        $pengajuan = $pengajuanIzinService->submit($pegawai, $request->validated());
+        unset($validated['pegawai_id']);
+        $pengajuan = $pengajuanIzinService->submit($pegawai, $validated);
 
         ActivityLog::record(
             Auth::user(),
             'system',
             'Mengajukan Izin',
-            "Mengajukan {$pengajuan->jenisIzin->nama} selama {$pengajuan->lama_izin} hari kalender.",
+            "Mengajukan {$pengajuan->jenisIzin->nama} untuk {$pegawai->nama} ({$pegawai->nip}) selama {$pengajuan->lama_izin} hari kalender.",
             'info',
         );
 

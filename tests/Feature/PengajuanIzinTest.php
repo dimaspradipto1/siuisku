@@ -69,6 +69,89 @@ class PengajuanIzinTest extends TestCase
         ]);
     }
 
+    public function test_admin_and_superadmin_can_create_permission_requests_for_selected_employees(): void
+    {
+        $jenisIzin = $this->createJenisIzin();
+
+        foreach (['admin', 'superadmin'] as $role) {
+            $pegawai = Pegawai::create([
+                'nip' => $role === 'admin' ? '1000000002' : '1000000003',
+                'nama' => $role === 'admin' ? 'Pegawai Admin' : 'Pegawai Superadmin',
+            ]);
+            $user = User::create([
+                'name' => ucfirst($role),
+                'username' => $role,
+                'email' => "{$role}@uis.ac.id",
+                'roles' => $role,
+                'password' => 'password123',
+            ]);
+
+            $this->actingAs($user)
+                ->get(route('pengajuan-izin.index'))
+                ->assertOk()
+                ->assertSee('Tambah Baru')
+                ->assertSee('name="pegawai_id"', false)
+                ->assertSee($pegawai->nama);
+
+            $this->postJson(route('pengajuan-izin.store'), [
+                'jenis_izin_id' => $jenisIzin->id,
+                'tanggal_mulai' => '2026-03-06',
+                'tanggal_selesai' => '2026-03-08',
+                'keterangan' => 'Keperluan keluarga',
+            ])
+                ->assertUnprocessable()
+                ->assertJsonPath(
+                    'errors.pegawai_id.0',
+                    'Pegawai wajib dipilih untuk permohonan yang dibuat administrator.',
+                );
+
+            $this->assertDatabaseMissing('pengajuan_izins', [
+                'pegawai_id' => $pegawai->id,
+            ]);
+
+            $this->post(route('pengajuan-izin.store'), [
+                'pegawai_id' => $pegawai->id,
+                'jenis_izin_id' => $jenisIzin->id,
+                'tanggal_mulai' => '2026-03-06',
+                'tanggal_selesai' => '2026-03-08',
+                'keterangan' => 'Keperluan keluarga',
+            ])
+                ->assertRedirect(route('pengajuan-izin.index', ['status' => PengajuanIzin::STATUS_DIAJUKAN]))
+                ->assertSessionHas('success', 'Permohonan izin berhasil dikirim.');
+
+            $this->assertDatabaseHas('pengajuan_izins', [
+                'pegawai_id' => $pegawai->id,
+                'status' => PengajuanIzin::STATUS_DIAJUKAN,
+            ]);
+        }
+    }
+
+    public function test_employee_cannot_submit_a_permission_request_for_another_employee(): void
+    {
+        $this->actingAsEmployee();
+        $pegawaiLain = Pegawai::create([
+            'nip' => '1000000002',
+            'nama' => 'Pegawai Lain',
+        ]);
+        $jenisIzin = $this->createJenisIzin();
+
+        $this->postJson(route('pengajuan-izin.store'), [
+            'pegawai_id' => $pegawaiLain->id,
+            'jenis_izin_id' => $jenisIzin->id,
+            'tanggal_mulai' => '2026-03-06',
+            'tanggal_selesai' => '2026-03-08',
+            'keterangan' => 'Keperluan keluarga',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('pegawai_id')
+            ->assertJsonPath(
+                'errors.pegawai_id.0',
+                'Anda tidak dapat mengajukan izin atas nama pegawai lain.',
+            );
+
+        $this->assertDatabaseCount('pengajuan_izins', 0);
+    }
+
     public function test_employee_cannot_exceed_the_izin_type_maximum_duration(): void
     {
         [$user] = $this->actingAsEmployee();
