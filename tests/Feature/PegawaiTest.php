@@ -15,6 +15,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
@@ -56,21 +57,49 @@ class PegawaiTest extends TestCase
 
     public function test_admin_can_download_the_pegawai_import_template(): void
     {
-        $this->createAdmin();
+        $admin = $this->createAdmin();
         $this->createReferences();
-
-        $this->actingAs(User::query()->where('username', 'admin')->firstOrFail())
+        $response = $this->actingAs($admin)
             ->get(route('pegawai.import-template'))
             ->assertOk()
             ->assertDownload('template-import-pegawai.xlsx');
+
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'pegawai-template-');
+        $this->assertNotFalse($temporaryFile);
+        file_put_contents($temporaryFile, $response->streamedContent());
+
+        try {
+            $workbook = IOFactory::load($temporaryFile);
+            $headers = $workbook->getSheetByName('Format Isian')->rangeToArray('A1:K1', null, true, false)[0];
+
+            $this->assertSame([
+                'NIP',
+                'NIDN',
+                'NUPTK',
+                'Nama Pegawai',
+                'Unit Kerja',
+                'Status',
+                'Jenis Kelamin (L/P)',
+                'Agama',
+                'Tanggal Lahir (YYYY-MM-DD)',
+                'Hubungan Kerja',
+                'Jabatan Akademik',
+            ], $headers);
+
+            $workbook->disconnectWorksheets();
+        } finally {
+            if (is_file($temporaryFile)) {
+                unlink($temporaryFile);
+            }
+        }
     }
 
-    public function test_admin_can_import_pegawai_using_reference_codes(): void
+    public function test_admin_can_import_pegawai_using_reference_codes_or_names(): void
     {
         $admin = $this->createAdmin();
         $references = $this->createReferences();
         $file = $this->createPegawaiImportFile([
-            ['1000000005', 'Pegawai Impor', 'L', 'ISL', '1990-01-15', 'UIS', 'A', 'TY', 'DSN'],
+            ['1000000005', 'NIDN-1005', 'NUPTK-1005', 'Pegawai Impor', 'Universitas Ibnu Sina', 'A', 'L', 'Islam', '1990-01-15', 'TY', 'Dosen'],
         ]);
 
         $this->actingAs($admin)
@@ -80,6 +109,8 @@ class PegawaiTest extends TestCase
 
         $this->assertDatabaseHas('pegawais', [
             'nip' => '1000000005',
+            'nidn' => 'NIDN-1005',
+            'nuptk' => 'NUPTK-1005',
             'nama' => 'Pegawai Impor',
             'jenis_kelamin' => 'L',
             'agama_id' => $references['agama']->id,
@@ -97,12 +128,14 @@ class PegawaiTest extends TestCase
         $this->createReferences();
         Pegawai::create([
             'nip' => '1000000001',
+            'nidn' => 'NIDN-1',
+            'nuptk' => 'NUPTK-1',
             'nama' => 'Pegawai Lama',
         ]);
         $file = $this->createPegawaiImportFile([
-            ['1000000001', 'Pegawai Duplikat', 'L', 'ISL', '1990-01-15', 'UIS', 'A', 'TY', 'DSN'],
-            ['1000000002', 'Pegawai Baru', 'P', 'ISL', '1992-05-10', 'UIS', 'A', 'TY', 'DSN'],
-            ['1000000002', 'Pegawai Duplikat Dalam File', 'P', 'ISL', '1992-05-10', 'UIS', 'A', 'TY', 'DSN'],
+            ['1000000001', 'NIDN-2', 'NUPTK-2', 'Pegawai Duplikat', 'UIS', 'A', 'L', 'ISL', '1990-01-15', 'TY', 'DSN'],
+            ['1000000002', 'NIDN-3', 'NUPTK-3', 'Pegawai Baru', 'UIS', 'A', 'P', 'ISL', '1992-05-10', 'TY', 'DSN'],
+            ['1000000002', 'NIDN-4', 'NUPTK-4', 'Pegawai Duplikat Dalam File', 'UIS', 'A', 'P', 'ISL', '1992-05-10', 'TY', 'DSN'],
         ]);
 
         $this->actingAs($admin)
@@ -115,13 +148,59 @@ class PegawaiTest extends TestCase
         $this->assertDatabaseMissing('pegawais', ['nip' => '1000000002']);
     }
 
+    public function test_pegawai_import_rejects_duplicate_nidn_and_nuptk(): void
+    {
+        $admin = $this->createAdmin();
+        $this->createReferences();
+        Pegawai::create([
+            'nip' => '1000000001',
+            'nidn' => 'NIDN-1',
+            'nuptk' => 'NUPTK-1',
+            'nama' => 'Pegawai Lama',
+        ]);
+        $file = $this->createPegawaiImportFile([
+            ['1000000002', 'NIDN-1', 'NUPTK-1', 'Pegawai Baru', 'UIS', 'A', 'L', 'ISL', '1990-01-15', 'TY', 'DSN'],
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('pegawai.index'))
+            ->post(route('pegawai.import'), ['file' => $file])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('pegawais', 1);
+        $this->assertDatabaseMissing('pegawais', ['nip' => '1000000002']);
+    }
+
+    public function test_pegawai_import_rejects_ambiguous_reference_names(): void
+    {
+        $admin = $this->createAdmin();
+        $this->createReferences();
+        KlasifikasiSdm::create([
+            'kode' => 'DSN2',
+            'nama' => 'Dosen',
+            'jenis_jabatan' => 'Dosen',
+        ]);
+        $file = $this->createPegawaiImportFile([
+            ['1000000001', 'NIDN-1', 'NUPTK-1', 'Pegawai Valid', 'UIS', 'A', 'L', 'ISL', '1990-01-15', 'TY', 'Dosen'],
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('pegawai.index'))
+            ->post(route('pegawai.import'), ['file' => $file])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('pegawais', 0);
+    }
+
     public function test_pegawai_import_is_atomic_when_a_reference_code_is_invalid(): void
     {
         $admin = $this->createAdmin();
         $this->createReferences();
         $file = $this->createPegawaiImportFile([
-            ['1000000001', 'Pegawai Valid', 'L', 'ISL', '1990-01-15', 'UIS', 'A', 'TY', 'DSN'],
-            ['1000000002', 'Pegawai Tidak Valid', 'P', 'ISL', '1992-05-10', 'TIDAK-ADA', 'A', 'TY', 'DSN'],
+            ['1000000001', 'NIDN-1', 'NUPTK-1', 'Pegawai Valid', 'UIS', 'A', 'L', 'ISL', '1990-01-15', 'TY', 'DSN'],
+            ['1000000002', 'NIDN-2', 'NUPTK-2', 'Pegawai Tidak Valid', 'TIDAK-ADA', 'A', 'P', 'ISL', '1992-05-10', 'TY', 'DSN'],
         ]);
 
         $this->actingAs($admin)
@@ -643,14 +722,16 @@ class PegawaiTest extends TestCase
         $sheet->setTitle('Format Isian');
         $sheet->fromArray([[
             'NIP',
-            'Nama',
+            'NIDN',
+            'NUPTK',
+            'Nama Pegawai',
+            'Unit Kerja',
+            'Status',
             'Jenis Kelamin (L/P)',
-            'Kode Agama',
+            'Agama',
             'Tanggal Lahir (YYYY-MM-DD)',
-            'Kode Unit Kerja',
-            'Kode Status Aktif',
-            'Kode Hubungan Kerja',
-            'Kode Jabatan Akademik',
+            'Hubungan Kerja',
+            'Jabatan Akademik',
         ]], null, 'A1');
         $sheet->fromArray($rows, null, 'A2');
 

@@ -31,14 +31,25 @@ class PegawaiImportService
 {
     private const HEADERS = [
         'nip' => 'NIP',
-        'nama' => 'Nama',
+        'nidn' => 'NIDN',
+        'nuptk' => 'NUPTK',
+        'nama' => 'Nama Pegawai',
+        'unit_kerja_kode' => 'Unit Kerja',
+        'status_aktif_kode' => 'Status',
         'jenis_kelamin' => 'Jenis Kelamin (L/P)',
-        'agama_kode' => 'Kode Agama',
+        'agama_kode' => 'Agama',
         'tanggal_lahir' => 'Tanggal Lahir (YYYY-MM-DD)',
-        'unit_kerja_kode' => 'Kode Unit Kerja',
-        'status_aktif_kode' => 'Kode Status Aktif',
-        'hubungan_kerja_kode' => 'Kode Hubungan Kerja',
-        'klasifikasi_sdm_kode' => 'Kode Jabatan Akademik',
+        'hubungan_kerja_kode' => 'Hubungan Kerja',
+        'klasifikasi_sdm_kode' => 'Jabatan Akademik',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    private const IDENTIFIER_FIELDS = [
+        'nip' => 'NIP',
+        'nidn' => 'NIDN',
+        'nuptk' => 'NUPTK',
     ];
 
     /**
@@ -48,27 +59,27 @@ class PegawaiImportService
         'agama_kode' => [
             'model' => Agama::class,
             'id_field' => 'agama_id',
-            'label' => 'Kode Agama',
+            'label' => 'Agama',
         ],
         'unit_kerja_kode' => [
             'model' => UnitKerja::class,
             'id_field' => 'unit_kerja_id',
-            'label' => 'Kode Unit Kerja',
+            'label' => 'Unit Kerja',
         ],
         'status_aktif_kode' => [
             'model' => StatusAktif::class,
             'id_field' => 'status_aktif_id',
-            'label' => 'Kode Status Aktif',
+            'label' => 'Status',
         ],
         'hubungan_kerja_kode' => [
             'model' => HubunganKerja::class,
             'id_field' => 'hubungan_kerja_id',
-            'label' => 'Kode Hubungan Kerja',
+            'label' => 'Hubungan Kerja',
         ],
         'klasifikasi_sdm_kode' => [
             'model' => KlasifikasiSdm::class,
             'id_field' => 'klasifikasi_sdm_id',
-            'label' => 'Kode Jabatan Akademik',
+            'label' => 'Jabatan Akademik',
         ],
     ];
 
@@ -138,16 +149,33 @@ class PegawaiImportService
         }
 
         $rows = $this->resolveReferenceCodes($rows);
-        $nips = array_column($rows, 'nip');
+        $identifiers = [];
+
+        foreach (array_keys(self::IDENTIFIER_FIELDS) as $field) {
+            $identifiers[$field] = array_values(array_filter(
+                array_column($rows, $field),
+                static fn (?string $value): bool => $value !== null,
+            ));
+        }
+
         $records = $this->recordsForInsert($rows);
 
-        DB::transaction(function () use ($nips, $records, $rows): void {
-            $existingNips = $this->findExistingNips($nips, true);
+        DB::transaction(function () use ($identifiers, $records, $rows): void {
+            $existingIdentifiers = [];
+
+            foreach ($identifiers as $field => $values) {
+                $existingIdentifiers[$field] = $this->findExistingIdentifiers($field, $values, true);
+            }
+
             $errors = [];
 
             foreach ($rows as $row) {
-                if (isset($existingNips[$row['nip']])) {
-                    $errors[] = "Baris {$row['row_number']}: NIP {$row['nip']} sudah terdaftar.";
+                foreach (self::IDENTIFIER_FIELDS as $field => $label) {
+                    $value = $row[$field];
+
+                    if ($value !== null && isset($existingIdentifiers[$field][$value])) {
+                        $errors[] = "Baris {$row['row_number']}: {$label} {$value} sudah terdaftar.";
+                    }
 
                     if (count($errors) >= self::MAX_ERRORS) {
                         break;
@@ -176,20 +204,23 @@ class PegawaiImportService
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Format Isian');
         $sheet->fromArray([array_values(self::HEADERS)], null, 'A1');
-        $sheet->getStyle('A1:I1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:K1')->getFont()->setBold(true);
         $sheet->freezePane('A2');
-        $sheet->setAutoFilter('A1:I1');
+        $sheet->setAutoFilter('A1:K1');
+        $sheet->getStyle('A:C')->getNumberFormat()->setFormatCode('@');
 
         foreach ([
             'A' => 20,
-            'B' => 30,
-            'C' => 24,
-            'D' => 18,
-            'E' => 28,
-            'F' => 24,
+            'B' => 20,
+            'C' => 20,
+            'D' => 32,
+            'E' => 30,
+            'F' => 20,
             'G' => 24,
-            'H' => 28,
-            'I' => 30,
+            'H' => 20,
+            'I' => 28,
+            'J' => 28,
+            'K' => 30,
         ] as $column => $width) {
             $sheet->getColumnDimension($column)->setWidth($width);
         }
@@ -308,6 +339,8 @@ class PegawaiImportService
      * @return array{
      *     row_number: int,
      *     nip: string,
+     *     nidn: ?string,
+     *     nuptk: ?string,
      *     nama: string,
      *     jenis_kelamin: string,
      *     agama_kode: string,
@@ -351,7 +384,7 @@ class PegawaiImportService
         }
 
         $nip = $this->requiredText($values['nip'], 30, 'NIP');
-        $nama = $this->requiredText($values['nama'], 150, 'Nama');
+        $nama = $this->requiredText($values['nama'], 150, 'Nama Pegawai');
         $jenisKelamin = mb_strtoupper($this->requiredText($values['jenis_kelamin'], 1, 'Jenis Kelamin'));
 
         if (! in_array($jenisKelamin, ['L', 'P'], true)) {
@@ -361,14 +394,16 @@ class PegawaiImportService
         return [
             'row_number' => $rowNumber,
             'nip' => $nip,
+            'nidn' => $this->optionalText($values['nidn'], 30, 'NIDN'),
+            'nuptk' => $this->optionalText($values['nuptk'], 30, 'NUPTK'),
             'nama' => $nama,
             'jenis_kelamin' => $jenisKelamin,
-            'agama_kode' => $this->requiredCode($values['agama_kode'], 'Kode Agama'),
+            'agama_kode' => $this->requiredCode($values['agama_kode'], 'Agama'),
             'tanggal_lahir' => $values['tanggal_lahir'],
-            'unit_kerja_kode' => $this->requiredCode($values['unit_kerja_kode'], 'Kode Unit Kerja'),
-            'status_aktif_kode' => $this->requiredCode($values['status_aktif_kode'], 'Kode Status Aktif'),
-            'hubungan_kerja_kode' => $this->requiredCode($values['hubungan_kerja_kode'], 'Kode Hubungan Kerja'),
-            'klasifikasi_sdm_kode' => $this->requiredCode($values['klasifikasi_sdm_kode'], 'Kode Jabatan Akademik'),
+            'unit_kerja_kode' => $this->requiredCode($values['unit_kerja_kode'], 'Unit Kerja'),
+            'status_aktif_kode' => $this->requiredCode($values['status_aktif_kode'], 'Status'),
+            'hubungan_kerja_kode' => $this->requiredCode($values['hubungan_kerja_kode'], 'Hubungan Kerja'),
+            'klasifikasi_sdm_kode' => $this->requiredCode($values['klasifikasi_sdm_kode'], 'Jabatan Akademik'),
         ];
     }
 
@@ -424,6 +459,19 @@ class PegawaiImportService
         return $value;
     }
 
+    private function optionalText(string $value, int $maximumLength, string $label): ?string
+    {
+        if ($value === '') {
+            return null;
+        }
+
+        if (mb_strlen($value) > $maximumLength) {
+            throw new InvalidArgumentException("{$label} maksimal {$maximumLength} karakter.");
+        }
+
+        return $value;
+    }
+
     private function requiredCode(string $value, string $label): string
     {
         return mb_strtoupper($this->requiredText($value, 50, $label));
@@ -433,6 +481,8 @@ class PegawaiImportService
      * @param  list<array{
      *     row_number: int,
      *     nip: string,
+     *     nidn: ?string,
+     *     nuptk: ?string,
      *     nama: string,
      *     jenis_kelamin: string,
      *     agama_kode: string,
@@ -445,6 +495,8 @@ class PegawaiImportService
      * @return list<array{
      *     row_number: int,
      *     nip: string,
+     *     nidn: ?string,
+     *     nuptk: ?string,
      *     nama: string,
      *     jenis_kelamin: string,
      *     agama_kode: string,
@@ -465,26 +517,40 @@ class PegawaiImportService
         $referenceMaps = [];
 
         foreach (self::REFERENCE_FIELDS as $field => $definition) {
-            $codes = array_values(array_unique(array_column($rows, $field)));
-            $referenceMaps[$field] = $this->idsByCode($definition['model'], $codes);
+            $values = array_values(array_unique(array_column($rows, $field)));
+            $referenceMaps[$field] = $this->idsByCodeOrName($definition['model'], $values);
         }
 
         $resolvedRows = [];
-        $seenNips = [];
+        $seenIdentifiers = array_fill_keys(array_keys(self::IDENTIFIER_FIELDS), []);
         $errors = [];
 
         foreach ($rows as $row) {
-            if (isset($seenNips[$row['nip']])) {
-                $errors[] = "Baris {$row['row_number']}: NIP {$row['nip']} duplikat di dalam file.";
+            $hasDuplicateIdentifier = false;
+
+            foreach (self::IDENTIFIER_FIELDS as $field => $label) {
+                $value = $row[$field];
+
+                if ($value === null) {
+                    continue;
+                }
+
+                if (isset($seenIdentifiers[$field][$value])) {
+                    $errors[] = "Baris {$row['row_number']}: {$label} {$value} duplikat di dalam file.";
+                    $hasDuplicateIdentifier = true;
+                } else {
+                    $seenIdentifiers[$field][$value] = true;
+                }
 
                 if (count($errors) >= self::MAX_ERRORS) {
                     break;
                 }
-
-                continue;
             }
 
-            $seenNips[$row['nip']] = true;
+            if ($hasDuplicateIdentifier || count($errors) >= self::MAX_ERRORS) {
+                break;
+            }
+
             $hasMissingReference = false;
 
             foreach (self::REFERENCE_FIELDS as $field => $definition) {
@@ -492,7 +558,7 @@ class PegawaiImportService
                 $id = $referenceMaps[$field][mb_strtoupper($code)] ?? null;
 
                 if ($id === null) {
-                    $errors[] = "Baris {$row['row_number']}: {$definition['label']} {$code} tidak ditemukan.";
+                    $errors[] = "Baris {$row['row_number']}: {$definition['label']} {$code} tidak ditemukan atau namanya tidak unik; gunakan kode pada sheet Referensi.";
                     $hasMissingReference = true;
 
                     if (count($errors) >= self::MAX_ERRORS) {
@@ -523,49 +589,74 @@ class PegawaiImportService
 
     /**
      * @param  class-string<Model>  $modelClass
-     * @param  list<string>  $codes
+     * @param  list<string>  $values
      * @return array<string, int>
      */
-    private function idsByCode(string $modelClass, array $codes): array
+    private function idsByCodeOrName(string $modelClass, array $values): array
     {
+        $requestedValues = array_fill_keys(array_map(
+            static fn (string $value): string => mb_strtoupper($value),
+            $values,
+        ), true);
         $idsByCode = [];
+        $idsByName = [];
+        $ambiguousNames = [];
 
-        foreach (array_chunk($codes, self::BATCH_SIZE) as $codeBatch) {
-            foreach ($modelClass::query()->whereIn('kode', $codeBatch)->get(['id', 'kode']) as $reference) {
-                $idsByCode[mb_strtoupper((string) $reference->kode)] = (int) $reference->id;
+        foreach ($modelClass::query()->get(['id', 'kode', 'nama']) as $reference) {
+            $id = (int) $reference->id;
+            $normalizedCode = mb_strtoupper((string) $reference->kode);
+            $normalizedName = mb_strtoupper((string) $reference->nama);
+
+            if (isset($requestedValues[$normalizedCode])) {
+                $idsByCode[$normalizedCode] = $id;
             }
+
+            if (! isset($requestedValues[$normalizedName]) || isset($ambiguousNames[$normalizedName])) {
+                continue;
+            }
+
+            if (isset($idsByName[$normalizedName]) && $idsByName[$normalizedName] !== $id) {
+                unset($idsByName[$normalizedName]);
+                $ambiguousNames[$normalizedName] = true;
+
+                continue;
+            }
+
+            $idsByName[$normalizedName] = $id;
         }
 
-        return $idsByCode;
+        return array_replace($idsByName, $idsByCode);
     }
 
     /**
-     * @param  list<string>  $nips
+     * @param  list<string>  $values
      * @return array<string, true>
      */
-    private function findExistingNips(array $nips, bool $lockForUpdate): array
+    private function findExistingIdentifiers(string $field, array $values, bool $lockForUpdate): array
     {
-        $existingNips = [];
+        $existingIdentifiers = [];
 
-        foreach (array_chunk(array_values(array_unique($nips)), self::BATCH_SIZE) as $nipBatch) {
-            $query = Pegawai::query()->whereIn('nip', $nipBatch);
+        foreach (array_chunk(array_values(array_unique($values)), self::BATCH_SIZE) as $valueBatch) {
+            $query = Pegawai::query()->whereIn($field, $valueBatch);
 
             if ($lockForUpdate) {
                 $query->lockForUpdate();
             }
 
-            foreach ($query->pluck('nip') as $nip) {
-                $existingNips[(string) $nip] = true;
+            foreach ($query->pluck($field) as $value) {
+                $existingIdentifiers[(string) $value] = true;
             }
         }
 
-        return $existingNips;
+        return $existingIdentifiers;
     }
 
     /**
      * @param  list<array{
      *     row_number: int,
      *     nip: string,
+     *     nidn: ?string,
+     *     nuptk: ?string,
      *     nama: string,
      *     jenis_kelamin: string,
      *     agama_kode: string,
@@ -588,6 +679,8 @@ class PegawaiImportService
 
         return array_map(static fn (array $row): array => [
             'nip' => $row['nip'],
+            'nidn' => $row['nidn'],
+            'nuptk' => $row['nuptk'],
             'nama' => $row['nama'],
             'jenis_kelamin' => $row['jenis_kelamin'],
             'agama_id' => $row['agama_id'],
