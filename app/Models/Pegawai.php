@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pegawai extends Model
@@ -113,6 +114,13 @@ class Pegawai extends Model
     public function riwayatPelanggarans(): HasMany
     {
         return $this->hasMany(RiwayatPelanggaran::class);
+    }
+
+    public function dokumenInternals(): BelongsToMany
+    {
+        return $this->belongsToMany(DokumenInternal::class, 'dokumen_internal_pegawais')
+            ->withPivot(['peran', 'kum'])
+            ->withTimestamps();
     }
 
     public function getLabelAttribute(): string

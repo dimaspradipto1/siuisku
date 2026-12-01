@@ -7,6 +7,7 @@ use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BahasaController;
 use App\Http\Controllers\BankController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DokumenInternalController;
 use App\Http\Controllers\EselonController;
 use App\Http\Controllers\GelarAkademikController;
 use App\Http\Controllers\GolonganDarahController;
@@ -137,6 +138,22 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::get('{riwayatPelanggaran}/edit', 'edit')->middleware('permission:pegawai.update')->name('edit');
             Route::put('{riwayatPelanggaran}', 'update')->middleware('permission:pegawai.update')->name('update');
             Route::delete('{riwayatPelanggaran}', 'destroy')->middleware('permission:pegawai.delete')->name('destroy');
+        });
+
+    Route::middleware('permission:pegawai.view')
+        ->prefix('dokumen-internal')
+        ->name('dokumen-internal.')
+        ->controller(DokumenInternalController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'create')->middleware('permission:pegawai.create')->name('create');
+            Route::post('/', 'store')->middleware('permission:pegawai.create')->name('store');
+            Route::delete('bulk-destroy', 'bulkDestroy')->middleware('permission:pegawai.delete')->name('bulk-destroy');
+            Route::get('{dokumenInternal}/file', 'download')->name('file');
+            Route::get('{dokumenInternal}/edit', 'edit')->middleware('permission:pegawai.update')->name('edit');
+            Route::put('{dokumenInternal}', 'update')->middleware('permission:pegawai.update')->name('update');
+            Route::delete('{dokumenInternal}', 'destroy')->middleware('permission:pegawai.delete')->name('destroy');
+            Route::get('{dokumenInternal}', 'show')->name('show');
         });
 
     Route::middleware('permission:referensi.view')->group(function () {

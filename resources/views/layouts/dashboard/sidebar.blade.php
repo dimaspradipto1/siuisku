@@ -104,12 +104,14 @@
                   </ul>
               </li>
 
+              @if (auth()->user()->hasPermission('pegawai.view'))
               <li class="nav-item">
-                  <a class="nav-link " href="apps-contacts.html">
+                  <a class="nav-link {{ request()->routeIs('dokumen-internal.*') ? 'active' : '' }}" href="{{ route('dokumen-internal.index') }}">
                       <span class="nav-icon"><i class="ph-light ph-files"></i></span>
                       <span class="nav-text">Dokumen Internal</span>
                   </a>
               </li>
+              @endif
 
               <!-- Validasi -->
               <li class="nav-heading"><span>Validasi Data</span></li>
