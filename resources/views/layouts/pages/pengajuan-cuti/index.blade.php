@@ -170,7 +170,13 @@
                 @if ($canReview)
                   <div class="col-12">
                     <label for="pengajuanCutiPegawai" class="form-label">Pegawai</label>
-                    <select id="pengajuanCutiPegawai" name="pegawai_id" class="form-select" required>
+                    <select
+                      id="pengajuanCutiPegawai"
+                      name="pegawai_id"
+                      class="form-select select2"
+                      data-placeholder="-- Pilih Pegawai --"
+                      required
+                    >
                       <option value="">-- Pilih Pegawai --</option>
                       @foreach ($pegawaiOptions as $pegawaiOption)
                         <option value="{{ $pegawaiOption->id }}" @selected((string) old('pegawai_id') === (string) $pegawaiOption->id)>
