@@ -17,7 +17,7 @@
         @if ($canSubmit)
           <div class="page-header-actions">
             <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#pengajuanCutiCreateModal">
-              <i class="fa-solid fa-plus me-1"></i>Ajukan Cuti
+              <i class="fa-solid fa-plus me-1"></i>{{ $canReview ? 'Tambah Baru' : 'Ajukan Cuti' }}
             </button>
           </div>
         @endif
@@ -55,9 +55,15 @@
         </div>
       @endif
 
-      @if ($canCreate && $pegawai !== null && ($periodeCutis->isEmpty() || $jenisCutis->isEmpty()))
+      @if ($canCreate && ($canReview || $pegawai !== null) && ($periodeCutis->isEmpty() || $jenisCutis->isEmpty()))
         <div class="alert alert-warning" role="alert">
           Buat Periode Cuti dan Jenis Cuti terlebih dahulu sebelum menerima pengajuan.
+        </div>
+      @endif
+
+      @if ($canCreate && $canReview && $pegawaiOptions->isEmpty())
+        <div class="alert alert-warning" role="alert">
+          Data pegawai belum tersedia untuk membuat permohonan cuti.
         </div>
       @endif
 
@@ -161,6 +167,19 @@
             </div>
             <div class="modal-body">
               <div class="row g-3">
+                @if ($canReview)
+                  <div class="col-12">
+                    <label for="pengajuanCutiPegawai" class="form-label">Pegawai</label>
+                    <select id="pengajuanCutiPegawai" name="pegawai_id" class="form-select" required>
+                      <option value="">-- Pilih Pegawai --</option>
+                      @foreach ($pegawaiOptions as $pegawaiOption)
+                        <option value="{{ $pegawaiOption->id }}" @selected((string) old('pegawai_id') === (string) $pegawaiOption->id)>
+                          {{ $pegawaiOption->nip }} - {{ $pegawaiOption->nama }}
+                        </option>
+                      @endforeach
+                    </select>
+                  </div>
+                @endif
                 <div class="col-12 col-md-6">
                   <label for="pengajuanCutiPeriode" class="form-label">Periode Cuti</label>
                   <select id="pengajuanCutiPeriode" name="periode_cuti_id" class="form-select" required>
@@ -353,7 +372,7 @@
 
     document.getElementById('pengajuanCutiPeriode')?.dispatchEvent(new Event('change'));
 
-    @if ($errors->hasAny(['periode_cuti_id', 'jenis_cuti_id', 'tanggal_mulai', 'tanggal_selesai', 'keperluan']))
+    @if ($errors->hasAny(['pegawai_id', 'periode_cuti_id', 'jenis_cuti_id', 'tanggal_mulai', 'tanggal_selesai', 'keperluan']))
       document.getElementById('pengajuanCutiCreateModal')?.addEventListener('shown.bs.modal', function () {
         document.getElementById('pengajuanCutiKeperluan')?.focus();
       });

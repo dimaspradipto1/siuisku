@@ -24,7 +24,11 @@ class PengajuanCutiController extends Controller
     {
         $user = Auth::user();
         $canReview = $user->hasPermission('cuti.approve');
+        $canCreate = $user->hasPermission('cuti.create');
         $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
+        $pegawaiOptions = $canReview
+            ? Pegawai::query()->orderBy('nama')->get(['id', 'nip', 'nama'])
+            : collect();
         $unitKerjas = UnitKerja::query()->orderBy('nama')->get(['id', 'kode', 'nama']);
         $periodeCutis = PeriodeCuti::query()
             ->orderByDesc('tanggal_mulai')
@@ -54,12 +58,13 @@ class PengajuanCutiController extends Controller
             'selectedPeriodId' => $selectedPeriodId,
             'selectedStatus' => $selectedStatus,
             'canReview' => $canReview,
-            'canCreate' => $user->hasPermission('cuti.create'),
-            'canSubmit' => $user->hasPermission('cuti.create')
-                && $pegawai !== null
+            'canCreate' => $canCreate,
+            'canSubmit' => $canCreate
                 && $periodeCutis->isNotEmpty()
-                && $jenisCutis->isNotEmpty(),
+                && $jenisCutis->isNotEmpty()
+                && ($canReview ? $pegawaiOptions->isNotEmpty() : $pegawai !== null),
             'pegawai' => $pegawai,
+            'pegawaiOptions' => $pegawaiOptions,
         ]);
     }
 
@@ -67,7 +72,10 @@ class PengajuanCutiController extends Controller
         StorePengajuanCutiRequest $request,
         PengajuanCutiService $pengajuanCutiService,
     ): RedirectResponse {
-        $pegawai = Pegawai::query()->where('user_id', $request->user()->id)->first();
+        $validated = $request->validated();
+        $pegawai = $request->user()->hasPermission('cuti.approve')
+            ? Pegawai::query()->findOrFail((int) $validated['pegawai_id'])
+            : Pegawai::query()->where('user_id', $request->user()->id)->first();
 
         if ($pegawai === null) {
             throw ValidationException::withMessages([
@@ -75,14 +83,14 @@ class PengajuanCutiController extends Controller
             ]);
         }
 
-        $validated = $request->validated();
+        unset($validated['pegawai_id']);
         $pengajuan = $pengajuanCutiService->submit($pegawai, $validated);
 
         ActivityLog::record(
             Auth::user(),
             'system',
             'Mengajukan Cuti',
-            "Pengajuan {$pengajuan->jenisCuti->nama} selama {$pengajuan->lama_cuti} hari kerja.",
+            "Pengajuan {$pengajuan->jenisCuti->nama} untuk {$pegawai->nama} ({$pegawai->nip}) selama {$pengajuan->lama_cuti} hari kerja.",
             'info',
         );
 

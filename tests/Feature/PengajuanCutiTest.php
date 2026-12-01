@@ -79,6 +79,99 @@ class PengajuanCutiTest extends TestCase
         ]);
     }
 
+    public function test_admin_and_superadmin_can_create_leave_requests_for_selected_employees(): void
+    {
+        $periodeCuti = $this->createPeriodeCuti();
+        $jenisCuti = $this->createJenisCuti();
+
+        foreach (['admin', 'superadmin'] as $role) {
+            $pegawai = Pegawai::create([
+                'nip' => $role === 'admin' ? '1000000002' : '1000000003',
+                'nama' => $role === 'admin' ? 'Pegawai Admin' : 'Pegawai Superadmin',
+            ]);
+            $this->createJatah($pegawai, $periodeCuti, $jenisCuti, 12);
+
+            $user = User::create([
+                'name' => ucfirst($role),
+                'username' => $role,
+                'email' => "{$role}@uis.ac.id",
+                'roles' => $role,
+                'password' => 'password123',
+            ]);
+
+            $this->actingAs($user)
+                ->get(route('pengajuan-cuti.index'))
+                ->assertOk()
+                ->assertSee('Tambah Baru')
+                ->assertSee('name="pegawai_id"', false)
+                ->assertSee($pegawai->nama);
+
+            $this->postJson(route('pengajuan-cuti.store'), [
+                'periode_cuti_id' => $periodeCuti->id,
+                'jenis_cuti_id' => $jenisCuti->id,
+                'tanggal_mulai' => '2026-03-02',
+                'tanggal_selesai' => '2026-03-03',
+                'keperluan' => 'Keperluan keluarga',
+            ])
+                ->assertUnprocessable()
+                ->assertJsonPath(
+                    'errors.pegawai_id.0',
+                    'Pegawai wajib dipilih untuk pengajuan yang dibuat administrator.',
+                );
+
+            $this->assertDatabaseMissing('pengajuan_cutis', [
+                'pegawai_id' => $pegawai->id,
+            ]);
+
+            $this->post(route('pengajuan-cuti.store'), [
+                'pegawai_id' => $pegawai->id,
+                'periode_cuti_id' => $periodeCuti->id,
+                'jenis_cuti_id' => $jenisCuti->id,
+                'tanggal_mulai' => '2026-03-02',
+                'tanggal_selesai' => '2026-03-03',
+                'keperluan' => 'Keperluan keluarga',
+            ])
+                ->assertRedirect(route('pengajuan-cuti.index', [
+                    'periode_cuti_id' => $periodeCuti->id,
+                    'status' => PengajuanCuti::STATUS_DIAJUKAN,
+                ]))
+                ->assertSessionHas('success', 'Pengajuan cuti berhasil dikirim.');
+
+            $this->assertDatabaseHas('pengajuan_cutis', [
+                'pegawai_id' => $pegawai->id,
+                'status' => PengajuanCuti::STATUS_DIAJUKAN,
+            ]);
+        }
+    }
+
+    public function test_employee_cannot_submit_a_leave_request_for_another_employee(): void
+    {
+        [, $pegawai] = $this->actingAsEmployee();
+        $pegawaiLain = Pegawai::create([
+            'nip' => '1000000002',
+            'nama' => 'Pegawai Lain',
+        ]);
+        $periodeCuti = $this->createPeriodeCuti();
+        $jenisCuti = $this->createJenisCuti();
+
+        $this->postJson(route('pengajuan-cuti.store'), [
+            'pegawai_id' => $pegawaiLain->id,
+            'periode_cuti_id' => $periodeCuti->id,
+            'jenis_cuti_id' => $jenisCuti->id,
+            'tanggal_mulai' => '2026-03-02',
+            'tanggal_selesai' => '2026-03-03',
+            'keperluan' => 'Keperluan keluarga',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('pegawai_id')
+            ->assertJsonPath(
+                'errors.pegawai_id.0',
+                'Anda tidak dapat mengajukan cuti atas nama pegawai lain.',
+            );
+
+        $this->assertDatabaseCount('pengajuan_cutis', 0);
+    }
+
     public function test_employee_cannot_request_dates_outside_the_selected_period(): void
     {
         [, $pegawai] = $this->actingAsEmployee();

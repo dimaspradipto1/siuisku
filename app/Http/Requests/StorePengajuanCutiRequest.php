@@ -14,6 +14,9 @@ class StorePengajuanCutiRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'pegawai_id' => $this->user()?->hasPermission('cuti.approve')
+                ? ['required', 'integer', 'exists:pegawais,id']
+                : ['prohibited'],
             'periode_cuti_id' => ['required', 'integer', 'exists:periode_cutis,id'],
             'jenis_cuti_id' => ['required', 'integer', 'exists:jenis_cutis,id'],
             'tanggal_mulai' => ['required', 'date'],
@@ -25,6 +28,9 @@ class StorePengajuanCutiRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'pegawai_id.required' => 'Pegawai wajib dipilih untuk pengajuan yang dibuat administrator.',
+            'pegawai_id.exists' => 'Pegawai yang dipilih tidak ditemukan.',
+            'pegawai_id.prohibited' => 'Anda tidak dapat mengajukan cuti atas nama pegawai lain.',
             'periode_cuti_id.required' => 'Periode cuti wajib dipilih.',
             'periode_cuti_id.exists' => 'Periode cuti tidak ditemukan.',
             'jenis_cuti_id.required' => 'Jenis cuti wajib dipilih.',
