@@ -36,6 +36,7 @@ class PegawaiTest extends TestCase
             ->assertSee('Aksi')
             ->assertSee('Cari')
             ->assertSee('-- Semua --')
+            ->assertSee('id="pegawai-table"', false)
             ->assertSee('id="pegawaiToolbar"', false)
             ->assertSee('id="pegawaiFilterForm"', false)
             ->assertSee('id="pegawaiBulkDeleteForm"', false)
@@ -156,14 +157,48 @@ class PegawaiTest extends TestCase
         $this->assertSame($homebase->id, $pegawai->currentHomebase()->sole()->homebase_unit_id);
 
         $this->actingAs($admin)
-            ->get(route('pegawai.index', ['homebase_unit_id' => $homebase->id]))
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('pegawai.index', ['homebase_unit_id' => $homebase->id, 'draw' => 1]))
             ->assertOk()
-            ->assertSee('Pegawai Homebase')
-            ->assertDontSee('Pegawai Lain');
+            ->assertJsonPath('recordsTotal', 1)
+            ->assertJsonPath('recordsFiltered', 1)
+            ->assertJsonPath('data.0.nama_pegawai', 'Pegawai Homebase')
+            ->assertJsonMissing(['nama_pegawai' => 'Pegawai Lain']);
 
         $this->get(route('pegawai.show', $pegawai))
             ->assertOk()
             ->assertSee('Fakultas Sains dan Teknologi');
+    }
+
+    public function test_employee_list_returns_server_side_pages_for_datatables(): void
+    {
+        $admin = $this->createAdmin();
+
+        for ($index = 1; $index <= 12; $index++) {
+            Pegawai::create([
+                'nip' => sprintf('100000%04d', $index),
+                'nama' => sprintf('Pegawai %02d', $index),
+            ]);
+        }
+
+        $firstPage = $this->actingAs($admin)
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('pegawai.index', ['draw' => 1, 'start' => 0, 'length' => 5]))
+            ->assertOk()
+            ->assertJsonPath('recordsTotal', 12)
+            ->assertJsonPath('recordsFiltered', 12);
+
+        $this->assertCount(5, $firstPage->json('data'));
+        $this->assertSame('Pegawai 01', $firstPage->json('data.0.nama_pegawai'));
+
+        $secondPage = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('pegawai.index', ['draw' => 2, 'start' => 5, 'length' => 5]))
+            ->assertOk()
+            ->assertJsonPath('recordsTotal', 12)
+            ->assertJsonPath('recordsFiltered', 12);
+
+        $this->assertCount(5, $secondPage->json('data'));
+        $this->assertSame('Pegawai 06', $secondPage->json('data.0.nama_pegawai'));
     }
 
     public function test_employee_cannot_be_assigned_as_their_own_supervisor(): void
@@ -262,8 +297,16 @@ class PegawaiTest extends TestCase
         $this->actingAs($admin)
             ->get(route('pegawai.index'))
             ->assertOk()
-            ->assertSee('name="pegawai_ids[]"', false)
+            ->assertSee('id="pegawaiBulkSelection"', false)
             ->assertSee('id="selectAllPegawai"', false);
+
+        $dataTableResponse = $this->actingAs($admin)
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('pegawai.index', ['draw' => 1]))
+            ->assertOk()
+            ->assertJsonPath('recordsTotal', 2);
+
+        $this->assertStringContainsString('pegawai-row-select', $dataTableResponse->json('data.0.select'));
 
         $this->delete(route('pegawai.bulk-destroy'), [
             'pegawai_ids' => [$firstPegawai->id, $secondPegawai->id],

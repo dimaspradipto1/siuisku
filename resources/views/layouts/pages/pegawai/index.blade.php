@@ -70,6 +70,7 @@
                   <form id="pegawaiBulkDeleteForm" action="{{ route('pegawai.bulk-destroy') }}" method="POST" class="d-inline">
                     @csrf
                     @method('DELETE')
+                    <div id="pegawaiBulkSelection"></div>
                     <button type="submit" class="btn btn-danger btn-sm text-nowrap">
                       <i class="fa-solid fa-trash-can me-1" aria-hidden="true"></i>Hapus
                     </button>
@@ -184,79 +185,9 @@
               <h5 class="card-title mb-0">Data Pegawai</h5>
             </div>
             <div class="card-body">
-              <div class="table-responsive">
-                <table class="table table-striped table-hover align-middle">
-                  <thead class="table-primary">
-                    <tr>
-                      @if ($canDelete)
-                        <th class="text-center">
-                          <input id="selectAllPegawai" type="checkbox" class="form-check-input" aria-label="Pilih semua pegawai di halaman ini">
-                        </th>
-                      @endif
-                      <th>NIP</th>
-                      <th>NIDN</th>
-                      <th>NUPTK</th>
-                      <th>Nama Pegawai</th>
-                      <th>Unit Kerja</th>
-                      <th>Status</th>
-                      <th class="text-center">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @forelse ($pegawais as $pegawai)
-                      <tr>
-                        @if ($canDelete)
-                          <td class="text-center">
-                            <input
-                              type="checkbox"
-                              class="form-check-input pegawai-row-select"
-                              name="pegawai_ids[]"
-                              value="{{ $pegawai->id }}"
-                              form="pegawaiBulkDeleteForm"
-                              aria-label="Pilih {{ $pegawai->nama }}"
-                            >
-                          </td>
-                        @endif
-                        <td class="text-nowrap">{{ $pegawai->nip }}</td>
-                        <td>{{ $pegawai->nidn ?: '-' }}</td>
-                        <td>{{ $pegawai->nuptk ?: '-' }}</td>
-                        <td>{{ trim(($pegawai->gelar_depan ? $pegawai->gelar_depan.' ' : '').$pegawai->nama.($pegawai->gelar_belakang ? ', '.$pegawai->gelar_belakang : '')) }}</td>
-                        <td>{{ $pegawai->unitKerja?->nama ?: '-' }}</td>
-                        <td>{{ $pegawai->statusAktif?->kode ?: '-' }}</td>
-                        <td class="text-center text-nowrap">
-                          <a href="{{ route('pegawai.show', $pegawai) }}" class="btn btn-info btn-sm text-white" title="Lihat pegawai" aria-label="Lihat pegawai">
-                            <i class="fa-solid fa-eye"></i>
-                          </a>
-                          @if ($canUpdate)
-                            <a href="{{ route('pegawai.edit', $pegawai) }}" class="btn btn-warning btn-sm text-white" title="Edit pegawai" aria-label="Edit pegawai">
-                              <i class="fa-solid fa-pen"></i>
-                            </a>
-                          @endif
-                          @if ($canDelete)
-                            <form action="{{ route('pegawai.destroy', $pegawai) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus data pegawai ini?')">
-                              @csrf
-                              @method('DELETE')
-                              <button type="submit" class="btn btn-danger btn-sm" title="Hapus pegawai" aria-label="Hapus pegawai">
-                                <i class="fa-solid fa-trash-can"></i>
-                              </button>
-                            </form>
-                          @endif
-                        </td>
-                      </tr>
-                    @empty
-                      <tr>
-                        <td colspan="{{ $canDelete ? 8 : 7 }}" class="py-4 text-center text-muted">
-                          Belum ada data pegawai.
-                          @if ($canCreate)
-                            <a href="{{ route('pegawai.create') }}">Tambah pegawai pertama</a>.
-                          @endif
-                        </td>
-                      </tr>
-                    @endforelse
-                  </tbody>
-                </table>
+              <div class="table-responsive pegawai-table-wrap">
+                {!! $dataTable->table() !!}
               </div>
-              {{ $pegawais->links() }}
             </div>
           </div>
         </div>
@@ -266,12 +197,20 @@
 @endsection
 
 @push('scripts')
+  @if (app()->environment('production'))
+    {!! str_replace('http:', 'https:', $dataTable->scripts()) !!}
+  @else
+    {!! $dataTable->scripts() !!}
+  @endif
+
   <script>
-    const pegawaiRowCheckboxes = () => Array.from(document.querySelectorAll('.pegawai-row-select'));
+    const pegawaiTable = $('#pegawai-table');
+    const selectedPegawaiIds = new Set();
+    const pegawaiRowCheckboxes = () => Array.from(document.querySelectorAll('#pegawai-table .pegawai-row-select'));
     const selectAllPegawai = document.getElementById('selectAllPegawai');
     const updatePegawaiSelectAll = () => {
       const checkboxes = pegawaiRowCheckboxes();
-      const selectedCount = checkboxes.filter((checkbox) => checkbox.checked).length;
+      const selectedCount = checkboxes.filter((checkbox) => selectedPegawaiIds.has(checkbox.value)).length;
 
       if (selectAllPegawai) {
         selectAllPegawai.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
@@ -279,25 +218,45 @@
       }
     };
 
+    const syncPegawaiSelection = () => {
+      pegawaiRowCheckboxes().forEach((checkbox) => {
+        checkbox.checked = selectedPegawaiIds.has(checkbox.value);
+      });
+      updatePegawaiSelectAll();
+    };
+
+    pegawaiTable.on('change', '.pegawai-row-select', function () {
+      if (this.checked) {
+        selectedPegawaiIds.add(this.value);
+      } else {
+        selectedPegawaiIds.delete(this.value);
+      }
+      updatePegawaiSelectAll();
+    });
+    pegawaiTable.on('draw.dt', syncPegawaiSelection);
+
     selectAllPegawai?.addEventListener('change', function () {
       pegawaiRowCheckboxes().forEach((checkbox) => {
         checkbox.checked = this.checked;
+        if (this.checked) {
+          selectedPegawaiIds.add(checkbox.value);
+        } else {
+          selectedPegawaiIds.delete(checkbox.value);
+        }
       });
       updatePegawaiSelectAll();
-    });
-
-    pegawaiRowCheckboxes().forEach((checkbox) => {
-      checkbox.addEventListener('change', updatePegawaiSelectAll);
     });
 
     document.getElementById('selectAllPegawaiRows')?.addEventListener('click', () => {
       pegawaiRowCheckboxes().forEach((checkbox) => {
         checkbox.checked = true;
+        selectedPegawaiIds.add(checkbox.value);
       });
       updatePegawaiSelectAll();
     });
 
     document.getElementById('clearPegawaiSelection')?.addEventListener('click', () => {
+      selectedPegawaiIds.clear();
       pegawaiRowCheckboxes().forEach((checkbox) => {
         checkbox.checked = false;
       });
@@ -305,7 +264,16 @@
     });
 
     document.getElementById('pegawaiBulkDeleteForm')?.addEventListener('submit', (event) => {
-      const selectedCount = document.querySelectorAll('.pegawai-row-select:checked').length;
+      const selectionContainer = document.getElementById('pegawaiBulkSelection');
+      selectionContainer.replaceChildren();
+      selectedPegawaiIds.forEach((id) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'pegawai_ids[]';
+        input.value = id;
+        selectionContainer.appendChild(input);
+      });
+      const selectedCount = selectedPegawaiIds.size;
 
       if (selectedCount > 0 && !confirm(`Yakin ingin menghapus ${selectedCount} data pegawai terpilih?`)) {
         event.preventDefault();

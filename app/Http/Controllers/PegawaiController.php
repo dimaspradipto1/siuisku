@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\DataTables\PegawaiDataTable;
 use App\Http\Requests\PegawaiRequest;
 use App\Models\Agama;
 use App\Models\Bank;
@@ -53,7 +54,7 @@ class PegawaiController extends Controller
         'file_tanda_tangan' => 'file_tanda_tangan',
     ];
 
-    public function index(Request $request): View
+    public function index(Request $request, PegawaiDataTable $dataTable): View|JsonResponse
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
@@ -64,39 +65,13 @@ class PegawaiController extends Controller
             'klasifikasi_sdm_id' => ['nullable', 'integer', 'exists:klasifikasi_sdms,id'],
         ]);
 
-        $pegawaiQuery = Pegawai::query()
-            ->with([
-                'unitKerja:id,nama',
-                'statusAktif:id,kode,nama',
-                'currentHomebase.homebaseUnit:id,nama',
-            ])
-            ->when(filled($filters['search'] ?? null), function (Builder $query) use ($filters): void {
-                $search = $filters['search'];
+        $dataTable->withFilters($filters);
 
-                $query->where(function (Builder $searchQuery) use ($search): void {
-                    $searchQuery
-                        ->where('nip', 'like', "%{$search}%")
-                        ->orWhere('nidn', 'like', "%{$search}%")
-                        ->orWhere('nuptk', 'like', "%{$search}%")
-                        ->orWhere('nama', 'like', "%{$search}%");
-                });
-            })
-            ->when(filled($filters['unit_kerja_id'] ?? null), fn (Builder $query) => $query
-                ->where('unit_kerja_id', $filters['unit_kerja_id']))
-            ->when(filled($filters['homebase_unit_id'] ?? null), fn (Builder $query) => $query
-                ->whereHas('currentHomebase', fn (Builder $homebaseQuery) => $homebaseQuery
-                    ->where('homebase_unit_id', $filters['homebase_unit_id'])))
-            ->when(filled($filters['hubungan_kerja_id'] ?? null), fn (Builder $query) => $query
-                ->where('hubungan_kerja_id', $filters['hubungan_kerja_id']))
-            ->when(filled($filters['status_aktif_id'] ?? null), fn (Builder $query) => $query
-                ->where('status_aktif_id', $filters['status_aktif_id']))
-            ->when(filled($filters['klasifikasi_sdm_id'] ?? null), fn (Builder $query) => $query
-                ->where('klasifikasi_sdm_id', $filters['klasifikasi_sdm_id']))
-            ->orderBy('nama')
-            ->orderBy('id');
+        if ($request->ajax()) {
+            return $dataTable->render('layouts.pages.pegawai.index');
+        }
 
-        return view('layouts.pages.pegawai.index', [
-            'pegawais' => $pegawaiQuery->paginate(10)->withQueryString(),
+        return $dataTable->render('layouts.pages.pegawai.index', [
             'unitKerjaOptions' => $this->unitKerjaOptions(),
             'homebaseOptions' => $this->unitKerjaOptions(),
             'hubunganKerjaOptions' => HubunganKerja::query()->orderBy('nama')->pluck('nama', 'id'),
