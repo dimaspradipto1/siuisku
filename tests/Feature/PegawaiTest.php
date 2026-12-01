@@ -28,7 +28,12 @@ class PegawaiTest extends TestCase
             ->assertOk()
             ->assertViewIs('layouts.pages.pegawai.index')
             ->assertSee('Belum ada data pegawai.')
-            ->assertSee('Tambah Pegawai');
+            ->assertSee('Tambah Pegawai')
+            ->assertSee('nav-text">Data Pegawai</span>', false)
+            ->assertDontSee('href="apps-calendar.html"', false)
+            ->assertSee('data-bs-target="#pegawaiFiltersBody"', false)
+            ->assertSee('data-bs-target="#unitKerjaFilterPanel"', false)
+            ->assertSee('class="accordion-collapse collapse show"', false);
 
         $this->assertDatabaseCount('pegawais', 0);
     }

@@ -13,12 +13,14 @@
                   </a>
               </li>
 
+              @if (auth()->user()->hasPermission('pegawai.view'))
               <li class="nav-item">
-                  <a class="nav-link " href="apps-calendar.html">
+                  <a class="nav-link {{ request()->routeIs('pegawai.*') ? 'active' : '' }}" href="{{ route('pegawai.index') }}">
                       <span class="nav-icon"><i class="ph-light ph-users-three"></i></span>
-                      <span class="nav-text">Pegawai</span>
+                      <span class="nav-text">Data Pegawai</span>
                   </a>
               </li>
+              @endif
 
               <!-- Dashboards Submenu -->
               {{-- <li class="nav-item has-submenu ">
@@ -39,15 +41,6 @@
 
               <!-- Apps Section -->
               <li class="nav-heading"><span>Operasional</span></li>
-
-              @if (auth()->user()->hasPermission('pegawai.view'))
-              <li class="nav-item">
-                  <a class="nav-link {{ request()->routeIs('pegawai.*') ? 'active' : '' }}" href="{{ route('pegawai.index') }}">
-                      <span class="nav-icon"><i class="ph-light ph-identification-card"></i></span>
-                      <span class="nav-text">Data Pegawai</span>
-                  </a>
-              </li>
-              @endif
 
               <li class="nav-item has-submenu {{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'open' : '' }}">
                   <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'true' : 'false' }}">

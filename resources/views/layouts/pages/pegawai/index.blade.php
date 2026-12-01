@@ -30,59 +30,126 @@
       <div class="row g-3">
         <div class="col-12 col-xl-3">
           <div class="card border-top border-warning">
-            <div class="card-header">
+            <div class="card-header d-flex align-items-center justify-content-between gap-2">
               <h5 class="card-title mb-0"><i class="fa-solid fa-filter me-2"></i>Filter Pegawai</h5>
+              <button
+                type="button"
+                class="btn btn-warning btn-sm"
+                data-bs-toggle="collapse"
+                data-bs-target="#pegawaiFiltersBody"
+                aria-expanded="true"
+                aria-controls="pegawaiFiltersBody"
+                aria-label="Buka atau tutup filter"
+              >
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+              </button>
             </div>
-            <div class="card-body">
+            <div id="pegawaiFiltersBody" class="card-body collapse show">
               <form action="{{ route('pegawai.index') }}" method="GET">
-                <div class="mb-3">
-                  <label for="pegawaiSearch" class="form-label fw-semibold">Cari Pegawai</label>
-                  <input id="pegawaiSearch" type="search" name="search" class="form-control form-control-sm" value="{{ $filters['search'] ?? '' }}" placeholder="NIP, NIDN, NUPTK, nama">
-                </div>
-                <div class="mb-3">
-                  <label for="unitKerjaFilter" class="form-label fw-semibold">Unit Kerja</label>
-                  <select id="unitKerjaFilter" name="unit_kerja_id" class="form-select form-select-sm select2" data-placeholder="Semua Unit Kerja">
-                    <option value="">Semua Unit Kerja</option>
-                    @foreach ($unitKerjaOptions as $id => $nama)
-                      <option value="{{ $id }}" @selected((string) ($filters['unit_kerja_id'] ?? '') === (string) $id)>{{ $nama }}</option>
-                    @endforeach
-                  </select>
-                </div>
-                <div class="mb-3">
-                  <label for="homebaseFilter" class="form-label fw-semibold">Homebase</label>
-                  <select id="homebaseFilter" name="homebase_unit_id" class="form-select form-select-sm select2" data-placeholder="Semua Homebase">
-                    <option value="">Semua Homebase</option>
-                    @foreach ($homebaseOptions as $id => $nama)
-                      <option value="{{ $id }}" @selected((string) ($filters['homebase_unit_id'] ?? '') === (string) $id)>{{ $nama }}</option>
-                    @endforeach
-                  </select>
-                </div>
-                <div class="mb-3">
-                  <label for="hubunganKerjaFilter" class="form-label fw-semibold">Hubungan Kerja</label>
-                  <select id="hubunganKerjaFilter" name="hubungan_kerja_id" class="form-select form-select-sm select2" data-placeholder="Semua Hubungan Kerja">
-                    <option value="">Semua Hubungan Kerja</option>
-                    @foreach ($hubunganKerjaOptions as $id => $nama)
-                      <option value="{{ $id }}" @selected((string) ($filters['hubungan_kerja_id'] ?? '') === (string) $id)>{{ $nama }}</option>
-                    @endforeach
-                  </select>
-                </div>
-                <div class="mb-3">
-                  <label for="statusPegawaiFilter" class="form-label fw-semibold">Status Pegawai</label>
-                  <select id="statusPegawaiFilter" name="status_aktif_id" class="form-select form-select-sm select2" data-placeholder="Semua Status Pegawai">
-                    <option value="">Semua Status Pegawai</option>
-                    @foreach ($statusAktifOptions as $id => $nama)
-                      <option value="{{ $id }}" @selected((string) ($filters['status_aktif_id'] ?? '') === (string) $id)>{{ $nama }}</option>
-                    @endforeach
-                  </select>
-                </div>
-                <div class="mb-3">
-                  <label for="jabatanAkademikFilter" class="form-label fw-semibold">Jabatan Akademik</label>
-                  <select id="jabatanAkademikFilter" name="klasifikasi_sdm_id" class="form-select form-select-sm select2" data-placeholder="Semua Jabatan Akademik">
-                    <option value="">Semua Jabatan Akademik</option>
-                    @foreach ($klasifikasiSdmOptions as $id => $nama)
-                      <option value="{{ $id }}" @selected((string) ($filters['klasifikasi_sdm_id'] ?? '') === (string) $id)>{{ $nama }}</option>
-                    @endforeach
-                  </select>
+                <div class="accordion accordion-flush mb-3" id="pegawaiFilterAccordion">
+                  <div class="accordion-item border-bottom border-warning">
+                    <h2 class="accordion-header" id="pegawaiSearchHeading">
+                      <button class="accordion-button py-2 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#pegawaiSearchPanel" aria-expanded="true" aria-controls="pegawaiSearchPanel">
+                        Cari Pegawai
+                      </button>
+                    </h2>
+                    <div id="pegawaiSearchPanel" class="accordion-collapse collapse show" aria-labelledby="pegawaiSearchHeading">
+                      <div class="accordion-body px-2 py-2">
+                        <label for="pegawaiSearch" class="visually-hidden">Cari Pegawai</label>
+                        <input id="pegawaiSearch" type="search" name="search" class="form-control form-control-sm" value="{{ $filters['search'] ?? '' }}" placeholder="NIP, NIDN, NUPTK, nama">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="accordion-item border-bottom border-warning">
+                    <h2 class="accordion-header" id="unitKerjaFilterHeading">
+                      <button class="accordion-button py-2 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#unitKerjaFilterPanel" aria-expanded="true" aria-controls="unitKerjaFilterPanel">
+                        Unit Kerja
+                      </button>
+                    </h2>
+                    <div id="unitKerjaFilterPanel" class="accordion-collapse collapse show" aria-labelledby="unitKerjaFilterHeading">
+                      <div class="accordion-body px-2 py-2">
+                        <label for="unitKerjaFilter" class="visually-hidden">Unit Kerja</label>
+                        <select id="unitKerjaFilter" name="unit_kerja_id" class="form-select form-select-sm select2" data-placeholder="Semua Unit Kerja">
+                          <option value="">Semua Unit Kerja</option>
+                          @foreach ($unitKerjaOptions as $id => $nama)
+                            <option value="{{ $id }}" @selected((string) ($filters['unit_kerja_id'] ?? '') === (string) $id)>{{ $nama }}</option>
+                          @endforeach
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="accordion-item border-bottom border-warning">
+                    <h2 class="accordion-header" id="homebaseFilterHeading">
+                      <button class="accordion-button py-2 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#homebaseFilterPanel" aria-expanded="true" aria-controls="homebaseFilterPanel">
+                        Homebase
+                      </button>
+                    </h2>
+                    <div id="homebaseFilterPanel" class="accordion-collapse collapse show" aria-labelledby="homebaseFilterHeading">
+                      <div class="accordion-body px-2 py-2">
+                        <label for="homebaseFilter" class="visually-hidden">Homebase</label>
+                        <select id="homebaseFilter" name="homebase_unit_id" class="form-select form-select-sm select2" data-placeholder="Semua Homebase">
+                          <option value="">Semua Homebase</option>
+                          @foreach ($homebaseOptions as $id => $nama)
+                            <option value="{{ $id }}" @selected((string) ($filters['homebase_unit_id'] ?? '') === (string) $id)>{{ $nama }}</option>
+                          @endforeach
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="accordion-item border-bottom border-warning">
+                    <h2 class="accordion-header" id="hubunganKerjaFilterHeading">
+                      <button class="accordion-button py-2 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#hubunganKerjaFilterPanel" aria-expanded="true" aria-controls="hubunganKerjaFilterPanel">
+                        Hubungan Kerja
+                      </button>
+                    </h2>
+                    <div id="hubunganKerjaFilterPanel" class="accordion-collapse collapse show" aria-labelledby="hubunganKerjaFilterHeading">
+                      <div class="accordion-body px-2 py-2">
+                        <label for="hubunganKerjaFilter" class="visually-hidden">Hubungan Kerja</label>
+                        <select id="hubunganKerjaFilter" name="hubungan_kerja_id" class="form-select form-select-sm select2" data-placeholder="Semua Hubungan Kerja">
+                          <option value="">Semua Hubungan Kerja</option>
+                          @foreach ($hubunganKerjaOptions as $id => $nama)
+                            <option value="{{ $id }}" @selected((string) ($filters['hubungan_kerja_id'] ?? '') === (string) $id)>{{ $nama }}</option>
+                          @endforeach
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="accordion-item border-bottom border-warning">
+                    <h2 class="accordion-header" id="statusPegawaiFilterHeading">
+                      <button class="accordion-button py-2 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#statusPegawaiFilterPanel" aria-expanded="true" aria-controls="statusPegawaiFilterPanel">
+                        Status Pegawai
+                      </button>
+                    </h2>
+                    <div id="statusPegawaiFilterPanel" class="accordion-collapse collapse show" aria-labelledby="statusPegawaiFilterHeading">
+                      <div class="accordion-body px-2 py-2">
+                        <label for="statusPegawaiFilter" class="visually-hidden">Status Pegawai</label>
+                        <select id="statusPegawaiFilter" name="status_aktif_id" class="form-select form-select-sm select2" data-placeholder="Semua Status Pegawai">
+                          <option value="">Semua Status Pegawai</option>
+                          @foreach ($statusAktifOptions as $id => $nama)
+                            <option value="{{ $id }}" @selected((string) ($filters['status_aktif_id'] ?? '') === (string) $id)>{{ $nama }}</option>
+                          @endforeach
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="accordion-item border-bottom border-warning">
+                    <h2 class="accordion-header" id="jabatanAkademikFilterHeading">
+                      <button class="accordion-button py-2 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#jabatanAkademikFilterPanel" aria-expanded="true" aria-controls="jabatanAkademikFilterPanel">
+                        Jabatan Akademik
+                      </button>
+                    </h2>
+                    <div id="jabatanAkademikFilterPanel" class="accordion-collapse collapse show" aria-labelledby="jabatanAkademikFilterHeading">
+                      <div class="accordion-body px-2 py-2">
+                        <label for="jabatanAkademikFilter" class="visually-hidden">Jabatan Akademik</label>
+                        <select id="jabatanAkademikFilter" name="klasifikasi_sdm_id" class="form-select form-select-sm select2" data-placeholder="Semua Jabatan Akademik">
+                          <option value="">Semua Jabatan Akademik</option>
+                          @foreach ($klasifikasiSdmOptions as $id => $nama)
+                            <option value="{{ $id }}" @selected((string) ($filters['klasifikasi_sdm_id'] ?? '') === (string) $id)>{{ $nama }}</option>
+                          @endforeach
+                        </select>
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 <div class="d-flex gap-2">
                   <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
