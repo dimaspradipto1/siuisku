@@ -33,6 +33,8 @@ class JenisPenghargaanTest extends TestCase
         $this->get(route('jenis-penghargaan.index'))
             ->assertOk()
             ->assertSee('Daftar Jenis Penghargaan')
+            ->assertSee('Pelengkap')
+            ->assertSee(route('jenis-penghargaan.index'), false)
             ->assertSee('LaravelDataTables["jenis-penghargaan-table"]', false);
 
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])

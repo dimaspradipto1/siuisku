@@ -8,7 +8,7 @@
           <h1 class="page-title">Jenis Pelanggaran</h1>
           <nav class="breadcrumb mb-0">
             <a href="{{ route('dashboard') }}" class="breadcrumb-item">Home</a>
-            <span class="breadcrumb-item">Referensi Aktifitas</span>
+            <span class="breadcrumb-item">Pelengkap</span>
             <span class="breadcrumb-item active">Jenis Pelanggaran</span>
           </nav>
         </div>

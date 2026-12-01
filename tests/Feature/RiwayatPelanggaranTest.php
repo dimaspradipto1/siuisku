@@ -55,6 +55,7 @@ class RiwayatPelanggaranTest extends TestCase
             $riwayat = RiwayatPelanggaran::query()->where('pegawai_id', $pegawai->id)->sole();
             $this->assertSame($jenisPelanggaran->id, $riwayat->jenis_pelanggaran_id);
             $this->assertSame('2026-11-30', $riwayat->tanggal_pelanggaran->toDateString());
+            $this->assertTrue($jenisPelanggaran->riwayatPelanggarans()->whereKey($riwayat->id)->exists());
             Storage::disk('public')->assertExists($riwayat->file_pelanggaran);
         }
     }
