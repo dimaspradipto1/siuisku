@@ -26,6 +26,17 @@
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
       @endif
+      @if ($errors->has('file'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          <strong>Data import belum dapat diproses:</strong>
+          <ul class="mb-0 mt-1">
+            @foreach ($errors->get('file') as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+      @endif
 
       <div class="row g-3">
         <div class="col-12">
@@ -65,6 +76,9 @@
                   <a href="{{ route('pegawai.create') }}" class="btn btn-success btn-sm text-nowrap" title="Tambah Pegawai">
                     <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Tambah
                   </a>
+                  <button type="button" class="btn btn-info btn-sm text-white text-nowrap" data-bs-toggle="modal" data-bs-target="#importPegawaiModal">
+                    <i class="fa-solid fa-cloud-arrow-up me-1" aria-hidden="true"></i>Import
+                  </button>
                 @endif
                 @if ($canDelete)
                   <form id="pegawaiBulkDeleteForm" action="{{ route('pegawai.bulk-destroy') }}" method="POST" class="d-inline">
@@ -203,6 +217,43 @@
       </div>
     </div>
   </main>
+
+  @if ($canCreate)
+    <div class="modal fade" id="importPegawaiModal" tabindex="-1" aria-labelledby="importPegawaiModalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <form action="{{ route('pegawai.import') }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            <div class="modal-header">
+              <h5 class="modal-title" id="importPegawaiModalTitle">Import Data Pegawai</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+              <div class="mb-3">
+                <label for="pegawaiImportFile" class="form-label fw-semibold text-primary">File Excel</label>
+                <input type="file" id="pegawaiImportFile" name="file" class="form-control" accept=".xlsx" required>
+                <small class="text-muted">Format .xlsx, maksimal 10 MB. NIP, nama, jenis kelamin, agama, tanggal lahir, unit kerja, status, hubungan kerja, dan jabatan akademik wajib diisi.</small>
+              </div>
+              <p class="text-muted mb-2">
+                Gunakan kode relasi pada sheet Referensi. Jenis kelamin diisi L atau P. Jika ada NIP duplikat atau baris tidak valid, seluruh import dibatalkan.
+              </p>
+              <a href="{{ route('pegawai.import-template') }}" class="btn btn-info btn-sm text-white">
+                <i class="fa-solid fa-download me-1" aria-hidden="true"></i>Download Template
+              </a>
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-success btn-sm">
+                <i class="fa-solid fa-cloud-arrow-up me-1" aria-hidden="true"></i>Import
+              </button>
+              <button type="button" class="btn btn-danger btn-sm" data-bs-dismiss="modal">
+                <i class="fa-solid fa-xmark me-1" aria-hidden="true"></i>Batal
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  @endif
 @endsection
 
 @push('scripts')
@@ -210,6 +261,17 @@
     {!! str_replace('http:', 'https:', $dataTable->scripts()) !!}
   @else
     {!! $dataTable->scripts() !!}
+  @endif
+
+  @if ($errors->has('file') && $canCreate)
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        const importModal = document.getElementById('importPegawaiModal');
+        if (importModal) {
+          bootstrap.Modal.getOrCreateInstance(importModal).show();
+        }
+      });
+    </script>
   @endif
 
   <script>

@@ -100,6 +100,8 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         ->controller(PegawaiController::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('import-template', 'importTemplate')->middleware('permission:pegawai.create')->name('import-template');
+            Route::post('import', 'import')->middleware('permission:pegawai.create')->name('import');
             Route::get('create', 'create')->middleware('permission:pegawai.create')->name('create');
             Route::post('/', 'store')->middleware('permission:pegawai.create')->name('store');
             Route::get('locations/kabupaten-kota', 'kabupatenKotaOptions')->name('kabupaten-kota-options');

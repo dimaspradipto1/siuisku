@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\DataTables\PegawaiDataTable;
+use App\Http\Requests\PegawaiImportRequest;
 use App\Http\Requests\PegawaiRequest;
+use App\Models\ActivityLog;
 use App\Models\Agama;
 use App\Models\Bank;
 use App\Models\GolonganDarah;
@@ -20,6 +22,7 @@ use App\Models\StatusAktif;
 use App\Models\StatusPernikahan;
 use App\Models\Suku;
 use App\Models\UnitKerja;
+use App\Services\PegawaiImportService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -87,6 +90,30 @@ class PegawaiController extends Controller
             'canUpdate' => $request->user()->hasPermission('pegawai.update'),
             'canDelete' => $request->user()->hasPermission('pegawai.delete'),
         ]);
+    }
+
+    public function import(
+        PegawaiImportRequest $request,
+        PegawaiImportService $importService,
+    ): RedirectResponse {
+        $result = $importService->import($request->file('file'));
+
+        ActivityLog::record(
+            $request->user(),
+            'system',
+            'Mengimpor Data Pegawai',
+            "Menambahkan {$result['imported']} dari {$result['total']} data pegawai.",
+            'success',
+        );
+
+        return redirect()
+            ->route('pegawai.index')
+            ->with('success', "Import berhasil: {$result['imported']} data pegawai ditambahkan.");
+    }
+
+    public function importTemplate(PegawaiImportService $importService): StreamedResponse
+    {
+        return $importService->template();
     }
 
     public function create(Request $request): View

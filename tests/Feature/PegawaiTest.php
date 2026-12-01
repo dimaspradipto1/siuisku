@@ -15,6 +15,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 
 class PegawaiTest extends TestCase
@@ -32,6 +34,8 @@ class PegawaiTest extends TestCase
             ->assertSee('Belum ada data pegawai.')
             ->assertSee('Data Pegawai')
             ->assertSee('Tambah Pegawai')
+            ->assertSee('Import Data Pegawai')
+            ->assertSee(route('pegawai.import-template'), false)
             ->assertSee('Hapus')
             ->assertSee('Aksi')
             ->assertSee('Cari')
@@ -46,6 +50,108 @@ class PegawaiTest extends TestCase
             ->assertSee('data-bs-target="#pegawaiFiltersBody"', false)
             ->assertSee('data-bs-target="#unitKerjaFilterPanel"', false)
             ->assertSee('class="accordion-collapse collapse show"', false);
+
+        $this->assertDatabaseCount('pegawais', 0);
+    }
+
+    public function test_admin_can_download_the_pegawai_import_template(): void
+    {
+        $this->createAdmin();
+        $this->createReferences();
+
+        $this->actingAs(User::query()->where('username', 'admin')->firstOrFail())
+            ->get(route('pegawai.import-template'))
+            ->assertOk()
+            ->assertDownload('template-import-pegawai.xlsx');
+    }
+
+    public function test_admin_can_import_pegawai_using_reference_codes(): void
+    {
+        $admin = $this->createAdmin();
+        $references = $this->createReferences();
+        $file = $this->createPegawaiImportFile([
+            ['1000000005', 'Pegawai Impor', 'L', 'ISL', '1990-01-15', 'UIS', 'A', 'TY', 'DSN'],
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('pegawai.import'), ['file' => $file])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHas('success', 'Import berhasil: 1 data pegawai ditambahkan.');
+
+        $this->assertDatabaseHas('pegawais', [
+            'nip' => '1000000005',
+            'nama' => 'Pegawai Impor',
+            'jenis_kelamin' => 'L',
+            'agama_id' => $references['agama']->id,
+            'tanggal_lahir' => '1990-01-15',
+            'unit_kerja_id' => $references['unitKerja']->id,
+            'status_aktif_id' => $references['statusAktif']->id,
+            'hubungan_kerja_id' => $references['hubunganKerja']->id,
+            'klasifikasi_sdm_id' => $references['klasifikasiSdm']->id,
+        ]);
+    }
+
+    public function test_pegawai_import_rejects_duplicate_nips_without_importing_any_rows(): void
+    {
+        $admin = $this->createAdmin();
+        $this->createReferences();
+        Pegawai::create([
+            'nip' => '1000000001',
+            'nama' => 'Pegawai Lama',
+        ]);
+        $file = $this->createPegawaiImportFile([
+            ['1000000001', 'Pegawai Duplikat', 'L', 'ISL', '1990-01-15', 'UIS', 'A', 'TY', 'DSN'],
+            ['1000000002', 'Pegawai Baru', 'P', 'ISL', '1992-05-10', 'UIS', 'A', 'TY', 'DSN'],
+            ['1000000002', 'Pegawai Duplikat Dalam File', 'P', 'ISL', '1992-05-10', 'UIS', 'A', 'TY', 'DSN'],
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('pegawai.index'))
+            ->post(route('pegawai.import'), ['file' => $file])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('pegawais', 1);
+        $this->assertDatabaseMissing('pegawais', ['nip' => '1000000002']);
+    }
+
+    public function test_pegawai_import_is_atomic_when_a_reference_code_is_invalid(): void
+    {
+        $admin = $this->createAdmin();
+        $this->createReferences();
+        $file = $this->createPegawaiImportFile([
+            ['1000000001', 'Pegawai Valid', 'L', 'ISL', '1990-01-15', 'UIS', 'A', 'TY', 'DSN'],
+            ['1000000002', 'Pegawai Tidak Valid', 'P', 'ISL', '1992-05-10', 'TIDAK-ADA', 'A', 'TY', 'DSN'],
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('pegawai.index'))
+            ->post(route('pegawai.import'), ['file' => $file])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('pegawais', 0);
+    }
+
+    public function test_users_without_pegawai_create_permission_cannot_import_or_download_template(): void
+    {
+        $staff = User::create([
+            'name' => 'Staff',
+            'username' => 'staff',
+            'email' => 'staff@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+
+        $this->actingAs($staff)
+            ->get(route('pegawai.import-template'))
+            ->assertForbidden();
+
+        $this->actingAs($staff)
+            ->post(route('pegawai.import'), [
+                'file' => UploadedFile::fake()->create('pegawai.xlsx', 1),
+            ])
+            ->assertForbidden();
 
         $this->assertDatabaseCount('pegawais', 0);
     }
@@ -525,5 +631,41 @@ class PegawaiTest extends TestCase
                 'jenis_jabatan' => 'Dosen',
             ]),
         ];
+    }
+
+    /**
+     * @param  list<list<string>>  $rows
+     */
+    private function createPegawaiImportFile(array $rows): UploadedFile
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Format Isian');
+        $sheet->fromArray([[
+            'NIP',
+            'Nama',
+            'Jenis Kelamin (L/P)',
+            'Kode Agama',
+            'Tanggal Lahir (YYYY-MM-DD)',
+            'Kode Unit Kerja',
+            'Kode Status Aktif',
+            'Kode Hubungan Kerja',
+            'Kode Jabatan Akademik',
+        ]], null, 'A1');
+        $sheet->fromArray($rows, null, 'A2');
+
+        $file = UploadedFile::fake()->create(
+            'pegawai.xlsx',
+            1,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        );
+
+        try {
+            (new Xlsx($spreadsheet))->save($file->getPathname());
+        } finally {
+            $spreadsheet->disconnectWorksheets();
+        }
+
+        return $file;
     }
 }
