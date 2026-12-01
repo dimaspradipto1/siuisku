@@ -52,6 +52,7 @@ use App\Http\Controllers\ProdiPerguruanTinggiController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProvinsiController;
 use App\Http\Controllers\RekapKehadiranController;
+use App\Http\Controllers\RiwayatPelanggaranController;
 use App\Http\Controllers\RiwayatPenghargaanController;
 use App\Http\Controllers\RumpunBidangIlmuController;
 use App\Http\Controllers\SettingKehadiranController;
@@ -123,6 +124,19 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::get('{riwayatPenghargaan}/edit', 'edit')->middleware('permission:pegawai.update')->name('edit');
             Route::put('{riwayatPenghargaan}', 'update')->middleware('permission:pegawai.update')->name('update');
             Route::delete('{riwayatPenghargaan}', 'destroy')->middleware('permission:pegawai.delete')->name('destroy');
+        });
+
+    Route::middleware('permission:pegawai.view')
+        ->prefix('riwayat-pelanggaran')
+        ->name('riwayat-pelanggaran.')
+        ->controller(RiwayatPelanggaranController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'create')->middleware('permission:pegawai.create')->name('create');
+            Route::post('/', 'store')->middleware('permission:pegawai.create')->name('store');
+            Route::get('{riwayatPelanggaran}/edit', 'edit')->middleware('permission:pegawai.update')->name('edit');
+            Route::put('{riwayatPelanggaran}', 'update')->middleware('permission:pegawai.update')->name('update');
+            Route::delete('{riwayatPelanggaran}', 'destroy')->middleware('permission:pegawai.delete')->name('destroy');
         });
 
     Route::middleware('permission:referensi.view')->group(function () {

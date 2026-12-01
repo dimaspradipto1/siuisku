@@ -88,18 +88,18 @@
                   </a>
               </li>
 
-              <li class="nav-item has-submenu {{ request()->routeIs('riwayat-penghargaan.*') ? 'active' : '' }}">
-                  <a class="nav-link {{ request()->routeIs('riwayat-penghargaan.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('riwayat-penghargaan.*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('riwayat-penghargaan.*', 'riwayat-pelanggaran.*') ? 'active' : '' }}">
+                  <a class="nav-link {{ request()->routeIs('riwayat-penghargaan.*', 'riwayat-pelanggaran.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('riwayat-penghargaan.*', 'riwayat-pelanggaran.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-medal"></i></span>
                       <span class="nav-text">Kompensasi</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('riwayat-penghargaan.*') ? 'show' : '' }}">
+                  <ul class="nav-submenu {{ request()->routeIs('riwayat-penghargaan.*', 'riwayat-pelanggaran.*') ? 'show' : '' }}">
                       @if (auth()->user()->hasPermission('pegawai.view'))
                       <li><a class="nav-link {{ request()->routeIs('riwayat-penghargaan.*') ? 'active' : '' }}" href="{{ route('riwayat-penghargaan.index') }}"><span
                                   class="nav-dot"></span>Penghargaan</a></li>
                       @endif
-                      <li><a class="nav-link " href="components-accordion.html"><span
+                      <li><a class="nav-link {{ request()->routeIs('riwayat-pelanggaran.*') ? 'active' : '' }}" href="{{ route('riwayat-pelanggaran.index') }}"><span
                                   class="nav-dot"></span>Pelanggaran</a></li>
                   </ul>
               </li>
