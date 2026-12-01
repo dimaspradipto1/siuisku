@@ -30,37 +30,60 @@
       <div class="row g-3">
         <div class="col-12">
           <div class="card border-top border-warning">
-            <div class="card-body">
-              <div class="row g-2 align-items-center">
-                <div class="col-12 col-sm-auto">
-                  <button
-                    type="button"
-                    class="btn btn-warning btn-sm"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#pegawaiFiltersBody"
-                    aria-expanded="true"
-                    aria-controls="pegawaiFiltersBody"
-                  >
-                    <i class="fa-solid fa-filter me-1" aria-hidden="true"></i>Filter
-                  </button>
-                </div>
-                <div class="col-12 col-sm-4 col-xl-3">
-                  <label for="statusPegawaiToolbar" class="visually-hidden">Status Pegawai</label>
-                  <select id="statusPegawaiToolbar" name="status_aktif_id" form="pegawaiFilterForm" class="form-select form-select-sm select2" data-placeholder="Semua Status Pegawai">
-                    <option value="">Semua Status Pegawai</option>
-                    @foreach ($statusAktifOptions as $id => $nama)
-                      <option value="{{ $id }}" @selected((string) ($filters['status_aktif_id'] ?? '') === (string) $id)>{{ $nama }}</option>
-                    @endforeach
-                  </select>
-                </div>
-                <form id="pegawaiFilterForm" action="{{ route('pegawai.index') }}" method="GET" class="col-12 col-sm d-flex flex-wrap gap-2">
-                  <label for="pegawaiSearch" class="visually-hidden">Cari Pegawai</label>
-                  <input id="pegawaiSearch" type="search" name="search" class="form-control form-control-sm flex-grow-1" value="{{ $filters['search'] ?? '' }}" placeholder="Cari NIP, NIDN, NUPTK, nama">
-                  <button type="submit" class="btn btn-primary btn-sm">
-                    <i class="fa-solid fa-magnifying-glass me-1" aria-hidden="true"></i>Cari
-                  </button>
-                  <a href="{{ route('pegawai.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
-                </form>
+            <div id="pegawaiToolbar" class="card-body d-flex flex-wrap align-items-center gap-2 py-2">
+              <button
+                type="button"
+                class="btn btn-warning btn-sm flex-shrink-0"
+                data-bs-toggle="collapse"
+                data-bs-target="#pegawaiFiltersBody"
+                aria-expanded="true"
+                aria-controls="pegawaiFiltersBody"
+                aria-label="Buka atau tutup filter"
+                title="Filter"
+              >
+                <i class="fa-solid fa-filter" aria-hidden="true"></i>
+              </button>
+              <label for="statusPegawaiToolbar" class="visually-hidden">Status Pegawai</label>
+              <select id="statusPegawaiToolbar" name="status_aktif_id" form="pegawaiFilterForm" class="form-select form-select-sm flex-shrink-0" style="width: 170px;">
+                <option value="">-- Semua --</option>
+                @foreach ($statusAktifOptions as $id => $nama)
+                  <option value="{{ $id }}" @selected((string) ($filters['status_aktif_id'] ?? '') === (string) $id)>{{ $nama }}</option>
+                @endforeach
+              </select>
+              <form id="pegawaiFilterForm" action="{{ route('pegawai.index') }}" method="GET" class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 240px;">
+                <label for="pegawaiSearch" class="visually-hidden">Cari Pegawai</label>
+                <input id="pegawaiSearch" type="search" name="search" class="form-control form-control-sm flex-grow-1" style="min-width: 0;" value="{{ $filters['search'] ?? '' }}" placeholder="Cari Pegawai">
+                <button type="submit" class="btn btn-success btn-sm flex-shrink-0" aria-label="Cari" title="Cari">
+                  <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                </button>
+                <a href="{{ route('pegawai.index') }}" class="btn btn-primary btn-sm flex-shrink-0" aria-label="Reset filter" title="Reset">
+                  <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                </a>
+              </form>
+              <div class="d-flex align-items-center gap-2 ms-xl-auto">
+                @if ($canCreate)
+                  <a href="{{ route('pegawai.create') }}" class="btn btn-success btn-sm text-nowrap" title="Tambah Pegawai">
+                    <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Tambah
+                  </a>
+                @endif
+                @if ($canDelete)
+                  <form id="pegawaiBulkDeleteForm" action="{{ route('pegawai.bulk-destroy') }}" method="POST" class="d-inline">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger btn-sm text-nowrap">
+                      <i class="fa-solid fa-trash-can me-1" aria-hidden="true"></i>Hapus
+                    </button>
+                  </form>
+                  <div class="dropdown">
+                    <button class="btn btn-warning btn-sm dropdown-toggle text-nowrap" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                      Aksi
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      <li><button type="button" id="selectAllPegawaiRows" class="dropdown-item">Pilih semua</button></li>
+                      <li><button type="button" id="clearPegawaiSelection" class="dropdown-item">Batalkan pilihan</button></li>
+                    </ul>
+                  </div>
+                @endif
               </div>
             </div>
           </div>
@@ -157,33 +180,8 @@
 
         <div class="col-12 col-xl-9">
           <div class="card border-top border-success">
-            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="card-header">
               <h5 class="card-title mb-0">Data Pegawai</h5>
-              <div class="d-flex flex-wrap align-items-center gap-2">
-                @if ($canCreate)
-                  <a href="{{ route('pegawai.create') }}" class="btn btn-success btn-sm">
-                    <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Tambah Pegawai
-                  </a>
-                @endif
-                @if ($canDelete)
-                  <form id="pegawaiBulkDeleteForm" action="{{ route('pegawai.bulk-destroy') }}" method="POST" class="d-inline">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm">
-                      <i class="fa-solid fa-trash-can me-1" aria-hidden="true"></i>Hapus
-                    </button>
-                  </form>
-                  <div class="dropdown">
-                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                      Aksi
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                      <li><button type="button" id="selectAllPegawaiRows" class="dropdown-item">Pilih semua</button></li>
-                      <li><button type="button" id="clearPegawaiSelection" class="dropdown-item">Batalkan pilihan</button></li>
-                    </ul>
-                  </div>
-                @endif
-              </div>
             </div>
             <div class="card-body">
               <div class="table-responsive">
