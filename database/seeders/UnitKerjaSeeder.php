@@ -43,16 +43,18 @@ class UnitKerjaSeeder extends Seeder
 
         // Level 3: Program Studi dengan kode resmi PDDikti / SEVIMA
         $prodis = [
-            ['kode' => '61101', 'old' => 'S2-MM', 'nama' => 'S2 - Magister Manajemen', 'parent' => 'FEB', 'urutan' => 10],
-            ['kode' => '61201', 'old' => 'S1-MNJ', 'nama' => 'S1 - Manajemen', 'parent' => 'FEB', 'urutan' => 11],
-            ['kode' => '62201', 'old' => 'S1-AKT', 'nama' => 'S1 - Akuntansi', 'parent' => 'FEB', 'urutan' => 12],
-            ['kode' => '26201', 'old' => 'S1-TI', 'nama' => 'S1 - Teknik Industri', 'parent' => 'FST', 'urutan' => 13],
-            ['kode' => '55201', 'old' => 'S1-TIF', 'nama' => 'S1 - Teknik Informatika', 'parent' => 'FST', 'urutan' => 14],
-            ['kode' => '57201', 'old' => 'S1-SI', 'nama' => 'S1 - Sistem Informasi', 'parent' => 'FST', 'urutan' => 15],
-            ['kode' => '36201', 'old' => 'S1-TLP', 'nama' => 'S1 - Teknik Perkapalan', 'parent' => 'FST', 'urutan' => 16],
-            ['kode' => '63315', 'old' => null, 'nama' => 'S1 - Teknik Logistik', 'parent' => 'FST', 'urutan' => 17],
-            ['kode' => '13261', 'old' => 'S1-K3', 'nama' => 'S1 - Keselamatan dan Kesehatan Kerja', 'parent' => 'FIK', 'urutan' => 18],
-            ['kode' => '13251', 'old' => 'S1-KESL', 'nama' => 'S1 - Kesehatan Lingkungan', 'parent' => 'FIK', 'urutan' => 19],
+            ['kode' => '62201', 'old' => 'S1-AKT', 'nama' => 'S1 Akuntansi', 'parent' => 'FEB', 'urutan' => 10],
+            ['kode' => '61201', 'old' => 'S1-MNJ', 'nama' => 'S1 Manajemen', 'parent' => 'FEB', 'urutan' => 11],
+            ['kode' => 'D3-AKT', 'old' => null, 'nama' => 'D3 Akuntansi', 'parent' => 'FEB', 'urutan' => 12],
+            ['kode' => '61101', 'old' => 'S2-MM', 'nama' => 'S2 Manajemen', 'parent' => 'FEB', 'urutan' => 13],
+            ['kode' => '26201', 'old' => 'S1-TI', 'nama' => 'S1 - Teknik Industri', 'parent' => 'FST', 'urutan' => 14],
+            ['kode' => '55201', 'old' => 'S1-TIF', 'nama' => 'S1 - Teknik Informatika', 'parent' => 'FST', 'urutan' => 15],
+            ['kode' => '57201', 'old' => 'S1-SI', 'nama' => 'S1 - Sistem Informasi', 'parent' => 'FST', 'urutan' => 16],
+            ['kode' => '36201', 'old' => 'S1-TLP', 'nama' => 'S1 - Teknik Perkapalan', 'parent' => 'FST', 'urutan' => 17],
+            ['kode' => '63315', 'old' => null, 'nama' => 'S1 - Teknik Logistik', 'parent' => 'FST', 'urutan' => 18],
+            ['kode' => '13261', 'old' => 'S1-K3', 'nama' => 'Kesehatan dan Keselamatan Kerja', 'parent' => 'FIK', 'urutan' => 19],
+            ['kode' => '13251', 'old' => 'S1-KESL', 'nama' => 'Kesehatan Lingkungan', 'parent' => 'FIK', 'urutan' => 20],
+            ['kode' => 'S2-KESMAS', 'old' => null, 'nama' => 'Magister Kesehatan Masyarakat', 'parent' => 'FIK', 'urutan' => 21],
         ];
 
         foreach ($prodis as $prodi) {

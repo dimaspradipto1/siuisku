@@ -43,6 +43,7 @@ use App\Http\Controllers\MonitoringValidasiController;
 use App\Http\Controllers\NegaraController;
 use App\Http\Controllers\OutputPenelitianController;
 use App\Http\Controllers\PangkatController;
+use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PekerjaanController;
 use App\Http\Controllers\PengajuanCutiController;
 use App\Http\Controllers\PengajuanIzinController;
@@ -92,6 +93,24 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     Route::get('modul', [ModulController::class, 'index'])->name('modul');
     Route::get('modul/masuk/{userRole}', [ModulController::class, 'masuk'])->name('modul.masuk');
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::middleware('permission:pegawai.view')
+        ->prefix('pegawai')
+        ->name('pegawai.')
+        ->controller(PegawaiController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'create')->middleware('permission:pegawai.create')->name('create');
+            Route::post('/', 'store')->middleware('permission:pegawai.create')->name('store');
+            Route::get('locations/kabupaten-kota', 'kabupatenKotaOptions')->name('kabupaten-kota-options');
+            Route::get('locations/kecamatan', 'kecamatanOptions')->name('kecamatan-options');
+            Route::get('{pegawai}/photo', 'photo')->name('photo');
+            Route::get('{pegawai}/files/{file}', 'downloadFile')->name('file');
+            Route::get('{pegawai}/edit', 'edit')->middleware('permission:pegawai.update')->name('edit');
+            Route::put('{pegawai}', 'update')->middleware('permission:pegawai.update')->name('update');
+            Route::delete('{pegawai}', 'destroy')->middleware('permission:pegawai.delete')->name('destroy');
+            Route::get('{pegawai}', 'show')->name('show');
+        });
 
     Route::middleware('permission:modul.view')->prefix('pengaturan/modul')->name('pengaturan.modul.')->controller(ModulController::class)->group(function () {
         Route::get('/', 'pengaturan')->name('index');

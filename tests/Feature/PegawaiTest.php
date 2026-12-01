@@ -1,0 +1,282 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Agama;
+use App\Models\HubunganKerja;
+use App\Models\KlasifikasiSdm;
+use App\Models\Pegawai;
+use App\Models\RiwayatHomebase;
+use App\Models\StatusAktif;
+use App\Models\UnitKerja;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class PegawaiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_sees_an_empty_employee_list_without_seeded_employee_records(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->get(route('pegawai.index'))
+            ->assertOk()
+            ->assertViewIs('layouts.pages.pegawai.index')
+            ->assertSee('Belum ada data pegawai.')
+            ->assertSee('Tambah Pegawai');
+
+        $this->assertDatabaseCount('pegawais', 0);
+    }
+
+    public function test_admin_can_create_and_view_an_employee_profile_with_a_private_file(): void
+    {
+        Storage::fake('local');
+        $admin = $this->createAdmin();
+        $references = $this->createReferences();
+
+        $this->actingAs($admin)
+            ->get(route('pegawai.create'))
+            ->assertOk()
+            ->assertSee('Data Pegawai')
+            ->assertSee('Homebase')
+            ->assertSee('Alamat Domisili &amp; Kontak', false)
+            ->assertSee('name="tanggal_lahir"', false);
+
+        $response = $this->actingAs($admin)->post(route('pegawai.store'), [
+            'nip' => '1000000001',
+            'nama' => 'Pegawai Baru',
+            'jenis_kelamin' => 'P',
+            'agama_id' => $references['agama']->id,
+            'tanggal_lahir' => '1990-01-15',
+            'unit_kerja_id' => $references['unitKerja']->id,
+            'status_aktif_id' => $references['statusAktif']->id,
+            'hubungan_kerja_id' => $references['hubunganKerja']->id,
+            'klasifikasi_sdm_id' => $references['klasifikasiSdm']->id,
+            'terhubung_sister' => '1',
+            'file_ktp' => UploadedFile::fake()->create('ktp.pdf', 100, 'application/pdf'),
+        ]);
+
+        $pegawai = Pegawai::query()->sole();
+
+        $response
+            ->assertRedirect(route('pegawai.show', $pegawai))
+            ->assertSessionHas('success', 'Data pegawai berhasil ditambahkan.');
+
+        $this->assertDatabaseHas('pegawais', [
+            'id' => $pegawai->id,
+            'nip' => '1000000001',
+            'nama' => 'Pegawai Baru',
+            'terhubung_sister' => true,
+        ]);
+        Storage::disk('local')->assertExists($pegawai->file_ktp);
+
+        $this->get(route('pegawai.show', $pegawai))
+            ->assertOk()
+            ->assertViewIs('layouts.pages.pegawai.show')
+            ->assertSee('Pegawai Baru')
+            ->assertSee('Kepegawaian')
+            ->assertSee(route('pegawai.file', [$pegawai, 'file_ktp']), false);
+
+        $this->get(route('pegawai.file', [$pegawai, 'file_ktp']))->assertOk();
+    }
+
+    public function test_employee_list_uses_the_latest_approved_homebase_and_ignores_pending_history(): void
+    {
+        $admin = $this->createAdmin();
+        $references = $this->createReferences();
+        $homebase = UnitKerja::create([
+            'kode' => 'FST',
+            'nama' => 'Fakultas Sains dan Teknologi',
+            'jenis' => 'fakultas',
+            'parent_id' => $references['unitKerja']->id,
+            'urutan' => 2,
+        ]);
+        $pendingHomebase = UnitKerja::create([
+            'kode' => 'FEB',
+            'nama' => 'Fakultas Ekonomi dan Bisnis',
+            'jenis' => 'fakultas',
+            'parent_id' => $references['unitKerja']->id,
+            'urutan' => 3,
+        ]);
+        $pegawai = Pegawai::create([
+            'nip' => '1000000001',
+            'nama' => 'Pegawai Homebase',
+        ]);
+        $pegawaiLain = Pegawai::create([
+            'nip' => '1000000002',
+            'nama' => 'Pegawai Lain',
+        ]);
+
+        RiwayatHomebase::create([
+            'pegawai_id' => $pegawai->id,
+            'homebase_unit_id' => $references['unitKerja']->id,
+            'tmt_tugas' => '2024-01-01',
+            'status' => RiwayatHomebase::STATUS_DISETUJUI,
+        ]);
+        RiwayatHomebase::create([
+            'pegawai_id' => $pegawai->id,
+            'homebase_unit_id' => $homebase->id,
+            'tmt_tugas' => '2025-01-01',
+            'status' => RiwayatHomebase::STATUS_DISETUJUI,
+        ]);
+        RiwayatHomebase::create([
+            'pegawai_id' => $pegawai->id,
+            'homebase_unit_id' => $pendingHomebase->id,
+            'tmt_tugas' => '2026-01-01',
+            'status' => RiwayatHomebase::STATUS_DIAJUKAN,
+        ]);
+        RiwayatHomebase::create([
+            'pegawai_id' => $pegawaiLain->id,
+            'homebase_unit_id' => $references['unitKerja']->id,
+            'tmt_tugas' => '2025-01-01',
+            'status' => RiwayatHomebase::STATUS_DISETUJUI,
+        ]);
+
+        $this->assertSame($homebase->id, $pegawai->currentHomebase()->sole()->homebase_unit_id);
+
+        $this->actingAs($admin)
+            ->get(route('pegawai.index', ['homebase_unit_id' => $homebase->id]))
+            ->assertOk()
+            ->assertSee('Pegawai Homebase')
+            ->assertDontSee('Pegawai Lain');
+
+        $this->get(route('pegawai.show', $pegawai))
+            ->assertOk()
+            ->assertSee('Fakultas Sains dan Teknologi');
+    }
+
+    public function test_employee_cannot_be_assigned_as_their_own_supervisor(): void
+    {
+        $admin = $this->createAdmin();
+        $references = $this->createReferences();
+        $pegawai = Pegawai::create([
+            'nip' => '1000000001',
+            'nama' => 'Pegawai Awal',
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson(route('pegawai.update', $pegawai), [
+                'nip' => $pegawai->nip,
+                'nama' => $pegawai->nama,
+                'jenis_kelamin' => 'L',
+                'agama_id' => $references['agama']->id,
+                'tanggal_lahir' => '1990-01-15',
+                'unit_kerja_id' => $references['unitKerja']->id,
+                'status_aktif_id' => $references['statusAktif']->id,
+                'hubungan_kerja_id' => $references['hubunganKerja']->id,
+                'klasifikasi_sdm_id' => $references['klasifikasiSdm']->id,
+                'atasan_pegawai_id' => $pegawai->id,
+            ])
+            ->assertUnprocessable()
+            ->assertInvalid([
+                'atasan_pegawai_id' => 'Atasan pegawai tidak boleh memilih dirinya sendiri.',
+            ]);
+
+        $this->assertDatabaseHas('pegawais', [
+            'id' => $pegawai->id,
+            'nama' => 'Pegawai Awal',
+            'atasan_pegawai_id' => null,
+        ]);
+    }
+
+    public function test_employee_document_upload_rejects_non_document_files(): void
+    {
+        Storage::fake('local');
+        $admin = $this->createAdmin();
+        $references = $this->createReferences();
+
+        $this->actingAs($admin)
+            ->post(route('pegawai.store'), [
+                'nip' => '1000000001',
+                'nama' => 'Pegawai Baru',
+                'jenis_kelamin' => 'P',
+                'agama_id' => $references['agama']->id,
+                'tanggal_lahir' => '1990-01-15',
+                'unit_kerja_id' => $references['unitKerja']->id,
+                'status_aktif_id' => $references['statusAktif']->id,
+                'hubungan_kerja_id' => $references['hubunganKerja']->id,
+                'klasifikasi_sdm_id' => $references['klasifikasiSdm']->id,
+                'file_ktp' => UploadedFile::fake()->create('script.exe', 100, 'application/octet-stream'),
+            ])
+            ->assertInvalid([
+                'file_ktp' => 'Lampiran harus berupa PDF, JPG, atau JPEG.',
+            ]);
+
+        $this->assertDatabaseCount('pegawais', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('pegawai'));
+    }
+
+    public function test_users_without_employee_view_permission_cannot_open_the_employee_list(): void
+    {
+        $staff = User::create([
+            'name' => 'Staff',
+            'username' => 'staff',
+            'email' => 'staff@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+
+        $this->actingAs($staff)
+            ->get(route('pegawai.index'))
+            ->assertForbidden();
+    }
+
+    public function test_guests_cannot_download_private_employee_files(): void
+    {
+        Storage::fake('local');
+        $pegawai = Pegawai::create([
+            'nip' => '1000000001',
+            'nama' => 'Pegawai',
+            'file_ktp' => 'pegawai/ktp.pdf',
+        ]);
+        Storage::disk('local')->put($pegawai->file_ktp, 'private document');
+
+        $this->get(route('pegawai.file', [$pegawai, 'file_ktp']))
+            ->assertRedirect(route('login'));
+    }
+
+    private function createAdmin(): User
+    {
+        return User::create([
+            'name' => 'Admin',
+            'username' => 'admin',
+            'email' => 'admin@uis.ac.id',
+            'roles' => 'admin',
+            'password' => 'password123',
+        ]);
+    }
+
+    /**
+     * @return array{
+     *     agama: Agama,
+     *     unitKerja: UnitKerja,
+     *     statusAktif: StatusAktif,
+     *     hubunganKerja: HubunganKerja,
+     *     klasifikasiSdm: KlasifikasiSdm
+     * }
+     */
+    private function createReferences(): array
+    {
+        return [
+            'agama' => Agama::create(['kode' => 'ISL', 'nama' => 'Islam']),
+            'unitKerja' => UnitKerja::create([
+                'kode' => 'UIS',
+                'nama' => 'Universitas Ibnu Sina',
+                'jenis' => 'universitas',
+                'urutan' => 1,
+            ]),
+            'statusAktif' => StatusAktif::create(['kode' => 'A', 'nama' => 'Aktif']),
+            'hubunganKerja' => HubunganKerja::create(['kode' => 'TY', 'nama' => 'Tetap Yayasan']),
+            'klasifikasiSdm' => KlasifikasiSdm::create([
+                'kode' => 'DSN',
+                'nama' => 'Dosen',
+                'jenis_jabatan' => 'Dosen',
+            ]),
+        ];
+    }
+}

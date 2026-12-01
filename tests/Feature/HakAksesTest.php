@@ -54,7 +54,10 @@ class HakAksesTest extends TestCase
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('unit-kerja.index', ['draw' => 1]))
             ->assertOk()
-            ->assertJsonPath('recordsTotal', 19);
+            ->assertJsonPath('recordsTotal', 21);
+
+        $this->assertDatabaseHas('unit_kerjas', ['nama' => 'D3 Akuntansi']);
+        $this->assertDatabaseHas('unit_kerjas', ['nama' => 'Magister Kesehatan Masyarakat']);
 
         $uis = UnitKerja::where('kode', '171033')->firstOrFail();
 
