@@ -388,13 +388,13 @@
               </li>
 
               <!-- Pelengkap -->
-              <li class="nav-item has-submenu {{ request()->routeIs('agama.*', 'bahasa.*', 'pekerjaan.*', 'status-pernikahan.*', 'jenjang-pendidikan.*', 'perguruan-tinggi.*', 'prodi-perguruan-tinggi.*', 'bank.*', 'suku.*', 'golongan-darah.*', 'jenis-penghargaan.*', 'jenis-pelanggaran.*') ? 'open' : '' }}">
-                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('agama.*', 'bahasa.*', 'pekerjaan.*', 'status-pernikahan.*', 'jenjang-pendidikan.*', 'perguruan-tinggi.*', 'prodi-perguruan-tinggi.*', 'bank.*', 'suku.*', 'golongan-darah.*', 'jenis-penghargaan.*', 'jenis-pelanggaran.*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('agama.*', 'bahasa.*', 'pekerjaan.*', 'status-pernikahan.*', 'jenjang-pendidikan.*', 'perguruan-tinggi.*', 'prodi-perguruan-tinggi.*', 'bank.*', 'suku.*', 'golongan-darah.*') ? 'open' : '' }}">
+                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('agama.*', 'bahasa.*', 'pekerjaan.*', 'status-pernikahan.*', 'jenjang-pendidikan.*', 'perguruan-tinggi.*', 'prodi-perguruan-tinggi.*', 'bank.*', 'suku.*', 'golongan-darah.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-folders"></i></span>
                       <span class="nav-text">Pelengkap</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('agama.*', 'bahasa.*', 'pekerjaan.*', 'status-pernikahan.*', 'jenjang-pendidikan.*', 'perguruan-tinggi.*', 'prodi-perguruan-tinggi.*', 'bank.*', 'suku.*', 'golongan-darah.*', 'jenis-penghargaan.*', 'jenis-pelanggaran.*') ? 'show' : '' }}">
+                  <ul class="nav-submenu {{ request()->routeIs('agama.*', 'bahasa.*', 'pekerjaan.*', 'status-pernikahan.*', 'jenjang-pendidikan.*', 'perguruan-tinggi.*', 'prodi-perguruan-tinggi.*', 'bank.*', 'suku.*', 'golongan-darah.*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('agama.*') ? 'active' : '' }}" href="{{ route('agama.index') }}"><span class="nav-dot"></span>Agama</a></li>
                       <li><a class="nav-link {{ request()->routeIs('bahasa.*') ? 'active' : '' }}" href="{{ route('bahasa.index') }}"><span class="nav-dot"></span>Bahasa</a></li>
                       <li><a class="nav-link {{ request()->routeIs('pekerjaan.*') ? 'active' : '' }}" href="{{ route('pekerjaan.index') }}"><span class="nav-dot"></span>Pekerjaan</a></li>
@@ -410,9 +410,19 @@
                       <li><a class="nav-link {{ request()->routeIs('suku.*') ? 'active' : '' }}" href="{{ route('suku.index') }}"><span class="nav-dot"></span>Suku</a></li>
                       <li><a class="nav-link {{ request()->routeIs('golongan-darah.*') ? 'active' : '' }}" href="{{ route('golongan-darah.index') }}"><span class="nav-dot"></span>Golongan
                               Darah</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-penghargaan.*') ? 'active' : '' }}" href="{{ route('jenis-penghargaan.index') }}"><span class="nav-dot"></span>Jenis Penghargaan</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-pelanggaran.*') ? 'active' : '' }}" href="{{ route('jenis-pelanggaran.index') }}"><span class="nav-dot"></span>Jenis Pelanggaran</a></li>
                   </ul>
+              </li>
+              <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('jenis-penghargaan.*') ? 'active' : '' }}" href="{{ route('jenis-penghargaan.index') }}">
+                      <span class="nav-icon"><i class="bi bi-award"></i></span>
+                      <span class="nav-text">Jenis Penghargaan</span>
+                  </a>
+              </li>
+              <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('jenis-pelanggaran.*') ? 'active' : '' }}" href="{{ route('jenis-pelanggaran.index') }}">
+                      <span class="nav-icon"><i class="bi bi-exclamation-triangle"></i></span>
+                      <span class="nav-text">Jenis Pelanggaran</span>
+                  </a>
               </li>
               @endif
 
