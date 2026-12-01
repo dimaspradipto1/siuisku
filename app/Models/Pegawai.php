@@ -105,6 +105,11 @@ class Pegawai extends Model
         return $this->hasMany(RiwayatPekerjaan::class);
     }
 
+    public function riwayatPenghargaans(): HasMany
+    {
+        return $this->hasMany(RiwayatPenghargaan::class);
+    }
+
     public function getLabelAttribute(): string
     {
         return "{$this->nip} - {$this->nama}";

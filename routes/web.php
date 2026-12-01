@@ -52,6 +52,7 @@ use App\Http\Controllers\ProdiPerguruanTinggiController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProvinsiController;
 use App\Http\Controllers\RekapKehadiranController;
+use App\Http\Controllers\RiwayatPenghargaanController;
 use App\Http\Controllers\RumpunBidangIlmuController;
 use App\Http\Controllers\SettingKehadiranController;
 use App\Http\Controllers\SettingValidasiController;
@@ -110,6 +111,19 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     Route::middleware('permission:users.view')->group(function () {
         Route::resource('users', UserController::class);
     });
+
+    Route::middleware('permission:pegawai.view')
+        ->prefix('riwayat-penghargaan')
+        ->name('riwayat-penghargaan.')
+        ->controller(RiwayatPenghargaanController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'create')->middleware('permission:pegawai.create')->name('create');
+            Route::post('/', 'store')->middleware('permission:pegawai.create')->name('store');
+            Route::get('{riwayatPenghargaan}/edit', 'edit')->middleware('permission:pegawai.update')->name('edit');
+            Route::put('{riwayatPenghargaan}', 'update')->middleware('permission:pegawai.update')->name('update');
+            Route::delete('{riwayatPenghargaan}', 'destroy')->middleware('permission:pegawai.delete')->name('destroy');
+        });
 
     Route::middleware('permission:referensi.view')->group(function () {
         Route::resource('jenis-jabatan-struktural', JenisJabatanStrukturalController::class)->except(['show']);
