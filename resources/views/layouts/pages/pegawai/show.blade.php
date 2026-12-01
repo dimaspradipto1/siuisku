@@ -120,7 +120,6 @@
               <div class="tab-content border border-top-0 p-3" id="pegawaiDetailTabContent">
                 <div class="tab-pane fade show active" id="detail-kepegawaian" role="tabpanel" aria-labelledby="detail-kepegawaian-tab">
                   <dl class="row mb-0">
-                    <dt class="col-sm-4 text-primary">Terhubung dengan SISTER</dt><dd class="col-sm-8">{{ $pegawai->terhubung_sister ? 'Ya' : 'Tidak' }}</dd>
                     <dt class="col-sm-4 text-primary">Unit Kerja</dt><dd class="col-sm-8">{{ $pegawai->unitKerja?->nama ?: '-' }}</dd>
                     <dt class="col-sm-4 text-primary">Status Aktif</dt><dd class="col-sm-8">{{ $pegawai->statusAktif?->nama ?: '-' }}</dd>
                     <dt class="col-sm-4 text-primary">Hubungan Kerja</dt><dd class="col-sm-8">{{ $pegawai->hubunganKerja?->nama ?: '-' }}</dd>

@@ -104,6 +104,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::post('/', 'store')->middleware('permission:pegawai.create')->name('store');
             Route::get('locations/kabupaten-kota', 'kabupatenKotaOptions')->name('kabupaten-kota-options');
             Route::get('locations/kecamatan', 'kecamatanOptions')->name('kecamatan-options');
+            Route::delete('bulk-destroy', 'bulkDestroy')->middleware('permission:pegawai.delete')->name('bulk-destroy');
             Route::get('{pegawai}/photo', 'photo')->name('photo');
             Route::get('{pegawai}/files/{file}', 'downloadFile')->name('file');
             Route::get('{pegawai}/edit', 'edit')->middleware('permission:pegawai.update')->name('edit');

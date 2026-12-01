@@ -6,7 +6,9 @@ use App\Models\Agama;
 use App\Models\HubunganKerja;
 use App\Models\KlasifikasiSdm;
 use App\Models\Pegawai;
+use App\Models\Permission;
 use App\Models\RiwayatHomebase;
+use App\Models\Role;
 use App\Models\StatusAktif;
 use App\Models\UnitKerja;
 use App\Models\User;
@@ -28,9 +30,17 @@ class PegawaiTest extends TestCase
             ->assertOk()
             ->assertViewIs('layouts.pages.pegawai.index')
             ->assertSee('Belum ada data pegawai.')
+            ->assertSee('Data Pegawai')
             ->assertSee('Tambah Pegawai')
+            ->assertSee('Hapus')
+            ->assertSee('Aksi')
+            ->assertSee('Cari')
+            ->assertSee('Semua Status Pegawai')
+            ->assertSee('id="pegawaiFilterForm"', false)
+            ->assertSee('id="pegawaiBulkDeleteForm"', false)
             ->assertSee('nav-text">Data Pegawai</span>', false)
             ->assertDontSee('href="apps-calendar.html"', false)
+            ->assertDontSee('SISTER')
             ->assertSee('data-bs-target="#pegawaiFiltersBody"', false)
             ->assertSee('data-bs-target="#unitKerjaFilterPanel"', false)
             ->assertSee('class="accordion-collapse collapse show"', false);
@@ -50,7 +60,8 @@ class PegawaiTest extends TestCase
             ->assertSee('Data Pegawai')
             ->assertSee('Homebase')
             ->assertSee('Alamat Domisili &amp; Kontak', false)
-            ->assertSee('name="tanggal_lahir"', false);
+            ->assertSee('name="tanggal_lahir"', false)
+            ->assertDontSee('SISTER');
 
         $response = $this->actingAs($admin)->post(route('pegawai.store'), [
             'nip' => '1000000001',
@@ -62,7 +73,6 @@ class PegawaiTest extends TestCase
             'status_aktif_id' => $references['statusAktif']->id,
             'hubungan_kerja_id' => $references['hubunganKerja']->id,
             'klasifikasi_sdm_id' => $references['klasifikasiSdm']->id,
-            'terhubung_sister' => '1',
             'file_ktp' => UploadedFile::fake()->create('ktp.pdf', 100, 'application/pdf'),
         ]);
 
@@ -76,7 +86,6 @@ class PegawaiTest extends TestCase
             'id' => $pegawai->id,
             'nip' => '1000000001',
             'nama' => 'Pegawai Baru',
-            'terhubung_sister' => true,
         ]);
         Storage::disk('local')->assertExists($pegawai->file_ktp);
 
@@ -85,7 +94,8 @@ class PegawaiTest extends TestCase
             ->assertViewIs('layouts.pages.pegawai.show')
             ->assertSee('Pegawai Baru')
             ->assertSee('Kepegawaian')
-            ->assertSee(route('pegawai.file', [$pegawai, 'file_ktp']), false);
+            ->assertSee(route('pegawai.file', [$pegawai, 'file_ktp']), false)
+            ->assertDontSee('SISTER');
 
         $this->get(route('pegawai.file', [$pegawai, 'file_ktp']))->assertOk();
     }
@@ -229,6 +239,152 @@ class PegawaiTest extends TestCase
         $this->actingAs($staff)
             ->get(route('pegawai.index'))
             ->assertForbidden();
+    }
+
+    public function test_admin_can_bulk_delete_employees_and_their_private_files(): void
+    {
+        Storage::fake('local');
+        $admin = $this->createAdmin();
+        $firstPegawai = Pegawai::create([
+            'nip' => '1000000001',
+            'nama' => 'Pegawai Pertama',
+            'file_ktp' => 'pegawai/pertama/ktp.pdf',
+        ]);
+        $secondPegawai = Pegawai::create([
+            'nip' => '1000000002',
+            'nama' => 'Pegawai Kedua',
+            'file_ktp' => 'pegawai/kedua/ktp.pdf',
+        ]);
+        Storage::disk('local')->put($firstPegawai->file_ktp, 'first document');
+        Storage::disk('local')->put($secondPegawai->file_ktp, 'second document');
+
+        $this->actingAs($admin)
+            ->get(route('pegawai.index'))
+            ->assertOk()
+            ->assertSee('name="pegawai_ids[]"', false)
+            ->assertSee('id="selectAllPegawai"', false);
+
+        $this->delete(route('pegawai.bulk-destroy'), [
+            'pegawai_ids' => [$firstPegawai->id, $secondPegawai->id],
+        ])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHas('success', '2 data pegawai yang dipilih berhasil dihapus.');
+
+        $this->assertDatabaseMissing('pegawais', ['id' => $firstPegawai->id]);
+        $this->assertDatabaseMissing('pegawais', ['id' => $secondPegawai->id]);
+        Storage::disk('local')->assertMissing('pegawai/pertama/ktp.pdf');
+        Storage::disk('local')->assertMissing('pegawai/kedua/ktp.pdf');
+    }
+
+    public function test_bulk_delete_keeps_all_employees_when_any_selected_employee_has_dependent_records(): void
+    {
+        $admin = $this->createAdmin();
+        $references = $this->createReferences();
+        $availablePegawai = Pegawai::create([
+            'nip' => '1000000001',
+            'nama' => 'Pegawai Tanpa Riwayat',
+        ]);
+        $pegawaiWithHistory = Pegawai::create([
+            'nip' => '1000000002',
+            'nama' => 'Pegawai Dengan Riwayat',
+        ]);
+        RiwayatHomebase::create([
+            'pegawai_id' => $pegawaiWithHistory->id,
+            'homebase_unit_id' => $references['unitKerja']->id,
+            'tmt_tugas' => '2025-01-01',
+            'status' => RiwayatHomebase::STATUS_DISETUJUI,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('pegawai.index'))
+            ->delete(route('pegawai.bulk-destroy'), [
+                'pegawai_ids' => [$availablePegawai->id, $pegawaiWithHistory->id],
+            ])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHas('error', 'Tidak ada data yang dihapus. Salah satu pegawai masih memiliki data terkait.');
+
+        $this->assertModelExists($availablePegawai);
+        $this->assertModelExists($pegawaiWithHistory);
+    }
+
+    public function test_bulk_delete_rejects_empty_duplicate_and_unknown_employee_selections(): void
+    {
+        $admin = $this->createAdmin();
+        $pegawai = Pegawai::create([
+            'nip' => '1000000001',
+            'nama' => 'Pegawai Terpilih',
+        ]);
+        $this->actingAs($admin);
+
+        $this->from(route('pegawai.index'))
+            ->delete(route('pegawai.bulk-destroy'), ['pegawai_ids' => []])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHasErrors([
+                'pegawai_ids' => 'Pilih minimal satu data pegawai untuk dihapus.',
+            ]);
+
+        $this->from(route('pegawai.index'))
+            ->delete(route('pegawai.bulk-destroy'), ['pegawai_ids' => [$pegawai->id, $pegawai->id]])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHasErrors('pegawai_ids.1');
+
+        $this->from(route('pegawai.index'))
+            ->delete(route('pegawai.bulk-destroy'), ['pegawai_ids' => [999999]])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHasErrors([
+                'pegawai_ids.0' => 'Salah satu data pegawai yang dipilih tidak ditemukan.',
+            ]);
+
+        $this->from(route('pegawai.index'))
+            ->delete(route('pegawai.bulk-destroy'), [
+                'pegawai_ids' => array_fill(0, 101, $pegawai->id),
+            ])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHasErrors([
+                'pegawai_ids' => 'Maksimal 100 data pegawai dapat dihapus sekaligus.',
+            ]);
+
+        $this->assertModelExists($pegawai);
+    }
+
+    public function test_employee_view_only_user_cannot_bulk_delete_employees(): void
+    {
+        $role = Role::create([
+            'kode' => 'pegawai_viewer',
+            'nama' => 'Pegawai Viewer',
+            'scope' => 'universitas',
+        ]);
+        $permission = Permission::create([
+            'modul_kode' => 'simpeg',
+            'menu' => 'Pegawai',
+            'kode' => 'pegawai.view',
+            'nama' => 'Lihat Pegawai',
+            'aksi' => 'view',
+        ]);
+        $role->permissions()->attach($permission);
+        $viewer = User::create([
+            'name' => 'Viewer',
+            'username' => 'viewer',
+            'email' => 'viewer@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+        $pegawai = Pegawai::create([
+            'nip' => '1000000001',
+            'nama' => 'Pegawai Tidak Dihapus',
+        ]);
+
+        $this->actingAs($viewer)->withSession(['active_role_id' => $role->id])
+            ->get(route('pegawai.index'))
+            ->assertOk()
+            ->assertDontSee('id="pegawaiBulkDeleteForm"', false)
+            ->assertDontSee('id="selectAllPegawai"', false);
+
+        $this->actingAs($viewer)->withSession(['active_role_id' => $role->id])
+            ->delete(route('pegawai.bulk-destroy'), ['pegawai_ids' => [$pegawai->id]])
+            ->assertForbidden();
+
+        $this->assertModelExists($pegawai);
     }
 
     public function test_guests_cannot_download_private_employee_files(): void

@@ -28,6 +28,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -210,6 +211,64 @@ class PegawaiController extends Controller
             ->with('success', 'Data pegawai berhasil dihapus.');
     }
 
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pegawai_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'pegawai_ids.*' => ['required', 'integer', 'distinct', 'exists:pegawais,id'],
+        ], [
+            'pegawai_ids.required' => 'Pilih minimal satu data pegawai untuk dihapus.',
+            'pegawai_ids.min' => 'Pilih minimal satu data pegawai untuk dihapus.',
+            'pegawai_ids.max' => 'Maksimal 100 data pegawai dapat dihapus sekaligus.',
+            'pegawai_ids.*.exists' => 'Salah satu data pegawai yang dipilih tidak ditemukan.',
+        ]);
+
+        $pegawaiIds = array_map('intval', $validated['pegawai_ids']);
+
+        $result = DB::transaction(function () use ($pegawaiIds): ?array {
+            $pegawais = Pegawai::query()
+                ->whereKey($pegawaiIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($pegawais->count() !== count($pegawaiIds)) {
+                throw ValidationException::withMessages([
+                    'pegawai_ids' => 'Data pegawai yang dipilih tidak lagi tersedia.',
+                ]);
+            }
+
+            foreach ($pegawais as $pegawai) {
+                if ($pegawai->hasDependentRecords()) {
+                    return null;
+                }
+            }
+
+            $filePaths = [];
+            foreach ($pegawais as $pegawai) {
+                $filePaths = array_merge($filePaths, $this->filePaths($pegawai));
+                $pegawai->delete();
+            }
+
+            return [
+                'count' => $pegawais->count(),
+                'filePaths' => $filePaths,
+            ];
+        });
+
+        if ($result === null) {
+            return redirect()
+                ->route('pegawai.index')
+                ->with('error', 'Tidak ada data yang dihapus. Salah satu pegawai masih memiliki data terkait.');
+        }
+
+        $this->deleteStoredFiles($result['filePaths']);
+
+        return redirect()
+            ->route('pegawai.index')
+            ->with('success', "{$result['count']} data pegawai yang dipilih berhasil dihapus.");
+    }
+
     public function downloadFile(Pegawai $pegawai, string $file): StreamedResponse
     {
         abort_unless(isset(self::FILE_FIELDS[$file]) && $file !== 'foto', 404);
@@ -380,8 +439,7 @@ class PegawaiController extends Controller
      */
     private function attributesForSaving(array $validated, array $fileAttributes): array
     {
-        $attributes = Arr::except($validated, array_merge(array_keys(self::FILE_FIELDS), ['terhubung_sister']));
-        $attributes['terhubung_sister'] = (bool) ($validated['terhubung_sister'] ?? false);
+        $attributes = Arr::except($validated, array_keys(self::FILE_FIELDS));
 
         return array_merge($attributes, $fileAttributes);
     }

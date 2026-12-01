@@ -53,7 +53,6 @@ class PegawaiRequest extends FormRequest
             'unit_kerja_id' => ['required', 'integer', 'exists:unit_kerjas,id'],
             'status_aktif_id' => ['required', 'integer', 'exists:status_aktifs,id'],
             'hubungan_kerja_id' => ['required', 'integer', 'exists:hubungan_kerjas,id'],
-            'terhubung_sister' => ['sometimes', 'boolean'],
             'email_perguruan_tinggi' => ['nullable', 'email', 'max:150'],
             'no_akun_finger' => ['nullable', 'string', 'max:50'],
             'klasifikasi_sdm_id' => ['required', 'integer', 'exists:klasifikasi_sdms,id'],

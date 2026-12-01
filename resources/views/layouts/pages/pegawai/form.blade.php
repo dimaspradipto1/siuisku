@@ -162,14 +162,6 @@
               <div class="tab-pane fade show active" id="kepegawaian" role="tabpanel" aria-labelledby="kepegawaian-tab">
                 <div class="row g-3">
                   <div class="col-12 col-lg-6">
-                    <label class="form-label fw-semibold text-primary d-block">Terhubung dengan SISTER</label>
-                    <div class="form-check form-switch">
-                      <input type="hidden" name="terhubung_sister" value="0">
-                      <input id="terhubungSister" type="checkbox" name="terhubung_sister" value="1" class="form-check-input" @checked((bool) old('terhubung_sister', $pegawai->terhubung_sister))>
-                      <label for="terhubungSister" class="form-check-label">Ya, pegawai terhubung dengan SISTER</label>
-                    </div>
-                  </div>
-                  <div class="col-12 col-lg-6">
                     <label for="noAkunFinger" class="form-label fw-semibold text-primary">No. Akun Finger</label>
                     <input id="noAkunFinger" name="no_akun_finger" class="form-control @error('no_akun_finger') is-invalid @enderror" value="{{ old('no_akun_finger', $pegawai->no_akun_finger) }}" maxlength="50">
                     @error('no_akun_finger')<div class="invalid-feedback">{{ $message }}</div>@enderror

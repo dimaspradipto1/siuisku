@@ -29,7 +29,6 @@ class Pegawai extends Model
         'unit_kerja_id',
         'status_aktif_id',
         'hubungan_kerja_id',
-        'terhubung_sister',
         'email_perguruan_tinggi',
         'no_akun_finger',
         'atasan_pegawai_id',
@@ -85,7 +84,6 @@ class Pegawai extends Model
     {
         return [
             'tanggal_lahir' => 'date',
-            'terhubung_sister' => 'boolean',
             'jarak_rumah_km' => 'decimal:2',
             'tinggi_badan_cm' => 'integer',
             'berat_badan_kg' => 'decimal:2',
