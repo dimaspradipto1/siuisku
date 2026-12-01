@@ -52,7 +52,7 @@
               </select>
               <form id="pegawaiFilterForm" action="{{ route('pegawai.index') }}" method="GET" class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 240px;">
                 <label for="pegawaiSearch" class="visually-hidden">Cari Pegawai</label>
-                <input id="pegawaiSearch" type="search" name="search" class="form-control form-control-sm flex-grow-1" style="min-width: 0;" value="{{ $filters['search'] ?? '' }}" placeholder="Cari Pegawai">
+                <input id="pegawaiSearch" type="search" name="pegawai_search" class="form-control form-control-sm flex-grow-1" style="min-width: 0;" value="{{ $filters['pegawai_search'] ?? '' }}" placeholder="Cari Pegawai">
                 <button type="submit" class="btn btn-success btn-sm flex-shrink-0" aria-label="Cari" title="Cari">
                   <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 </button>

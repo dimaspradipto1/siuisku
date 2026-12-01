@@ -57,7 +57,7 @@ class PegawaiController extends Controller
     public function index(Request $request, PegawaiDataTable $dataTable): View|JsonResponse
     {
         $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
+            'pegawai_search' => ['nullable', 'string', 'max:100'],
             'unit_kerja_id' => ['nullable', 'integer', 'exists:unit_kerjas,id'],
             'homebase_unit_id' => ['nullable', 'integer', 'exists:unit_kerjas,id'],
             'hubungan_kerja_id' => ['nullable', 'integer', 'exists:hubungan_kerjas,id'],

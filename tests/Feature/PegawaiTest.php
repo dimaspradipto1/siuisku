@@ -201,6 +201,33 @@ class PegawaiTest extends TestCase
         $this->assertSame('Pegawai 06', $secondPage->json('data.0.nama_pegawai'));
     }
 
+    public function test_employee_search_filter_does_not_conflict_with_datatables_search_payload(): void
+    {
+        $admin = $this->createAdmin();
+        Pegawai::create([
+            'nip' => '1000000001',
+            'nama' => 'Pegawai Dicari',
+        ]);
+        Pegawai::create([
+            'nip' => '1000000002',
+            'nama' => 'Pegawai Lain',
+        ]);
+
+        $this->actingAs($admin)
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('pegawai.index', [
+                'pegawai_search' => 'Dicari',
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'search' => ['value' => '', 'regex' => 'false'],
+            ]))
+            ->assertOk()
+            ->assertJsonPath('recordsTotal', 1)
+            ->assertJsonPath('recordsFiltered', 1)
+            ->assertJsonPath('data.0.nama_pegawai', 'Pegawai Dicari');
+    }
+
     public function test_employee_cannot_be_assigned_as_their_own_supervisor(): void
     {
         $admin = $this->createAdmin();

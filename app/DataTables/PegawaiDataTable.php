@@ -85,8 +85,8 @@ class PegawaiDataTable extends DataTable
                 'unitKerja:id,nama',
                 'statusAktif:id,kode',
             ])
-            ->when(filled($this->filters['search'] ?? null), function (QueryBuilder $query): void {
-                $search = $this->filters['search'];
+            ->when(filled($this->filters['pegawai_search'] ?? null), function (QueryBuilder $query): void {
+                $search = $this->filters['pegawai_search'];
 
                 $query->where(function (QueryBuilder $searchQuery) use ($search): void {
                     $searchQuery
