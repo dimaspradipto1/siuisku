@@ -71,11 +71,16 @@ class PegawaiController extends Controller
             return $dataTable->render('layouts.pages.pegawai.index');
         }
 
+        $statusAktif = StatusAktif::query()
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama']);
+
         return $dataTable->render('layouts.pages.pegawai.index', [
             'unitKerjaOptions' => $this->unitKerjaOptions(),
             'homebaseOptions' => $this->unitKerjaOptions(),
             'hubunganKerjaOptions' => HubunganKerja::query()->orderBy('nama')->pluck('nama', 'id'),
-            'statusAktifOptions' => StatusAktif::query()->orderBy('nama')->pluck('nama', 'id'),
+            'statusAktifOptions' => $statusAktif->pluck('nama', 'id'),
+            'statusAktifLegend' => $statusAktif->sortBy('kode')->values(),
             'klasifikasiSdmOptions' => KlasifikasiSdm::query()->orderBy('nama')->pluck('nama', 'id'),
             'filters' => $filters,
             'canCreate' => $request->user()->hasPermission('pegawai.create'),

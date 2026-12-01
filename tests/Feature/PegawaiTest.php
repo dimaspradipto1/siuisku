@@ -50,6 +50,21 @@ class PegawaiTest extends TestCase
         $this->assertDatabaseCount('pegawais', 0);
     }
 
+    public function test_employee_list_displays_the_status_code_legend(): void
+    {
+        $admin = $this->createAdmin();
+        StatusAktif::create(['kode' => 'AA', 'nama' => 'Aktif']);
+        StatusAktif::create(['kode' => 'M', 'nama' => 'Meninggal Dunia']);
+
+        $this->actingAs($admin)
+            ->get(route('pegawai.index'))
+            ->assertOk()
+            ->assertSee('Status')
+            ->assertSee('- : -- Pilih Status --')
+            ->assertSee('AA : Aktif')
+            ->assertSee('M : Meninggal Dunia');
+    }
+
     public function test_admin_can_create_and_view_an_employee_profile_with_a_private_file(): void
     {
         Storage::fake('local');

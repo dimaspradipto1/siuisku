@@ -90,6 +90,18 @@
           </div>
         </div>
 
+        <div class="col-12">
+          <div class="border-start border-4 border-warning bg-warning-subtle text-body px-3 py-2" role="note" aria-labelledby="statusPegawaiLegendTitle">
+            <div id="statusPegawaiLegendTitle" class="fw-bold small mb-1">Status</div>
+            <div class="row g-1 small">
+              <div class="col-12 col-sm-6 col-md-3">- : -- Pilih Status --</div>
+              @foreach ($statusAktifLegend as $status)
+                <div class="col-12 col-sm-6 col-md-3">{{ $status->kode }} : {{ $status->nama }}</div>
+              @endforeach
+            </div>
+          </div>
+        </div>
+
         <div class="col-12 col-xl-3">
           <div class="card border-top border-warning">
             <div class="card-header">
