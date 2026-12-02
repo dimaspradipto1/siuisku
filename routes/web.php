@@ -439,8 +439,12 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::prefix('referensi/payroll/skala-gaji')->name('skala-gaji.')->group(function () {
             Route::get('/', 'skalaGajiIndex')->name('index');
             Route::put('/', 'skalaGajiUpdate')->middleware('permission:referensi.update')->name('update');
+            Route::post('level-struktural', 'levelStrukturalStore')->middleware('permission:referensi.create')->name('level-struktural.store');
             Route::put('level-struktural/{levelStruktural}', 'levelStrukturalUpdate')->middleware('permission:referensi.update')->name('level-struktural.update');
+            Route::delete('level-struktural/{levelStruktural}', 'levelStrukturalDestroy')->middleware('permission:referensi.delete')->name('level-struktural.destroy');
+            Route::post('tunjangan-fungsional', 'tunjanganFungsionalStore')->middleware('permission:referensi.create')->name('tunjangan-fungsional.store');
             Route::put('tunjangan-fungsional/{tunjanganFungsional}', 'tunjanganFungsionalUpdate')->middleware('permission:referensi.update')->name('tunjangan-fungsional.update');
+            Route::delete('tunjangan-fungsional/{tunjanganFungsional}', 'tunjanganFungsionalDestroy')->middleware('permission:referensi.delete')->name('tunjangan-fungsional.destroy');
             Route::put('parameter', 'parameterUpdate')->middleware('permission:referensi.update')->name('parameter.update');
         });
 

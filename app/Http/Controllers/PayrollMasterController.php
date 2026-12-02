@@ -330,7 +330,9 @@ class PayrollMasterController extends Controller
             'levels' => LevelTunjanganStruktural::query()->orderBy('level')->get(),
             'fungsionals' => TunjanganFungsionalDosen::query()->orderBy('urutan')->get(),
             'parameter' => ParameterPayroll::current(),
+            'canCreate' => $request->user()->hasPermission('referensi.create'),
             'canUpdate' => $request->user()->hasPermission('referensi.update'),
+            'canDelete' => $request->user()->hasPermission('referensi.delete'),
         ]);
     }
 
@@ -353,6 +355,21 @@ class PayrollMasterController extends Controller
         return redirect()->route('skala-gaji.index')->with('success', 'Matriks Skala Gaji Pokok (MKG) berhasil disimpan.');
     }
 
+    public function levelStrukturalStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'level' => ['required', 'integer', 'min:1', 'max:99', 'unique:level_tunjangan_strukturals,level'],
+            'nama' => ['required', 'string', 'max:120'],
+            'tunjangan_bulanan' => ['required', 'integer', 'min:0'],
+            'koefisien_fungsional' => ['required', 'numeric', 'min:0', 'max:5'],
+            'cakupan_jabatan' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        LevelTunjanganStruktural::create($validated + ['is_active' => true]);
+
+        return redirect()->route('skala-gaji.index', ['tab' => 'struktural'])->with('success', "Level {$validated['level']} ({$validated['nama']}) berhasil ditambahkan.");
+    }
+
     public function levelStrukturalUpdate(Request $request, LevelTunjanganStruktural $levelStruktural): RedirectResponse
     {
         $validated = $request->validate([
@@ -367,6 +384,32 @@ class PayrollMasterController extends Controller
         return redirect()->route('skala-gaji.index', ['tab' => 'struktural'])->with('success', "Level {$levelStruktural->level} ({$levelStruktural->nama}) berhasil diperbarui.");
     }
 
+    public function levelStrukturalDestroy(LevelTunjanganStruktural $levelStruktural): RedirectResponse
+    {
+        $levelStruktural->delete();
+
+        return redirect()->route('skala-gaji.index', ['tab' => 'struktural'])->with('success', 'Level tunjangan struktural berhasil dihapus.');
+    }
+
+    public function tunjanganFungsionalStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'kode' => ['required', 'string', 'max:20', 'unique:tunjangan_fungsional_dosens,kode'],
+            'nama' => ['required', 'string', 'max:100'],
+            'tunjangan_dasar' => ['required', 'integer', 'min:0'],
+            'urutan' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        TunjanganFungsionalDosen::create([
+            ...$validated,
+            'kode' => strtoupper(trim($validated['kode'])),
+            'urutan' => $validated['urutan'] ?? (TunjanganFungsionalDosen::max('urutan') + 1),
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('skala-gaji.index', ['tab' => 'fungsional'])->with('success', "Tunjangan fungsional {$validated['nama']} berhasil ditambahkan.");
+    }
+
     public function tunjanganFungsionalUpdate(Request $request, TunjanganFungsionalDosen $tunjanganFungsional): RedirectResponse
     {
         $validated = $request->validate([
@@ -377,6 +420,13 @@ class PayrollMasterController extends Controller
         $tunjanganFungsional->update($validated);
 
         return redirect()->route('skala-gaji.index', ['tab' => 'fungsional'])->with('success', "Tunjangan fungsional {$tunjanganFungsional->nama} berhasil diperbarui.");
+    }
+
+    public function tunjanganFungsionalDestroy(TunjanganFungsionalDosen $tunjanganFungsional): RedirectResponse
+    {
+        $tunjanganFungsional->delete();
+
+        return redirect()->route('skala-gaji.index', ['tab' => 'fungsional'])->with('success', 'Tunjangan fungsional dosen berhasil dihapus.');
     }
 
     public function parameterUpdate(Request $request): RedirectResponse

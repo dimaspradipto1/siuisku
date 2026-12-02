@@ -81,7 +81,14 @@
         {{-- TAB 2: TUNJANGAN STRUKTURAL --}}
         <div class="tab-pane fade {{ $activeTab === 'struktural' ? 'show active' : '' }}" id="tabStruktural">
           <div class="card border-top border-success">
-            <div class="card-header"><h5 class="card-title mb-0">Level Jabatan Struktural &amp; Koefisien Fungsional (Level 1–9)</h5></div>
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <h5 class="card-title mb-0">Level Jabatan Struktural &amp; Koefisien Fungsional</h5>
+              @if ($canCreate)
+                <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addLevelStrukturalModal">
+                  <i class="fa-solid fa-plus me-1"></i>Tambah Level
+                </button>
+              @endif
+            </div>
             <div class="card-body">
               <div class="table-responsive">
                 <table class="table table-striped table-sm align-middle" style="font-size: 12px;">
@@ -96,9 +103,15 @@
                         <td class="text-end">Rp {{ number_format($lvl->tunjangan_bulanan, 0, ',', '.') }}</td>
                         <td class="text-center fw-semibold">{{ number_format($lvl->koefisien_fungsional, 2) }}x</td>
                         <td>{{ $lvl->cakupan_jabatan ?: '-' }}</td>
-                        <td class="text-center">
+                        <td class="text-center text-nowrap">
                           @if ($canUpdate)
-                            <button type="button" class="btn btn-warning btn-sm text-white" data-bs-toggle="modal" data-bs-target="#editLvl{{ $lvl->id }}"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" class="btn btn-warning btn-sm text-white" data-bs-toggle="modal" data-bs-target="#editLvl{{ $lvl->id }}" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                          @endif
+                          @if ($canDelete)
+                            <form action="{{ route('skala-gaji.level-struktural.destroy', $lvl) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus Level {{ $lvl->level }} ({{ $lvl->nama }})?')">
+                              @csrf @method('DELETE')
+                              <button type="submit" class="btn btn-danger btn-sm" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>
+                            </form>
                           @endif
                         </td>
                       </tr>
@@ -132,7 +145,14 @@
         {{-- TAB 3: TUNJANGAN FUNGSIONAL DOSEN --}}
         <div class="tab-pane fade {{ $activeTab === 'fungsional' ? 'show active' : '' }}" id="tabFungsional">
           <div class="card border-top border-success mb-3">
-            <div class="card-header"><h5 class="card-title mb-0">Tunjangan Dasar Jabatan Fungsional Dosen</h5></div>
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <h5 class="card-title mb-0">Tunjangan Dasar Jabatan Fungsional Dosen</h5>
+              @if ($canCreate)
+                <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addFungsionalModal">
+                  <i class="fa-solid fa-plus me-1"></i>Tambah Jabatan
+                </button>
+              @endif
+            </div>
             <div class="card-body">
               <div class="table-responsive">
                 <table class="table table-striped table-sm align-middle" style="font-size: 12px;">
@@ -143,9 +163,15 @@
                         <td><code>{{ $f->kode }}</code></td>
                         <td class="fw-semibold">{{ $f->nama }}</td>
                         <td class="text-end">Rp {{ number_format($f->tunjangan_dasar, 0, ',', '.') }}</td>
-                        <td class="text-center">
+                        <td class="text-center text-nowrap">
                           @if ($canUpdate)
-                            <button type="button" class="btn btn-warning btn-sm text-white" data-bs-toggle="modal" data-bs-target="#editFung{{ $f->id }}"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" class="btn btn-warning btn-sm text-white" data-bs-toggle="modal" data-bs-target="#editFung{{ $f->id }}" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                          @endif
+                          @if ($canDelete)
+                            <form action="{{ route('skala-gaji.tunjangan-fungsional.destroy', $f) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus jabatan {{ $f->nama }}?')">
+                              @csrf @method('DELETE')
+                              <button type="submit" class="btn btn-danger btn-sm" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>
+                            </form>
                           @endif
                         </td>
                       </tr>
@@ -268,4 +294,44 @@
       </div>
     </div>
   </main>
+
+  @if ($canCreate)
+    <div class="modal fade" id="addLevelStrukturalModal" tabindex="-1">
+      <div class="modal-dialog">
+        <form class="modal-content" action="{{ route('skala-gaji.level-struktural.store') }}" method="POST">
+          @csrf
+          <div class="modal-header"><h5 class="modal-title">Tambah Level Tunjangan Struktural</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body">
+            <div class="row g-2 mb-2">
+              <div class="col-4"><label class="form-label">Level</label><input type="number" name="level" class="form-control form-control-sm" value="{{ ($levels->max('level') ?? 0) + 1 }}" min="1" required></div>
+              <div class="col-8"><label class="form-label">Nama Level</label><input name="nama" class="form-control form-control-sm" placeholder="Contoh: Kepala Unit" required></div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6"><label class="form-label">Tunjangan / Bulan (Rp)</label><input type="number" name="tunjangan_bulanan" class="form-control form-control-sm" value="0" min="0" required></div>
+              <div class="col-6"><label class="form-label">Koefisien Fungsional</label><input type="number" step="0.01" name="koefisien_fungsional" class="form-control form-control-sm" value="0.65" min="0" required></div>
+            </div>
+            <div class="mb-2"><label class="form-label">Cakupan Jabatan</label><input name="cakupan_jabatan" class="form-control form-control-sm" placeholder="Daftar jabatan yang termasuk"></div>
+          </div>
+          <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Simpan</button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal fade" id="addFungsionalModal" tabindex="-1">
+      <div class="modal-dialog">
+        <form class="modal-content" action="{{ route('skala-gaji.tunjangan-fungsional.store') }}" method="POST">
+          @csrf
+          <div class="modal-header"><h5 class="modal-title">Tambah Tunjangan Fungsional Dosen</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body">
+            <div class="row g-2 mb-2">
+              <div class="col-4"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" placeholder="Contoh: L2" required></div>
+              <div class="col-8"><label class="form-label">Jabatan Akademik</label><input name="nama" class="form-control form-control-sm" required></div>
+            </div>
+            <div class="mb-2"><label class="form-label">Tunjangan Dasar / Bulan (Rp)</label><input type="number" name="tunjangan_dasar" class="form-control form-control-sm" value="0" min="0" required></div>
+          </div>
+          <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Simpan</button></div>
+        </form>
+      </div>
+    </div>
+  @endif
 @endsection
