@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::table('pegawais', function (Blueprint $table) {
             $table->string('nip', 30)->nullable()->change();
+            $table->string('nama', 150)->nullable()->change();
         });
     }
 
@@ -17,6 +18,7 @@ return new class extends Migration
     {
         Schema::table('pegawais', function (Blueprint $table) {
             $table->string('nip', 30)->nullable(false)->change();
+            $table->string('nama', 150)->nullable(false)->change();
         });
     }
 };
