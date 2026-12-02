@@ -67,6 +67,31 @@
             font-size: 0.875rem;
             z-index: 1065;
         }
+        /* Global Pagination & Table Polish */
+        nav[aria-label*="Pagination"] svg,
+        .pagination svg {
+            width: 1rem !important;
+            height: 1rem !important;
+            max-width: 1rem !important;
+            max-height: 1rem !important;
+        }
+        .pagination {
+            margin-bottom: 0;
+            gap: 2px;
+        }
+        .pagination .page-link {
+            font-size: 0.8125rem;
+            padding: 0.3rem 0.65rem;
+            border-radius: 0.375rem;
+        }
+        .main-content nav.d-flex.justify-items-center.justify-content-between {
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .main-content nav.d-flex.justify-items-center.justify-content-between p.small {
+            margin-bottom: 0;
+        }
         .select2-search--dropdown .select2-search__field {
             border: 1px solid var(--bs-border-color, #dee2e6);
             border-radius: 0.25rem;
@@ -75,6 +100,23 @@
         }
         .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
             background-color: var(--accent-color, #0d6efd);
+        }
+        /* Defensive pagination styling for Bootstrap 5 & any SVG arrows */
+        .pagination {
+            margin-bottom: 0;
+            flex-wrap: wrap;
+            gap: 2px;
+        }
+        .pagination .page-link {
+            font-size: 12px;
+            padding: 0.25rem 0.6rem;
+        }
+        nav[role="navigation"] svg,
+        .pagination svg {
+            width: 14px !important;
+            height: 14px !important;
+            max-width: 14px !important;
+            max-height: 14px !important;
         }
     </style>
 

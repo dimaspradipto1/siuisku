@@ -316,33 +316,33 @@
           </div>
         </form>
       </div>
+    </div>
+  </main>
 
-      @if (Auth::id() !== $user->id)
-        <!-- Delete User Modal -->
-        <div class="modal fade" id="deleteUserModal" tabindex="-1" aria-hidden="true">
-          <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-              <div class="modal-body text-center p-4">
-                <div class="ue-delete-icon">
-                  <i class="bi bi-exclamation-triangle"></i>
-                </div>
-                <h5 class="mb-2">Delete User</h5>
-                <p class="text-muted mb-4">Yakin ingin menghapus <strong>{{ $user->name }}</strong>? Tindakan ini tidak dapat dibatalkan.</p>
-                <div class="d-flex justify-content-center gap-2">
-                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                  <form action="{{ route('users.destroy', $user) }}" method="POST">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-danger">Delete User</button>
-                  </form>
-                </div>
-              </div>
+  @if (Auth::id() !== $user->id)
+    <!-- Delete User Modal -->
+    <div class="modal fade" id="deleteUserModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-body text-center p-4">
+            <div class="ue-delete-icon">
+              <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <h5 class="mb-2">Delete User</h5>
+            <p class="text-muted mb-4">Yakin ingin menghapus <strong>{{ $user->name }}</strong>? Tindakan ini tidak dapat dibatalkan.</p>
+            <div class="d-flex justify-content-center gap-2">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+              <form action="{{ route('users.destroy', $user) }}" method="POST">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn-danger">Delete User</button>
+              </form>
             </div>
           </div>
         </div>
-      @endif
+      </div>
     </div>
-  </main>
+  @endif
 @endsection
 
 @push('script')

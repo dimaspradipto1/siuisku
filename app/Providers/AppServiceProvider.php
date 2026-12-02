@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Modul;
 use App\Services\HeaderNotificationService;
 use Carbon\Carbon;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Carbon::setLocale('id');
+        Paginator::useBootstrapFive();
 
         if (app()->environment('production')) {
             URL::forceScheme('https');

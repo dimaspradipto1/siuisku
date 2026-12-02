@@ -118,9 +118,12 @@
                         {!! $dataTable->table() !!}
                     </div>
                 </div>
+            </div>
+        </div>
+    </main>
 
-                <!-- Quick Add User Modal -->
-                <div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+    <!-- Quick Add User Modal -->
+    <div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered">
                         <div class="modal-content">
                             <form action="{{ route('users.store') }}" method="POST">
@@ -204,9 +207,6 @@
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-    </main>
 @endsection
 
 @push('style')
