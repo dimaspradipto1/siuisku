@@ -47,7 +47,7 @@ class PegawaiDataTable extends DataTable
                 default => '-',
             })
             ->addColumn('unit_kerja', fn (Pegawai $pegawai) => $pegawai->unitKerja?->nama ?: '-')
-            ->addColumn('status', fn (Pegawai $pegawai) => $pegawai->statusAktif?->nama ?: '-')
+            ->addColumn('status', fn (Pegawai $pegawai) => $pegawai->statusAktif?->kode ?: '-')
             ->addColumn('action', function (Pegawai $pegawai): string {
                 $user = request()->user();
                 $buttons = '<div class="d-inline-flex align-items-center gap-1">';

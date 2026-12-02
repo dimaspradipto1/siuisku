@@ -279,7 +279,7 @@ class PegawaiTest extends TestCase
             ->assertJsonPath('data.0.jenis_kelamin_label', 'Perempuan')
             ->assertJsonPath('data.1.nama_pegawai', 'Larisang')
             ->assertJsonPath('data.1.jenis_kelamin_label', 'Laki-laki')
-            ->assertJsonPath('data.1.status', 'Aktif');
+            ->assertJsonPath('data.1.status', 'A');
     }
 
     public function test_admin_can_import_multiple_pegawai_with_empty_nip_and_table_defaults_to_dash(): void
