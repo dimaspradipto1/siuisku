@@ -258,7 +258,7 @@ class PayrollProcessController extends Controller
 
     public function slip(PayrollItem $item): View
     {
-        $item->load(['periode', 'pegawai.bank', 'sumberDana']);
+        $item->load(['periode', 'pegawai.bank', 'pegawai.jabatanStruktural', 'pegawai.klasifikasiSdm', 'pegawai.unitKerja', 'pegawai.user', 'sumberDana']);
 
         return view('layouts.pages.payroll.slip', [
             'item' => $item,

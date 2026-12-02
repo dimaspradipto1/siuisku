@@ -407,7 +407,7 @@ class PortalPegawaiController extends Controller
         $pegawai = $this->resolvePegawai($request);
         abort_unless($pegawai !== null && (int) $item->pegawai_id === (int) $pegawai->id, 403, 'Anda hanya dapat melihat slip gaji milik sendiri.');
 
-        $item->load(['periode', 'pegawai.bank', 'sumberDana']);
+        $item->load(['periode', 'pegawai.bank', 'pegawai.jabatanStruktural', 'pegawai.klasifikasiSdm', 'pegawai.unitKerja', 'pegawai.user', 'sumberDana']);
 
         return view('layouts.pages.payroll.slip', [
             'item' => $item,

@@ -12,6 +12,14 @@
       ? mb_strtoupper(\Carbon\Carbon::create($item->periode->tahun, $item->periode->bulan, 1)->translatedFormat('F Y'))
       : mb_strtoupper($item->periode?->nama ?: '-');
   $tanggalSlip = ($item->periode?->tanggal_selesai ?? $item->periode?->tanggal_bayar ?? now())->translatedFormat('d F Y');
+  $jabatanDisplay = $item->jabatan_nama
+      ?: $item->pegawai?->jabatanStruktural?->nama
+      ?: $item->pegawai?->klasifikasiSdm?->nama
+      ?: $item->unit_kerja_nama
+      ?: $item->pegawai?->unitKerja?->nama
+      ?: ($item->pegawai?->user?->roles && ! in_array(strtolower($item->pegawai->user->roles), ['staff', 'admin', 'super admin'], true) ? ucwords($item->pegawai->user->roles) : null)
+      ?: ($item->level_struktural ? \App\Models\LevelTunjanganStruktural::where('level', $item->level_struktural)->value('nama') : null)
+      ?: '-';
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -184,7 +192,7 @@
   <div class="slip-sheet">
     {{-- KOP RESMI YAYASAN PENDIDIKAN IBNU SINA BATAM --}}
     <div class="kop-wrap">
-      <img src="{{ asset('assets/img/logouis.png') }}" alt="Logo Yayasan" class="kop-logo">
+      <img src="{{ asset('assets/img/logoyapista.png') }}" alt="Logo Yayasan" class="kop-logo">
       <div class="kop-text">
         <div class="kop-title">YAYASAN PENDIDIKAN IBNU SINA BATAM</div>
         <div class="kop-subtitle">AVICENNA EDUCATIONAL FOUNDATION</div>
@@ -212,7 +220,7 @@
       <tr>
         <td>Jabatan</td>
         <td>:</td>
-        <td>{{ $item->jabatan_nama ?: ($item->unit_kerja_nama ?: '-') }}</td>
+        <td>{{ $jabatanDisplay }}</td>
         <td>MKG</td>
         <td>:</td>
         <td>{{ $item->masa_kerja_tahun }}</td>

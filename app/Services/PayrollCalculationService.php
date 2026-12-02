@@ -89,6 +89,7 @@ class PayrollCalculationService
                 'pegawai.jabatanStruktural:id,nama',
                 'pegawai.jabatanFungsional:id,nama',
                 'pegawai.klasifikasiSdm:id,nama',
+                'pegawai.user:id,roles',
                 'statusPajak',
                 'levelStruktural',
                 'tunjanganFungsionalDosen',
@@ -387,8 +388,15 @@ class PayrollCalculationService
             .($pegawai->gelar_belakang ? ', '.$pegawai->gelar_belakang : '')
         );
 
+        $userRoleLabel = $pegawai->user?->roles && ! in_array(strtolower($pegawai->user->roles), ['staff', 'admin', 'super admin'], true)
+            ? ucwords($pegawai->user->roles)
+            : null;
         $jabatanNama = $pegawai->jabatanStruktural?->nama
-            ?: ($levelObj && $levelObj->level < 9 ? $levelObj->nama : ($pegawai->klasifikasiSdm?->nama ?: $pegawai->unitKerja?->nama));
+            ?: ($levelObj && $levelObj->level < 9 ? $levelObj->nama : null)
+            ?: $pegawai->klasifikasiSdm?->nama
+            ?: $pegawai->unitKerja?->nama
+            ?: $userRoleLabel
+            ?: $levelObj?->nama;
         $jabfungGolongan = $profile->tunjanganFungsionalDosen?->nama
             ?: ($pegawai->jabatanFungsional?->nama ?: ($profile->jenjang_pendidikan === 'S3' ? 'III/c' : ($profile->jenjang_pendidikan === 'S2' ? 'III/b' : ($profile->jenjang_pendidikan === 'S1' ? 'III/a' : '-'))));
 
