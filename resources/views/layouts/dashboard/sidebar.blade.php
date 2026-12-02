@@ -428,6 +428,24 @@
                       <span class="nav-text">Jenis Pelanggaran</span>
                   </a>
               </li>
+
+              <!-- Payroll -->
+              <li class="nav-item has-submenu {{ request()->routeIs('status-pajak.*', 'periode-payroll.*', 'sumber-dana.*', 'komponen-gaji.*', 'skala-gaji.*', 'potongan-rutin.*', 'jenis-pinjaman.*') ? 'open' : '' }}">
+                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('status-pajak.*', 'periode-payroll.*', 'sumber-dana.*', 'komponen-gaji.*', 'skala-gaji.*', 'potongan-rutin.*', 'jenis-pinjaman.*') ? 'true' : 'false' }}">
+                      <span class="nav-icon"><i class="bi bi-cash-coin"></i></span>
+                      <span class="nav-text">Payroll</span>
+                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
+                  </a>
+                  <ul class="nav-submenu {{ request()->routeIs('status-pajak.*', 'periode-payroll.*', 'sumber-dana.*', 'komponen-gaji.*', 'skala-gaji.*', 'potongan-rutin.*', 'jenis-pinjaman.*') ? 'show' : '' }}">
+                      <li><a class="nav-link {{ request()->routeIs('status-pajak.*') ? 'active' : '' }}" href="{{ route('status-pajak.index') }}"><span class="nav-dot"></span>Status Pajak (PTKP)</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('periode-payroll.*') ? 'active' : '' }}" href="{{ route('periode-payroll.index') }}"><span class="nav-dot"></span>Periode Payroll (25–25)</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('sumber-dana.*') ? 'active' : '' }}" href="{{ route('sumber-dana.index') }}"><span class="nav-dot"></span>Sumber Dana</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('komponen-gaji.*') ? 'active' : '' }}" href="{{ route('komponen-gaji.index') }}"><span class="nav-dot"></span>Komponen Gaji</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('skala-gaji.*') ? 'active' : '' }}" href="{{ route('skala-gaji.index') }}"><span class="nav-dot"></span>MKG / Skala Gaji Pokok</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('potongan-rutin.*') ? 'active' : '' }}" href="{{ route('potongan-rutin.index') }}"><span class="nav-dot"></span>Potongan Rutin</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-pinjaman.*') ? 'active' : '' }}" href="{{ route('jenis-pinjaman.index') }}"><span class="nav-dot"></span>Jenis Pinjaman</a></li>
+                  </ul>
+              </li>
               @endif
 
               @php

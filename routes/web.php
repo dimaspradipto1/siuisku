@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PayrollMasterController;
 use App\Http\Controllers\AgamaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BackupController;
@@ -402,5 +403,58 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     Route::prefix('search')->name('global-search.')->controller(GlobalSearchController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('suggest', 'suggest')->name('suggest');
+    });
+
+    // Referensi Payroll (Fase 1)
+    Route::middleware('permission:referensi.view')->controller(PayrollMasterController::class)->group(function () {
+        Route::prefix('referensi/payroll/status-pajak')->name('status-pajak.')->group(function () {
+            Route::get('/', 'statusPajakIndex')->name('index');
+            Route::post('/', 'statusPajakStore')->middleware('permission:referensi.create')->name('store');
+            Route::put('{statusPajak}', 'statusPajakUpdate')->middleware('permission:referensi.update')->name('update');
+            Route::delete('{statusPajak}', 'statusPajakDestroy')->middleware('permission:referensi.delete')->name('destroy');
+        });
+
+        Route::prefix('referensi/payroll/periode-payroll')->name('periode-payroll.')->group(function () {
+            Route::get('/', 'periodePayrollIndex')->name('index');
+            Route::post('/', 'periodePayrollStore')->middleware('permission:referensi.create')->name('store');
+            Route::put('{periodePayroll}', 'periodePayrollUpdate')->middleware('permission:referensi.update')->name('update');
+            Route::delete('{periodePayroll}', 'periodePayrollDestroy')->middleware('permission:referensi.delete')->name('destroy');
+        });
+
+        Route::prefix('referensi/payroll/sumber-dana')->name('sumber-dana.')->group(function () {
+            Route::get('/', 'sumberDanaIndex')->name('index');
+            Route::post('/', 'sumberDanaStore')->middleware('permission:referensi.create')->name('store');
+            Route::put('{sumberDana}', 'sumberDanaUpdate')->middleware('permission:referensi.update')->name('update');
+            Route::delete('{sumberDana}', 'sumberDanaDestroy')->middleware('permission:referensi.delete')->name('destroy');
+        });
+
+        Route::prefix('referensi/payroll/komponen-gaji')->name('komponen-gaji.')->group(function () {
+            Route::get('/', 'komponenGajiIndex')->name('index');
+            Route::post('/', 'komponenGajiStore')->middleware('permission:referensi.create')->name('store');
+            Route::put('{komponenGaji}', 'komponenGajiUpdate')->middleware('permission:referensi.update')->name('update');
+            Route::delete('{komponenGaji}', 'komponenGajiDestroy')->middleware('permission:referensi.delete')->name('destroy');
+        });
+
+        Route::prefix('referensi/payroll/skala-gaji')->name('skala-gaji.')->group(function () {
+            Route::get('/', 'skalaGajiIndex')->name('index');
+            Route::put('/', 'skalaGajiUpdate')->middleware('permission:referensi.update')->name('update');
+            Route::put('level-struktural/{levelStruktural}', 'levelStrukturalUpdate')->middleware('permission:referensi.update')->name('level-struktural.update');
+            Route::put('tunjangan-fungsional/{tunjanganFungsional}', 'tunjanganFungsionalUpdate')->middleware('permission:referensi.update')->name('tunjangan-fungsional.update');
+            Route::put('parameter', 'parameterUpdate')->middleware('permission:referensi.update')->name('parameter.update');
+        });
+
+        Route::prefix('referensi/payroll/potongan-rutin')->name('potongan-rutin.')->group(function () {
+            Route::get('/', 'potonganRutinIndex')->name('index');
+            Route::post('/', 'potonganRutinStore')->middleware('permission:referensi.create')->name('store');
+            Route::put('{potonganRutin}', 'potonganRutinUpdate')->middleware('permission:referensi.update')->name('update');
+            Route::delete('{potonganRutin}', 'potonganRutinDestroy')->middleware('permission:referensi.delete')->name('destroy');
+        });
+
+        Route::prefix('referensi/payroll/jenis-pinjaman')->name('jenis-pinjaman.')->group(function () {
+            Route::get('/', 'jenisPinjamanIndex')->name('index');
+            Route::post('/', 'jenisPinjamanStore')->middleware('permission:referensi.create')->name('store');
+            Route::put('{jenisPinjaman}', 'jenisPinjamanUpdate')->middleware('permission:referensi.update')->name('update');
+            Route::delete('{jenisPinjaman}', 'jenisPinjamanDestroy')->middleware('permission:referensi.delete')->name('destroy');
+        });
     });
 });

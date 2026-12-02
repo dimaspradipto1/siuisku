@@ -222,6 +222,15 @@ class GlobalSearchController extends Controller
             ['title' => 'Suku', 'category' => 'Referensi › Pelengkap', 'route' => 'suku.index', 'icon' => 'bi-globe', 'permission' => 'suku.view'],
             ['title' => 'Golongan Darah', 'category' => 'Referensi › Pelengkap', 'route' => 'golongan-darah.index', 'icon' => 'bi-droplet', 'permission' => 'golongan-darah.view'],
 
+            // Referensi Payroll
+            ['title' => 'Status Pajak (PTKP & TER)', 'category' => 'Referensi › Payroll', 'route' => 'status-pajak.index', 'icon' => 'bi-percent', 'permission' => 'referensi.view', 'keywords' => 'pph 21 ptkp ter pajak'],
+            ['title' => 'Periode Payroll (25–25)', 'category' => 'Referensi › Payroll', 'route' => 'periode-payroll.index', 'icon' => 'bi-calendar-range', 'permission' => 'referensi.view', 'keywords' => 'gaji periode cutoff 25'],
+            ['title' => 'Sumber Dana', 'category' => 'Referensi › Payroll', 'route' => 'sumber-dana.index', 'icon' => 'bi-wallet2', 'permission' => 'referensi.view', 'keywords' => 'pembayaran rekening bank yayasan'],
+            ['title' => 'Komponen Gaji', 'category' => 'Referensi › Payroll', 'route' => 'komponen-gaji.index', 'icon' => 'bi-list-ul', 'permission' => 'referensi.view', 'keywords' => 'tunjangan potongan pendapatan'],
+            ['title' => 'MKG / Skala Gaji Pokok', 'category' => 'Referensi › Payroll', 'route' => 'skala-gaji.index', 'icon' => 'bi-table', 'permission' => 'referensi.view', 'keywords' => 'mkg masa kerja golongan gp bpjs umk'],
+            ['title' => 'Potongan Rutin', 'category' => 'Referensi › Payroll', 'route' => 'potongan-rutin.index', 'icon' => 'bi-dash-circle', 'permission' => 'referensi.view', 'keywords' => 'pengajian infaq koperasi'],
+            ['title' => 'Jenis Pinjaman', 'category' => 'Referensi › Payroll', 'route' => 'jenis-pinjaman.index', 'icon' => 'bi-cash-stack', 'permission' => 'referensi.view', 'keywords' => 'cicilan kasbon bank yayasan'],
+
             // Pengaturan
             ['title' => 'Pengaturan Modul', 'category' => 'Pengaturan', 'route' => 'pengaturan-modul.index', 'icon' => 'bi-grid', 'permission' => 'pengaturan-modul.view'],
             ['title' => 'Users / Pengguna', 'category' => 'Pengaturan', 'route' => 'users.index', 'icon' => 'bi-person-gear', 'permission' => 'users.view', 'keywords' => 'user akun login'],
