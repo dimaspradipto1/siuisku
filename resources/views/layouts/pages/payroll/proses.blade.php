@@ -115,23 +115,6 @@
                         @endif
                       </td>
                     </tr>
-
-                    @if (! $selectedPeriode->isLocked())
-                      <div class="modal fade" id="adjItem{{ $it->id }}" tabindex="-1">
-                        <div class="modal-dialog">
-                          <form class="modal-content" action="{{ route('proses-payroll.item.update', $it) }}" method="POST">
-                            @csrf @method('PUT')
-                            <div class="modal-header"><h5 class="modal-title">Koreksi — {{ $it->nama_pegawai }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                            <div class="modal-body">
-                              <div class="mb-2"><label class="form-label">Insentif / Honor Tambahan (Rp)</label><input type="number" name="insentif" class="form-control form-control-sm" value="{{ $it->insentif }}" min="0" required></div>
-                              <div class="mb-2"><label class="form-label">Potongan Lainnya (Rp)</label><input type="number" name="potongan_lainnya" class="form-control form-control-sm" value="{{ $it->potongan_lainnya }}" min="0" required></div>
-                              <div class="mb-2"><label class="form-label">Catatan Slip</label><input name="catatan" class="form-control form-control-sm" value="{{ $it->catatan }}"></div>
-                            </div>
-                            <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Simpan &amp; Hitung Ulang</button></div>
-                          </form>
-                        </div>
-                      </div>
-                    @endif
                   @empty
                     <tr><td colspan="11" class="text-center text-muted py-4">Belum ada data payroll untuk periode ini. Klik <strong>Generate / Hitung Ulang</strong>.</td></tr>
                   @endforelse
@@ -146,4 +129,28 @@
       @endif
     </div>
   </main>
+
+  @if ($selectedPeriode && ! $selectedPeriode->isLocked())
+    @foreach ($items as $it)
+      <div class="modal fade" id="adjItem{{ $it->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <form action="{{ route('proses-payroll.item.update', $it) }}" method="POST">
+              @csrf @method('PUT')
+              <div class="modal-header"><h5 class="modal-title">Koreksi — {{ $it->nama_pegawai }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+              <div class="modal-body">
+                <div class="mb-2"><label class="form-label">Insentif / Honor Tambahan (Rp)</label><input type="number" name="insentif" class="form-control form-control-sm" value="{{ $it->insentif }}" min="0" required></div>
+                <div class="mb-2"><label class="form-label">Potongan Lainnya (Rp)</label><input type="number" name="potongan_lainnya" class="form-control form-control-sm" value="{{ $it->potongan_lainnya }}" min="0" required></div>
+                <div class="mb-2"><label class="form-label">Catatan Slip</label><input name="catatan" class="form-control form-control-sm" value="{{ $it->catatan }}"></div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan &amp; Hitung Ulang</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    @endforeach
+  @endif
 @endsection

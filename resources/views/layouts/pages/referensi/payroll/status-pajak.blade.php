@@ -62,30 +62,6 @@
                       @endif
                     </td>
                   </tr>
-
-                  @if ($canUpdate)
-                    <div class="modal fade" id="editStatusPajak{{ $item->id }}" tabindex="-1">
-                      <div class="modal-dialog">
-                        <form class="modal-content" action="{{ route('status-pajak.update', $item) }}" method="POST">
-                          @csrf @method('PUT')
-                          <div class="modal-header"><h5 class="modal-title">Edit Status Pajak</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                          <div class="modal-body">
-                            <div class="mb-2"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" value="{{ $item->kode }}" required></div>
-                            <div class="mb-2"><label class="form-label">Nama</label><input name="nama" class="form-control form-control-sm" value="{{ $item->nama }}" required></div>
-                            <div class="mb-2">
-                              <label class="form-label">Kategori TER</label>
-                              <select name="kategori_ter" class="form-select form-select-sm" required>
-                                @foreach (['A', 'B', 'C'] as $k)<option value="{{ $k }}" @selected($item->kategori_ter === $k)>Kategori {{ $k }}</option>@endforeach
-                              </select>
-                            </div>
-                            <div class="mb-2"><label class="form-label">PTKP Tahunan (Rp)</label><input type="number" name="ptkp_tahunan" class="form-control form-control-sm" value="{{ $item->ptkp_tahunan }}" min="0" required></div>
-                            <div class="form-check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="form-check-input" id="act{{ $item->id }}" @checked($item->is_active)><label class="form-check-label" for="act{{ $item->id }}">Aktif</label></div>
-                          </div>
-                          <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Simpan</button></div>
-                        </form>
-                      </div>
-                    </div>
-                  @endif
                 @empty
                   <tr><td colspan="6" class="text-center text-muted py-3">Belum ada data status pajak.</td></tr>
                 @endforelse
@@ -131,25 +107,61 @@
     </div>
   </main>
 
-  @if ($canCreate)
-    <div class="modal fade" id="addStatusPajakModal" tabindex="-1">
-      <div class="modal-dialog">
-        <form class="modal-content" action="{{ route('status-pajak.store') }}" method="POST">
-          @csrf
-          <div class="modal-header"><h5 class="modal-title">Tambah Status Pajak</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-          <div class="modal-body">
-            <div class="mb-2"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" placeholder="Contoh: K/3" required></div>
-            <div class="mb-2"><label class="form-label">Nama</label><input name="nama" class="form-control form-control-sm" placeholder="Kawin, 3 Tanggungan" required></div>
-            <div class="mb-2">
-              <label class="form-label">Kategori TER</label>
-              <select name="kategori_ter" class="form-select form-select-sm" required>
-                <option value="A">Kategori A</option><option value="B">Kategori B</option><option value="C">Kategori C</option>
-              </select>
-            </div>
-            <div class="mb-2"><label class="form-label">PTKP Tahunan (Rp)</label><input type="number" name="ptkp_tahunan" class="form-control form-control-sm" value="54000000" min="0" required></div>
+  @if ($canUpdate)
+    @foreach ($items as $item)
+      <div class="modal fade" id="editStatusPajak{{ $item->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <form action="{{ route('status-pajak.update', $item) }}" method="POST">
+              @csrf @method('PUT')
+              <div class="modal-header"><h5 class="modal-title">Edit Status Pajak</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+              <div class="modal-body">
+                <div class="mb-2"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" value="{{ $item->kode }}" required></div>
+                <div class="mb-2"><label class="form-label">Nama</label><input name="nama" class="form-control form-control-sm" value="{{ $item->nama }}" required></div>
+                <div class="mb-2">
+                  <label class="form-label">Kategori TER</label>
+                  <select name="kategori_ter" class="form-select form-select-sm" required>
+                    @foreach (['A', 'B', 'C'] as $k)<option value="{{ $k }}" @selected($item->kategori_ter === $k)>Kategori {{ $k }}</option>@endforeach
+                  </select>
+                </div>
+                <div class="mb-2"><label class="form-label">PTKP Tahunan (Rp)</label><input type="number" name="ptkp_tahunan" class="form-control form-control-sm" value="{{ $item->ptkp_tahunan }}" min="0" required></div>
+                <div class="form-check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="form-check-input" id="act{{ $item->id }}" @checked($item->is_active)><label class="form-check-label" for="act{{ $item->id }}">Aktif</label></div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+              </div>
+            </form>
           </div>
-          <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Simpan</button></div>
-        </form>
+        </div>
+      </div>
+    @endforeach
+  @endif
+
+  @if ($canCreate)
+    <div class="modal fade" id="addStatusPajakModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <form action="{{ route('status-pajak.store') }}" method="POST">
+            @csrf
+            <div class="modal-header"><h5 class="modal-title">Tambah Status Pajak</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+              <div class="mb-2"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" placeholder="Contoh: K/3" required></div>
+              <div class="mb-2"><label class="form-label">Nama</label><input name="nama" class="form-control form-control-sm" placeholder="Kawin, 3 Tanggungan" required></div>
+              <div class="mb-2">
+                <label class="form-label">Kategori TER</label>
+                <select name="kategori_ter" class="form-select form-select-sm" required>
+                  <option value="A">Kategori A</option><option value="B">Kategori B</option><option value="C">Kategori C</option>
+                </select>
+              </div>
+              <div class="mb-2"><label class="form-label">PTKP Tahunan (Rp)</label><input type="number" name="ptkp_tahunan" class="form-control form-control-sm" value="54000000" min="0" required></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-success btn-sm">Simpan</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   @endif

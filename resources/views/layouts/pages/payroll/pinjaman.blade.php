@@ -59,38 +59,43 @@
     </div>
   </main>
 
-  <div class="modal fade" id="addPinjamanPegawaiModal" tabindex="-1">
-    <div class="modal-dialog">
-      <form class="modal-content" action="{{ route('pinjaman-pegawai.store') }}" method="POST">
-        @csrf
-        <div class="modal-header"><h5 class="modal-title">Catat Pinjaman Pegawai</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-        <div class="modal-body">
-          <div class="mb-2">
-            <label class="form-label">Pegawai</label>
-            <select name="pegawai_id" class="form-select form-select-sm select2" required>
-              <option value="">-- Pilih Pegawai --</option>
-              @foreach ($pegawais as $pg)<option value="{{ $pg->id }}">{{ $pg->nip ? $pg->nip.' - ' : '' }}{{ $pg->nama }}</option>@endforeach
-            </select>
+  <div class="modal fade" id="addPinjamanPegawaiModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form action="{{ route('pinjaman-pegawai.store') }}" method="POST">
+          @csrf
+          <div class="modal-header"><h5 class="modal-title">Catat Pinjaman Pegawai</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body">
+            <div class="mb-2">
+              <label class="form-label">Pegawai</label>
+              <select name="pegawai_id" class="form-select form-select-sm select2" required>
+                <option value="">-- Pilih Pegawai --</option>
+                @foreach ($pegawais as $pg)<option value="{{ $pg->id }}">{{ $pg->nip ? $pg->nip.' - ' : '' }}{{ $pg->nama }}</option>@endforeach
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Jenis Pinjaman</label>
+              <select name="jenis_pinjaman_id" class="form-select form-select-sm" required>
+                @foreach ($jenisPinjamans as $jp)<option value="{{ $jp->id }}">{{ $jp->kode }} - {{ $jp->nama }}</option>@endforeach
+              </select>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6"><label class="form-label">Tanggal Pinjam</label><input type="date" name="tanggal_pinjam" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
+              <div class="col-6"><label class="form-label">Mulai Potong (YYYY-MM)</label><input name="mulai_potong_periode" class="form-control form-control-sm" placeholder="2026-10" value="{{ now()->format('Y-m') }}"></div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6"><label class="form-label">Pokok Pinjaman (Rp)</label><input type="number" name="pokok_pinjaman" class="form-control form-control-sm" min="1000" required></div>
+              <div class="col-6"><label class="form-label">Tenor (Bulan)</label><input type="number" name="tenor_bulan" class="form-control form-control-sm" value="12" min="1" required></div>
+            </div>
+            <div class="mb-2"><label class="form-label">Cicilan per Bulan (opsional, otomatis Pokok ÷ Tenor)</label><input type="number" name="cicilan_per_bulan" class="form-control form-control-sm" min="1000"></div>
+            <div class="mb-2"><label class="form-label">Catatan</label><input name="catatan" class="form-control form-control-sm"></div>
           </div>
-          <div class="mb-2">
-            <label class="form-label">Jenis Pinjaman</label>
-            <select name="jenis_pinjaman_id" class="form-select form-select-sm" required>
-              @foreach ($jenisPinjamans as $jp)<option value="{{ $jp->id }}">{{ $jp->kode }} - {{ $jp->nama }}</option>@endforeach
-            </select>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-success btn-sm">Simpan Pinjaman</button>
           </div>
-          <div class="row g-2 mb-2">
-            <div class="col-6"><label class="form-label">Tanggal Pinjam</label><input type="date" name="tanggal_pinjam" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
-            <div class="col-6"><label class="form-label">Mulai Potong (YYYY-MM)</label><input name="mulai_potong_periode" class="form-control form-control-sm" placeholder="2026-10" value="{{ now()->format('Y-m') }}"></div>
-          </div>
-          <div class="row g-2 mb-2">
-            <div class="col-6"><label class="form-label">Pokok Pinjaman (Rp)</label><input type="number" name="pokok_pinjaman" class="form-control form-control-sm" min="1000" required></div>
-            <div class="col-6"><label class="form-label">Tenor (Bulan)</label><input type="number" name="tenor_bulan" class="form-control form-control-sm" value="12" min="1" required></div>
-          </div>
-          <div class="mb-2"><label class="form-label">Cicilan per Bulan (opsional, otomatis Pokok ÷ Tenor)</label><input type="number" name="cicilan_per_bulan" class="form-control form-control-sm" min="1000"></div>
-          <div class="mb-2"><label class="form-label">Catatan</label><input name="catatan" class="form-control form-control-sm"></div>
-        </div>
-        <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Simpan Pinjaman</button></div>
-      </form>
+        </form>
+      </div>
     </div>
   </div>
 @endsection

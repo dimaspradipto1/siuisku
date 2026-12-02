@@ -65,69 +65,6 @@
                       <button type="button" class="btn btn-warning btn-sm text-white py-0 px-2" data-bs-toggle="modal" data-bs-target="#editProf{{ $p->id }}"><i class="fa-solid fa-pen"></i></button>
                     </td>
                   </tr>
-
-                  <div class="modal fade" id="editProf{{ $p->id }}" tabindex="-1">
-                    <div class="modal-dialog modal-lg">
-                      <form class="modal-content" action="{{ route('payroll-profile.update', $p) }}" method="POST">
-                        @csrf @method('PUT')
-                        <div class="modal-header"><h5 class="modal-title">Edit Profil Gaji — {{ $p->pegawai?->nama }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                        <div class="modal-body">
-                          <div class="row g-2">
-                            <div class="col-md-4">
-                              <label class="form-label">Jenjang Pendidikan (MKG)</label>
-                              <select name="jenjang_pendidikan" class="form-select form-select-sm" required>
-                                @foreach ($jenjangList as $j)<option value="{{ $j }}" @selected($p->jenjang_pendidikan === $j)>{{ $j }}</option>@endforeach
-                              </select>
-                            </div>
-                            <div class="col-md-4">
-                              <label class="form-label">TMT Masuk Kerja</label>
-                              <input type="date" name="tmt_kerja" class="form-control form-control-sm" value="{{ $p->tmt_kerja?->format('Y-m-d') }}">
-                            </div>
-                            <div class="col-md-4">
-                              <label class="form-label">Status Pajak (PTKP)</label>
-                              <select name="status_pajak_id" class="form-select form-select-sm">
-                                @foreach ($statusPajaks as $sp)<option value="{{ $sp->id }}" @selected($p->status_pajak_id === $sp->id)>{{ $sp->kode }} (TER {{ $sp->kategori_ter }})</option>@endforeach
-                              </select>
-                            </div>
-                            <div class="col-md-6">
-                              <label class="form-label">Level Jabatan Struktural</label>
-                              <select name="level_struktural_id" class="form-select form-select-sm">
-                                @foreach ($levels as $lvl)<option value="{{ $lvl->id }}" @selected($p->level_struktural_id === $lvl->id)>Lv.{{ $lvl->level }} - {{ $lvl->nama }} (Rp {{ number_format($lvl->tunjangan_bulanan, 0, ',', '.') }})</option>@endforeach
-                              </select>
-                            </div>
-                            <div class="col-md-6">
-                              <label class="form-label">Jabatan Fungsional Dosen</label>
-                              <select name="tunjangan_fungsional_dosen_id" class="form-select form-select-sm">
-                                <option value="">-- Non-Dosen / Tendik (2% GP) --</option>
-                                @foreach ($fungsionals as $f)<option value="{{ $f->id }}" @selected($p->tunjangan_fungsional_dosen_id === $f->id)>{{ $f->nama }} (Dasar Rp {{ number_format($f->tunjangan_dasar, 0, ',', '.') }})</option>@endforeach
-                              </select>
-                            </div>
-                            <div class="col-md-6">
-                              <label class="form-label">Sumber Dana</label>
-                              <select name="sumber_dana_id" class="form-select form-select-sm">
-                                @foreach ($sumberDanas as $sd)<option value="{{ $sd->id }}" @selected($p->sumber_dana_id === $sd->id)>{{ $sd->kode }} - {{ $sd->nama }}</option>@endforeach
-                              </select>
-                            </div>
-                            <div class="col-md-3">
-                              <label class="form-label">Jumlah Anak</label>
-                              <input type="number" name="jumlah_anak" class="form-control form-control-sm" value="{{ $p->jumlah_anak }}" min="0" max="10" required>
-                            </div>
-                            <div class="col-md-3 d-flex align-items-end">
-                              <div class="form-check mb-1"><input type="checkbox" name="status_kawin" value="1" class="form-check-input" id="kw{{ $p->id }}" @checked($p->status_kawin)><label class="form-check-label" for="kw{{ $p->id }}">Kawin (10% GP)</label></div>
-                            </div>
-                            <div class="col-md-4"><label class="form-label">Tunj. Transport (Rp)</label><input type="number" name="tunjangan_transport" class="form-control form-control-sm" value="{{ $p->tunjangan_transport }}" min="0" required></div>
-                            <div class="col-md-4"><label class="form-label">Tunj. Rumah (Rp)</label><input type="number" name="tunjangan_rumah" class="form-control form-control-sm" value="{{ $p->tunjangan_rumah }}" min="0" required></div>
-                            <div class="col-md-4"><label class="form-label">Potongan Infaq (Rp)</label><input type="number" name="potongan_infaq" class="form-control form-control-sm" value="{{ $p->potongan_infaq }}" min="0" required></div>
-                            <div class="col-12 d-flex gap-4 mt-2">
-                              <div class="form-check"><input type="hidden" name="ikut_bpjs" value="0"><input type="checkbox" name="ikut_bpjs" value="1" class="form-check-input" id="bpjs{{ $p->id }}" @checked($p->ikut_bpjs)><label class="form-check-label" for="bpjs{{ $p->id }}">Ikut BPJS (JHT/JP/Kesehatan)</label></div>
-                              <div class="form-check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="form-check-input" id="pAct{{ $p->id }}" @checked($p->is_active)><label class="form-check-label" for="pAct{{ $p->id }}">Aktif di Payroll</label></div>
-                            </div>
-                          </div>
-                        </div>
-                        <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Simpan Profil</button></div>
-                      </form>
-                    </div>
-                  </div>
                 @empty
                   <tr><td colspan="9" class="text-center text-muted py-4">Belum ada profil gaji. Klik <strong>Auto-Sync Pegawai</strong> untuk membuat otomatis.</td></tr>
                 @endforelse
@@ -139,4 +76,74 @@
       </div>
     </div>
   </main>
+
+  @foreach ($profiles as $p)
+    <div class="modal fade" id="editProf{{ $p->id }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <form action="{{ route('payroll-profile.update', $p) }}" method="POST">
+            @csrf @method('PUT')
+            <div class="modal-header"><h5 class="modal-title">Edit Profil Gaji — {{ $p->pegawai?->nama }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+              <div class="row g-2">
+                <div class="col-md-4">
+                  <label class="form-label">Jenjang Pendidikan (MKG)</label>
+                  <select name="jenjang_pendidikan" class="form-select form-select-sm" required>
+                    @foreach ($jenjangList as $j)<option value="{{ $j }}" @selected($p->jenjang_pendidikan === $j)>{{ $j }}</option>@endforeach
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">TMT Masuk Kerja</label>
+                  <input type="date" name="tmt_kerja" class="form-control form-control-sm" value="{{ $p->tmt_kerja?->format('Y-m-d') }}">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Status Pajak (PTKP)</label>
+                  <select name="status_pajak_id" class="form-select form-select-sm">
+                    @foreach ($statusPajaks as $sp)<option value="{{ $sp->id }}" @selected($p->status_pajak_id === $sp->id)>{{ $sp->kode }} (TER {{ $sp->kategori_ter }})</option>@endforeach
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Level Jabatan Struktural</label>
+                  <select name="level_struktural_id" class="form-select form-select-sm">
+                    @foreach ($levels as $lvl)<option value="{{ $lvl->id }}" @selected($p->level_struktural_id === $lvl->id)>Lv.{{ $lvl->level }} - {{ $lvl->nama }} (Rp {{ number_format($lvl->tunjangan_bulanan, 0, ',', '.') }})</option>@endforeach
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Jabatan Fungsional Dosen</label>
+                  <select name="tunjangan_fungsional_dosen_id" class="form-select form-select-sm">
+                    <option value="">-- Non-Dosen / Tendik (2% GP) --</option>
+                    @foreach ($fungsionals as $f)<option value="{{ $f->id }}" @selected($p->tunjangan_fungsional_dosen_id === $f->id)>{{ $f->nama }} (Dasar Rp {{ number_format($f->tunjangan_dasar, 0, ',', '.') }})</option>@endforeach
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Sumber Dana</label>
+                  <select name="sumber_dana_id" class="form-select form-select-sm">
+                    @foreach ($sumberDanas as $sd)<option value="{{ $sd->id }}" @selected($p->sumber_dana_id === $sd->id)>{{ $sd->kode }} - {{ $sd->nama }}</option>@endforeach
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">Jumlah Anak</label>
+                  <input type="number" name="jumlah_anak" class="form-control form-control-sm" value="{{ $p->jumlah_anak }}" min="0" max="10" required>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                  <div class="form-check mb-1"><input type="checkbox" name="status_kawin" value="1" class="form-check-input" id="kw{{ $p->id }}" @checked($p->status_kawin)><label class="form-check-label" for="kw{{ $p->id }}">Kawin (10% GP)</label></div>
+                </div>
+                <div class="col-md-4"><label class="form-label">Tunj. Transport (Rp)</label><input type="number" name="tunjangan_transport" class="form-control form-control-sm" value="{{ $p->tunjangan_transport }}" min="0" required></div>
+                <div class="col-md-4"><label class="form-label">Tunj. Rumah (Rp)</label><input type="number" name="tunjangan_rumah" class="form-control form-control-sm" value="{{ $p->tunjangan_rumah }}" min="0" required></div>
+                <div class="col-md-4"><label class="form-label">Potongan Infaq (Rp)</label><input type="number" name="potongan_infaq" class="form-control form-control-sm" value="{{ $p->potongan_infaq }}" min="0" required></div>
+                <div class="col-12 d-flex gap-4 mt-2">
+                  <div class="form-check"><input type="hidden" name="ikut_bpjs" value="0"><input type="checkbox" name="ikut_bpjs" value="1" class="form-check-input" id="bpjs{{ $p->id }}" @checked($p->ikut_bpjs)><label class="form-check-label" for="bpjs{{ $p->id }}">Ikut BPJS (JHT/JP/Kesehatan)</label></div>
+                  <div class="form-check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="form-check-input" id="pAct{{ $p->id }}" @checked($p->is_active)><label class="form-check-label" for="pAct{{ $p->id }}">Aktif di Payroll</label></div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-primary btn-sm">Simpan Profil</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  @endforeach
 @endsection

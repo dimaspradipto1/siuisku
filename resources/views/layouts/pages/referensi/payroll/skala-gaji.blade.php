@@ -115,26 +115,7 @@
                           @endif
                         </td>
                       </tr>
-                      @if ($canUpdate)
-                        <div class="modal fade" id="editLvl{{ $lvl->id }}" tabindex="-1">
-                          <div class="modal-dialog">
-                            <form class="modal-content" action="{{ route('skala-gaji.level-struktural.update', $lvl) }}" method="POST">
-                              @csrf @method('PUT')
-                              <div class="modal-header"><h5 class="modal-title">Edit Level {{ $lvl->level }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                              <div class="modal-body">
-                                <div class="mb-2"><label class="form-label">Nama Level</label><input name="nama" class="form-control form-control-sm" value="{{ $lvl->nama }}" required></div>
-                                <div class="row g-2 mb-2">
-                                  <div class="col-6"><label class="form-label">Tunjangan / Bulan (Rp)</label><input type="number" name="tunjangan_bulanan" class="form-control form-control-sm" value="{{ $lvl->tunjangan_bulanan }}" min="0" required></div>
-                                  <div class="col-6"><label class="form-label">Koefisien Fungsional</label><input type="number" step="0.01" name="koefisien_fungsional" class="form-control form-control-sm" value="{{ $lvl->koefisien_fungsional }}" min="0" required></div>
-                                </div>
-                                <div class="mb-2"><label class="form-label">Cakupan Jabatan</label><input name="cakupan_jabatan" class="form-control form-control-sm" value="{{ $lvl->cakupan_jabatan }}"></div>
-                              </div>
-                              <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Simpan</button></div>
-                            </form>
-                          </div>
-                        </div>
-                      @endif
-                    @endforeach
+                      @endforeach
                   </tbody>
                 </table>
               </div>
@@ -175,21 +156,6 @@
                           @endif
                         </td>
                       </tr>
-                      @if ($canUpdate)
-                        <div class="modal fade" id="editFung{{ $f->id }}" tabindex="-1">
-                          <div class="modal-dialog">
-                            <form class="modal-content" action="{{ route('skala-gaji.tunjangan-fungsional.update', $f) }}" method="POST">
-                              @csrf @method('PUT')
-                              <div class="modal-header"><h5 class="modal-title">Edit {{ $f->nama }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                              <div class="modal-body">
-                                <div class="mb-2"><label class="form-label">Jabatan Akademik</label><input name="nama" class="form-control form-control-sm" value="{{ $f->nama }}" required></div>
-                                <div class="mb-2"><label class="form-label">Tunjangan Dasar (Rp)</label><input type="number" name="tunjangan_dasar" class="form-control form-control-sm" value="{{ $f->tunjangan_dasar }}" min="0" required></div>
-                              </div>
-                              <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Simpan</button></div>
-                            </form>
-                          </div>
-                        </div>
-                      @endif
                     @endforeach
                   </tbody>
                 </table>
@@ -295,42 +261,100 @@
     </div>
   </main>
 
-  @if ($canCreate)
-    <div class="modal fade" id="addLevelStrukturalModal" tabindex="-1">
-      <div class="modal-dialog">
-        <form class="modal-content" action="{{ route('skala-gaji.level-struktural.store') }}" method="POST">
-          @csrf
-          <div class="modal-header"><h5 class="modal-title">Tambah Level Tunjangan Struktural</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-          <div class="modal-body">
-            <div class="row g-2 mb-2">
-              <div class="col-4"><label class="form-label">Level</label><input type="number" name="level" class="form-control form-control-sm" value="{{ ($levels->max('level') ?? 0) + 1 }}" min="1" required></div>
-              <div class="col-8"><label class="form-label">Nama Level</label><input name="nama" class="form-control form-control-sm" placeholder="Contoh: Kepala Unit" required></div>
-            </div>
-            <div class="row g-2 mb-2">
-              <div class="col-6"><label class="form-label">Tunjangan / Bulan (Rp)</label><input type="number" name="tunjangan_bulanan" class="form-control form-control-sm" value="0" min="0" required></div>
-              <div class="col-6"><label class="form-label">Koefisien Fungsional</label><input type="number" step="0.01" name="koefisien_fungsional" class="form-control form-control-sm" value="0.65" min="0" required></div>
-            </div>
-            <div class="mb-2"><label class="form-label">Cakupan Jabatan</label><input name="cakupan_jabatan" class="form-control form-control-sm" placeholder="Daftar jabatan yang termasuk"></div>
+  @if ($canUpdate)
+    @foreach ($levels as $lvl)
+      <div class="modal fade" id="editLvl{{ $lvl->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <form action="{{ route('skala-gaji.level-struktural.update', $lvl) }}" method="POST">
+              @csrf @method('PUT')
+              <div class="modal-header"><h5 class="modal-title">Edit Level {{ $lvl->level }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+              <div class="modal-body">
+                <div class="mb-2"><label class="form-label">Nama Level</label><input name="nama" class="form-control form-control-sm" value="{{ $lvl->nama }}" required></div>
+                <div class="row g-2 mb-2">
+                  <div class="col-6"><label class="form-label">Tunjangan / Bulan (Rp)</label><input type="number" name="tunjangan_bulanan" class="form-control form-control-sm" value="{{ $lvl->tunjangan_bulanan }}" min="0" required></div>
+                  <div class="col-6"><label class="form-label">Koefisien Fungsional</label><input type="number" step="0.01" name="koefisien_fungsional" class="form-control form-control-sm" value="{{ $lvl->koefisien_fungsional }}" min="0" required></div>
+                </div>
+                <div class="mb-2"><label class="form-label">Cakupan Jabatan</label><input name="cakupan_jabatan" class="form-control form-control-sm" value="{{ $lvl->cakupan_jabatan }}"></div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+              </div>
+            </form>
           </div>
-          <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Simpan</button></div>
-        </form>
+        </div>
+      </div>
+    @endforeach
+
+    @foreach ($fungsionals as $f)
+      <div class="modal fade" id="editFung{{ $f->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <form action="{{ route('skala-gaji.tunjangan-fungsional.update', $f) }}" method="POST">
+              @csrf @method('PUT')
+              <div class="modal-header"><h5 class="modal-title">Edit {{ $f->nama }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+              <div class="modal-body">
+                <div class="mb-2"><label class="form-label">Jabatan Akademik</label><input name="nama" class="form-control form-control-sm" value="{{ $f->nama }}" required></div>
+                <div class="mb-2"><label class="form-label">Tunjangan Dasar (Rp)</label><input type="number" name="tunjangan_dasar" class="form-control form-control-sm" value="{{ $f->tunjangan_dasar }}" min="0" required></div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    @endforeach
+  @endif
+
+  @if ($canCreate)
+    <div class="modal fade" id="addLevelStrukturalModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <form action="{{ route('skala-gaji.level-struktural.store') }}" method="POST">
+            @csrf
+            <div class="modal-header"><h5 class="modal-title">Tambah Level Tunjangan Struktural</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+              <div class="row g-2 mb-2">
+                <div class="col-4"><label class="form-label">Level</label><input type="number" name="level" class="form-control form-control-sm" value="{{ ($levels->max('level') ?? 0) + 1 }}" min="1" required></div>
+                <div class="col-8"><label class="form-label">Nama Level</label><input name="nama" class="form-control form-control-sm" placeholder="Contoh: Kepala Unit" required></div>
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label">Tunjangan / Bulan (Rp)</label><input type="number" name="tunjangan_bulanan" class="form-control form-control-sm" value="0" min="0" required></div>
+                <div class="col-6"><label class="form-label">Koefisien Fungsional</label><input type="number" step="0.01" name="koefisien_fungsional" class="form-control form-control-sm" value="0.65" min="0" required></div>
+              </div>
+              <div class="mb-2"><label class="form-label">Cakupan Jabatan</label><input name="cakupan_jabatan" class="form-control form-control-sm" placeholder="Daftar jabatan yang termasuk"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-success btn-sm">Simpan</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
 
-    <div class="modal fade" id="addFungsionalModal" tabindex="-1">
-      <div class="modal-dialog">
-        <form class="modal-content" action="{{ route('skala-gaji.tunjangan-fungsional.store') }}" method="POST">
-          @csrf
-          <div class="modal-header"><h5 class="modal-title">Tambah Tunjangan Fungsional Dosen</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-          <div class="modal-body">
-            <div class="row g-2 mb-2">
-              <div class="col-4"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" placeholder="Contoh: L2" required></div>
-              <div class="col-8"><label class="form-label">Jabatan Akademik</label><input name="nama" class="form-control form-control-sm" required></div>
+    <div class="modal fade" id="addFungsionalModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <form action="{{ route('skala-gaji.tunjangan-fungsional.store') }}" method="POST">
+            @csrf
+            <div class="modal-header"><h5 class="modal-title">Tambah Tunjangan Fungsional Dosen</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+              <div class="row g-2 mb-2">
+                <div class="col-4"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" placeholder="Contoh: L2" required></div>
+                <div class="col-8"><label class="form-label">Jabatan Akademik</label><input name="nama" class="form-control form-control-sm" required></div>
+              </div>
+              <div class="mb-2"><label class="form-label">Tunjangan Dasar / Bulan (Rp)</label><input type="number" name="tunjangan_dasar" class="form-control form-control-sm" value="0" min="0" required></div>
             </div>
-            <div class="mb-2"><label class="form-label">Tunjangan Dasar / Bulan (Rp)</label><input type="number" name="tunjangan_dasar" class="form-control form-control-sm" value="0" min="0" required></div>
-          </div>
-          <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Simpan</button></div>
-        </form>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-success btn-sm">Simpan</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   @endif

@@ -48,30 +48,6 @@
                       @endif
                     </td>
                   </tr>
-                  @if ($canUpdate)
-                    <div class="modal fade" id="editPR{{ $item->id }}" tabindex="-1">
-                      <div class="modal-dialog">
-                        <form class="modal-content" action="{{ route('potongan-rutin.update', $item) }}" method="POST">
-                          @csrf @method('PUT')
-                          <div class="modal-header"><h5 class="modal-title">Edit Potongan Rutin</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                          <div class="modal-body">
-                            <div class="row g-2 mb-2">
-                              <div class="col-4"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" value="{{ $item->kode }}" required></div>
-                              <div class="col-8"><label class="form-label">Nama</label><input name="nama" class="form-control form-control-sm" value="{{ $item->nama }}" required></div>
-                            </div>
-                            <div class="row g-2 mb-2">
-                              <div class="col-6"><label class="form-label">Cakupan</label><select name="cakupan" class="form-select form-select-sm"><option value="semua_pegawai" @selected($item->cakupan==='semua_pegawai')>Semua Pegawai</option><option value="tertentu" @selected($item->cakupan==='tertentu')>Pegawai Tertentu</option></select></div>
-                              <div class="col-6"><label class="form-label">Tipe Nilai</label><select name="tipe_nilai" class="form-select form-select-sm"><option value="nominal" @selected($item->tipe_nilai==='nominal')>Nominal (Rp)</option><option value="persentase" @selected($item->tipe_nilai==='persentase')>Persentase (%)</option></select></div>
-                            </div>
-                            <div class="mb-2"><label class="form-label">Nilai</label><input type="number" step="0.01" name="nilai" class="form-control form-control-sm" value="{{ $item->nilai }}" min="0" required></div>
-                            <div class="mb-2"><label class="form-label">Keterangan</label><input name="keterangan" class="form-control form-control-sm" value="{{ $item->keterangan }}"></div>
-                            <div class="form-check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="form-check-input" id="prAct{{ $item->id }}" @checked($item->is_active)><label class="form-check-label" for="prAct{{ $item->id }}">Aktif</label></div>
-                          </div>
-                          <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Simpan</button></div>
-                        </form>
-                      </div>
-                    </div>
-                  @endif
                 @empty
                   <tr><td colspan="7" class="text-center text-muted py-3">Belum ada potongan rutin.</td></tr>
                 @endforelse
@@ -83,26 +59,63 @@
     </div>
   </main>
 
-  @if ($canCreate)
-    <div class="modal fade" id="addPotonganModal" tabindex="-1">
-      <div class="modal-dialog">
-        <form class="modal-content" action="{{ route('potongan-rutin.store') }}" method="POST">
-          @csrf
-          <div class="modal-header"><h5 class="modal-title">Tambah Potongan Rutin</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-          <div class="modal-body">
-            <div class="row g-2 mb-2">
-              <div class="col-4"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" required></div>
-              <div class="col-8"><label class="form-label">Nama Potongan</label><input name="nama" class="form-control form-control-sm" required></div>
-            </div>
-            <div class="row g-2 mb-2">
-              <div class="col-6"><label class="form-label">Cakupan</label><select name="cakupan" class="form-select form-select-sm"><option value="semua_pegawai">Semua Pegawai</option><option value="tertentu">Pegawai Tertentu</option></select></div>
-              <div class="col-6"><label class="form-label">Tipe Nilai</label><select name="tipe_nilai" class="form-select form-select-sm"><option value="nominal">Nominal (Rp)</option><option value="persentase">Persentase (%)</option></select></div>
-            </div>
-            <div class="mb-2"><label class="form-label">Nilai</label><input type="number" step="0.01" name="nilai" class="form-control form-control-sm" value="0" min="0" required></div>
-            <div class="mb-2"><label class="form-label">Keterangan</label><input name="keterangan" class="form-control form-control-sm"></div>
+  @if ($canUpdate)
+    @foreach ($items as $item)
+      <div class="modal fade" id="editPR{{ $item->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <form action="{{ route('potongan-rutin.update', $item) }}" method="POST">
+              @csrf @method('PUT')
+              <div class="modal-header"><h5 class="modal-title">Edit Potongan Rutin</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+              <div class="modal-body">
+                <div class="row g-2 mb-2">
+                  <div class="col-4"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" value="{{ $item->kode }}" required></div>
+                  <div class="col-8"><label class="form-label">Nama</label><input name="nama" class="form-control form-control-sm" value="{{ $item->nama }}" required></div>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-6"><label class="form-label">Cakupan</label><select name="cakupan" class="form-select form-select-sm"><option value="semua_pegawai" @selected($item->cakupan==='semua_pegawai')>Semua Pegawai</option><option value="tertentu" @selected($item->cakupan==='tertentu')>Pegawai Tertentu</option></select></div>
+                  <div class="col-6"><label class="form-label">Tipe Nilai</label><select name="tipe_nilai" class="form-select form-select-sm"><option value="nominal" @selected($item->tipe_nilai==='nominal')>Nominal (Rp)</option><option value="persentase" @selected($item->tipe_nilai==='persentase')>Persentase (%)</option></select></div>
+                </div>
+                <div class="mb-2"><label class="form-label">Nilai</label><input type="number" step="0.01" name="nilai" class="form-control form-control-sm" value="{{ $item->nilai }}" min="0" required></div>
+                <div class="mb-2"><label class="form-label">Keterangan</label><input name="keterangan" class="form-control form-control-sm" value="{{ $item->keterangan }}"></div>
+                <div class="form-check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="form-check-input" id="prAct{{ $item->id }}" @checked($item->is_active)><label class="form-check-label" for="prAct{{ $item->id }}">Aktif</label></div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+              </div>
+            </form>
           </div>
-          <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Simpan</button></div>
-        </form>
+        </div>
+      </div>
+    @endforeach
+  @endif
+
+  @if ($canCreate)
+    <div class="modal fade" id="addPotonganModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <form action="{{ route('potongan-rutin.store') }}" method="POST">
+            @csrf
+            <div class="modal-header"><h5 class="modal-title">Tambah Potongan Rutin</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+              <div class="row g-2 mb-2">
+                <div class="col-4"><label class="form-label">Kode</label><input name="kode" class="form-control form-control-sm" required></div>
+                <div class="col-8"><label class="form-label">Nama Potongan</label><input name="nama" class="form-control form-control-sm" required></div>
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label">Cakupan</label><select name="cakupan" class="form-select form-select-sm"><option value="semua_pegawai">Semua Pegawai</option><option value="tertentu">Pegawai Tertentu</option></select></div>
+                <div class="col-6"><label class="form-label">Tipe Nilai</label><select name="tipe_nilai" class="form-select form-select-sm"><option value="nominal">Nominal (Rp)</option><option value="persentase">Persentase (%)</option></select></div>
+              </div>
+              <div class="mb-2"><label class="form-label">Nilai</label><input type="number" step="0.01" name="nilai" class="form-control form-control-sm" value="0" min="0" required></div>
+              <div class="mb-2"><label class="form-label">Keterangan</label><input name="keterangan" class="form-control form-control-sm"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-success btn-sm">Simpan</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   @endif
