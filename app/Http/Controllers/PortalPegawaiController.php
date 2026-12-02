@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Agama;
+use App\Models\Bank;
 use App\Models\DokumenInternal;
+use App\Models\GolonganDarah;
 use App\Models\JenisCuti;
 use App\Models\JenisIzin;
 use App\Models\KeluargaPegawai;
@@ -22,6 +25,8 @@ use App\Models\RiwayatPangkat;
 use App\Models\RiwayatPegawai;
 use App\Models\RiwayatPekerjaan;
 use App\Models\RiwayatPendidikanFormal;
+use App\Models\StatusPernikahan;
+use App\Models\Suku;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -113,12 +118,82 @@ class PortalPegawaiController extends Controller
             }
         }
 
+        $isEditing = $request->boolean('edit') || (! $pegawai && $request->boolean('create'));
+
         return view('layouts.pages.portal.biodata', [
             'pegawai' => $pegawai,
             'activeMenu' => $activeMenu,
             'isDosen' => $isDosen,
+            'isEditing' => $isEditing,
             'panelTitle' => $panelTitle,
             'panelRows' => $panelRows,
+            'agamaOptions' => $isEditing && Schema::hasTable('agamas') ? Agama::query()->orderBy('nama')->pluck('nama', 'id') : collect(),
+            'statusNikahOptions' => $isEditing && Schema::hasTable('status_pernikahans') ? StatusPernikahan::query()->orderBy('nama')->pluck('nama', 'id') : collect(),
+            'bankOptions' => $isEditing && Schema::hasTable('banks') ? Bank::query()->orderBy('nama')->pluck('nama', 'id') : collect(),
+            'sukuOptions' => $isEditing && Schema::hasTable('sukus') ? Suku::query()->orderBy('nama')->pluck('nama', 'id') : collect(),
+            'golDarahOptions' => $isEditing && Schema::hasTable('golongan_darahs') ? GolonganDarah::query()->orderBy('id')->pluck('nama', 'id') : collect(),
+        ]);
+    }
+
+    public function storeBiodata(Request $request): RedirectResponse
+    {
+        if ($this->resolvePegawai($request)) {
+            return $this->updateBiodata($request);
+        }
+
+        $validated = $this->validateOwnBiodata($request);
+        Pegawai::create([
+            ...$validated,
+            'user_id' => $request->user()->id,
+            'email_perguruan_tinggi' => $request->user()->email,
+        ]);
+
+        return redirect()->route('portal.biodata')->with('success', 'Biodata Anda berhasil ditambahkan.');
+    }
+
+    public function updateBiodata(Request $request): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        abort_unless($pegawai !== null, 403, 'Akun Anda belum tertaut ke data pegawai.');
+
+        $validated = $this->validateOwnBiodata($request);
+        $pegawai->update($validated);
+
+        return redirect()->route('portal.biodata')->with('success', 'Biodata Anda berhasil diperbarui.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateOwnBiodata(Request $request): array
+    {
+        return $request->validate([
+            'nama' => ['required', 'string', 'max:150'],
+            'gelar_depan' => ['nullable', 'string', 'max:80'],
+            'gelar_belakang' => ['nullable', 'string', 'max:150'],
+            'jenis_kelamin' => ['nullable', 'in:L,P'],
+            'agama_id' => ['nullable', 'exists:agamas,id'],
+            'tempat_lahir' => ['nullable', 'string', 'max:100'],
+            'tanggal_lahir' => ['nullable', 'date'],
+            'status_pernikahan_id' => ['nullable', 'exists:status_pernikahans,id'],
+            'alamat_jalan' => ['nullable', 'string', 'max:500'],
+            'kode_pos' => ['nullable', 'string', 'max:15'],
+            'no_telepon' => ['nullable', 'string', 'max:30'],
+            'no_hp_utama' => ['nullable', 'string', 'max:30'],
+            'email_pribadi' => ['nullable', 'email', 'max:150'],
+            'no_ktp' => ['nullable', 'string', 'max:30'],
+            'no_kk' => ['nullable', 'string', 'max:30'],
+            'suku_id' => ['nullable', 'exists:sukus,id'],
+            'bank_id' => ['nullable', 'exists:banks,id'],
+            'no_rekening' => ['nullable', 'string', 'max:60'],
+            'atas_nama_rekening' => ['nullable', 'string', 'max:150'],
+            'cabang_bank' => ['nullable', 'string', 'max:150'],
+            'npwp' => ['nullable', 'string', 'max:30'],
+            'no_bpjs' => ['nullable', 'string', 'max:30'],
+            'no_bpjs_ketenagakerjaan' => ['nullable', 'string', 'max:30'],
+            'golongan_darah_id' => ['nullable', 'exists:golongan_darahs,id'],
+            'tinggi_badan_cm' => ['nullable', 'integer', 'min:50', 'max:250'],
+            'berat_badan_kg' => ['nullable', 'numeric', 'min:20', 'max:250'],
         ]);
     }
 

@@ -109,5 +109,26 @@ class PortalPegawaiTest extends TestCase
 
         $this->actingAs($staffA)->get(route('portal.slip-gaji.show', $slipA))->assertOk()->assertSee('Dimas Pradipto');
         $this->actingAs($staffA)->get(route('portal.slip-gaji.show', $slipB))->assertForbidden();
+
+        // Staff A can open Edit Biodata mode and save their own biodata
+        $this->actingAs($staffA)
+            ->get(route('portal.biodata', ['edit' => 1]))
+            ->assertOk()
+            ->assertSee('Simpan')
+            ->assertSee('Batal');
+
+        $this->actingAs($staffA)
+            ->put(route('portal.biodata.update'), [
+                'nama' => 'Dimas Pradipto',
+                'tempat_lahir' => 'Batam',
+                'no_hp_utama' => '081234567890',
+            ])
+            ->assertRedirect(route('portal.biodata'));
+
+        $this->assertDatabaseHas('pegawais', [
+            'id' => $pegawaiA->id,
+            'tempat_lahir' => 'Batam',
+            'no_hp_utama' => '081234567890',
+        ]);
     }
 }

@@ -101,13 +101,122 @@
         </div>
       @endif
 
-      @if (! $pegawai)
-        <div class="alert alert-warning">
-          Akun Anda (<strong>{{ auth()->user()->email }}</strong>) belum tertaut ke data pegawai. Hubungi Bagian Kepegawaian / LPTI untuk menautkan akun.
+      @if (! $pegawai && ! $isEditing)
+        <div class="card border-top border-success">
+          <div class="card-header d-flex justify-content-end gap-2 py-2">
+            <a href="{{ route('portal.biodata', ['create' => 1]) }}" class="btn btn-success btn-sm">
+              <i class="fa-solid fa-plus me-1"></i>Tambah Baru
+            </a>
+          </div>
+          <div class="card-body">
+            <div class="alert alert-warning mb-0">
+              Akun Anda (<strong>{{ auth()->user()->email }}</strong>) belum memiliki data biodata pegawai. Klik <strong>Tambah Baru</strong> untuk melengkapi biodata Anda.
+            </div>
+          </div>
         </div>
       @else
         <div class="card border-top border-success">
+          <div class="card-header d-flex flex-wrap justify-content-end gap-2 py-2">
+            @if ($isEditing)
+              <button type="submit" form="portalBiodataForm" class="btn btn-success btn-sm">
+                <i class="fa-solid fa-floppy-disk me-1"></i>Simpan
+              </button>
+              <a href="{{ route('portal.biodata') }}" class="btn btn-danger btn-sm">
+                <i class="fa-solid fa-xmark me-1"></i>Batal
+              </a>
+            @else
+              @if ($activeMenu === 'permohonan')
+                <a href="{{ route('portal.cuti') }}" class="btn btn-success btn-sm">
+                  <i class="fa-solid fa-plus me-1"></i>Tambah Baru
+                </a>
+              @elseif (! $pegawai)
+                <a href="{{ route('portal.biodata', ['create' => 1]) }}" class="btn btn-success btn-sm">
+                  <i class="fa-solid fa-plus me-1"></i>Tambah Baru
+                </a>
+              @else
+                <a href="{{ route('portal.biodata', ['menu' => 'biodata', 'edit' => 1]) }}" class="btn btn-warning btn-sm text-white">
+                  <i class="fa-solid fa-pen me-1"></i>Edit
+                </a>
+              @endif
+            @endif
+          </div>
           <div class="card-body py-3 portal-biodata-wrap">
+            @if ($isEditing)
+              <form id="portalBiodataForm" action="{{ $pegawai ? route('portal.biodata.update') : route('portal.biodata.store') }}" method="POST">
+                @csrf
+                @if ($pegawai)
+                  @method('PUT')
+                @endif
+                <div class="row g-2">
+                  <div class="col-12"><strong class="text-primary border-bottom d-block pb-1 mb-1">Biodata Utama</strong></div>
+                  <div class="col-md-4"><label class="form-label mb-0">Nama Lengkap <span class="text-danger">*</span></label><input name="nama" class="form-control form-control-sm" value="{{ old('nama', $pegawai?->nama ?? auth()->user()->name) }}" required></div>
+                  <div class="col-md-4"><label class="form-label mb-0">Gelar Depan</label><input name="gelar_depan" class="form-control form-control-sm" value="{{ old('gelar_depan', $pegawai?->gelar_depan) }}"></div>
+                  <div class="col-md-4"><label class="form-label mb-0">Gelar Belakang</label><input name="gelar_belakang" class="form-control form-control-sm" value="{{ old('gelar_belakang', $pegawai?->gelar_belakang) }}"></div>
+                  <div class="col-md-3">
+                    <label class="form-label mb-0">Jenis Kelamin</label>
+                    <select name="jenis_kelamin" class="form-select form-select-sm">
+                      <option value="">-- Pilih --</option>
+                      <option value="L" @selected(old('jenis_kelamin', $pegawai?->jenis_kelamin) === 'L')>Laki-Laki</option>
+                      <option value="P" @selected(old('jenis_kelamin', $pegawai?->jenis_kelamin) === 'P')>Perempuan</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label mb-0">Agama</label>
+                    <select name="agama_id" class="form-select form-select-sm">
+                      <option value="">-- Pilih --</option>
+                      @foreach ($agamaOptions as $id => $nm)<option value="{{ $id }}" @selected((string) old('agama_id', $pegawai?->agama_id) === (string) $id)>{{ $nm }}</option>@endforeach
+                    </select>
+                  </div>
+                  <div class="col-md-3"><label class="form-label mb-0">Tempat Lahir</label><input name="tempat_lahir" class="form-control form-control-sm" value="{{ old('tempat_lahir', $pegawai?->tempat_lahir) }}"></div>
+                  <div class="col-md-3"><label class="form-label mb-0">Tanggal Lahir</label><input type="date" name="tanggal_lahir" class="form-control form-control-sm" value="{{ old('tanggal_lahir', $pegawai?->tanggal_lahir?->format('Y-m-d')) }}"></div>
+                  <div class="col-md-4">
+                    <label class="form-label mb-0">Status Pernikahan</label>
+                    <select name="status_pernikahan_id" class="form-select form-select-sm">
+                      <option value="">-- Pilih --</option>
+                      @foreach ($statusNikahOptions as $id => $nm)<option value="{{ $id }}" @selected((string) old('status_pernikahan_id', $pegawai?->status_pernikahan_id) === (string) $id)>{{ $nm }}</option>@endforeach
+                    </select>
+                  </div>
+                  <div class="col-md-4"><label class="form-label mb-0">Email Pribadi</label><input type="email" name="email_pribadi" class="form-control form-control-sm" value="{{ old('email_pribadi', $pegawai?->email_pribadi) }}"></div>
+                  <div class="col-md-4"><label class="form-label mb-0">No. HP Utama</label><input name="no_hp_utama" class="form-control form-control-sm" value="{{ old('no_hp_utama', $pegawai?->no_hp_utama) }}"></div>
+
+                  <div class="col-12 mt-2"><strong class="text-primary border-bottom d-block pb-1 mb-1">Alamat &amp; Kependudukan</strong></div>
+                  <div class="col-md-8"><label class="form-label mb-0">Alamat / Jalan</label><input name="alamat_jalan" class="form-control form-control-sm" value="{{ old('alamat_jalan', $pegawai?->alamat_jalan) }}"></div>
+                  <div class="col-md-4"><label class="form-label mb-0">Kode Pos</label><input name="kode_pos" class="form-control form-control-sm" value="{{ old('kode_pos', $pegawai?->kode_pos) }}"></div>
+                  <div class="col-md-4"><label class="form-label mb-0">No. KTP</label><input name="no_ktp" class="form-control form-control-sm" value="{{ old('no_ktp', $pegawai?->no_ktp) }}"></div>
+                  <div class="col-md-4"><label class="form-label mb-0">No. KK</label><input name="no_kk" class="form-control form-control-sm" value="{{ old('no_kk', $pegawai?->no_kk) }}"></div>
+                  <div class="col-md-4">
+                    <label class="form-label mb-0">Suku</label>
+                    <select name="suku_id" class="form-select form-select-sm">
+                      <option value="">-- Pilih --</option>
+                      @foreach ($sukuOptions as $id => $nm)<option value="{{ $id }}" @selected((string) old('suku_id', $pegawai?->suku_id) === (string) $id)>{{ $nm }}</option>@endforeach
+                    </select>
+                  </div>
+
+                  <div class="col-12 mt-2"><strong class="text-primary border-bottom d-block pb-1 mb-1">Rekening Bank, Dokumen &amp; Lain-Lain</strong></div>
+                  <div class="col-md-3">
+                    <label class="form-label mb-0">Bank</label>
+                    <select name="bank_id" class="form-select form-select-sm">
+                      <option value="">-- Pilih --</option>
+                      @foreach ($bankOptions as $id => $nm)<option value="{{ $id }}" @selected((string) old('bank_id', $pegawai?->bank_id) === (string) $id)>{{ $nm }}</option>@endforeach
+                    </select>
+                  </div>
+                  <div class="col-md-3"><label class="form-label mb-0">No. Rekening</label><input name="no_rekening" class="form-control form-control-sm" value="{{ old('no_rekening', $pegawai?->no_rekening) }}"></div>
+                  <div class="col-md-3"><label class="form-label mb-0">Atas Nama</label><input name="atas_nama_rekening" class="form-control form-control-sm" value="{{ old('atas_nama_rekening', $pegawai?->atas_nama_rekening) }}"></div>
+                  <div class="col-md-3"><label class="form-label mb-0">NPWP</label><input name="npwp" class="form-control form-control-sm" value="{{ old('npwp', $pegawai?->npwp) }}"></div>
+                  <div class="col-md-3"><label class="form-label mb-0">No. BPJS Kesehatan</label><input name="no_bpjs" class="form-control form-control-sm" value="{{ old('no_bpjs', $pegawai?->no_bpjs) }}"></div>
+                  <div class="col-md-3"><label class="form-label mb-0">No. BPJS Ketenagakerjaan</label><input name="no_bpjs_ketenagakerjaan" class="form-control form-control-sm" value="{{ old('no_bpjs_ketenagakerjaan', $pegawai?->no_bpjs_ketenagakerjaan) }}"></div>
+                  <div class="col-md-2">
+                    <label class="form-label mb-0">Gol. Darah</label>
+                    <select name="golongan_darah_id" class="form-select form-select-sm">
+                      <option value="">--</option>
+                      @foreach ($golDarahOptions as $id => $nm)<option value="{{ $id }}" @selected((string) old('golongan_darah_id', $pegawai?->golongan_darah_id) === (string) $id)>{{ $nm }}</option>@endforeach
+                    </select>
+                  </div>
+                  <div class="col-md-2"><label class="form-label mb-0">Tinggi (cm)</label><input type="number" name="tinggi_badan_cm" class="form-control form-control-sm" value="{{ old('tinggi_badan_cm', $pegawai?->tinggi_badan_cm) }}"></div>
+                  <div class="col-md-2"><label class="form-label mb-0">Berat (kg)</label><input type="number" step="0.1" name="berat_badan_kg" class="form-control form-control-sm" value="{{ old('berat_badan_kg', $pegawai?->berat_badan_kg) }}"></div>
+                </div>
+              </form>
+            @else
             <div class="row g-3">
               {{-- KOLOM KIRI: FOTO + MENU RINGKAS --}}
               <div class="col-12 col-lg-2">
@@ -437,6 +546,7 @@
                 @endif
               </div>
             </div>
+            @endif
           </div>
         </div>
       @endif
