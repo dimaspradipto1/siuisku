@@ -7,19 +7,23 @@
     }
 
     .pegawai-detail-dl {
-      margin-bottom: 0;
+      --bs-gutter-y: 0;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
     }
 
-    .pegawai-detail-dl dt,
-    .pegawai-detail-dl dd {
+    .pegawai-detail-dl > dt,
+    .pegawai-detail-dl > dd {
       font-size: 12px;
-      line-height: 1.35;
-      padding: 0.32rem 0.4rem;
-      margin-bottom: 0;
+      line-height: 1.25;
+      padding-top: 0.18rem !important;
+      padding-bottom: 0.18rem !important;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
       border-bottom: 1px solid rgba(0, 0, 0, 0.06);
     }
 
-    .pegawai-detail-dl dt {
+    .pegawai-detail-dl > dt {
       font-weight: 600;
     }
 
