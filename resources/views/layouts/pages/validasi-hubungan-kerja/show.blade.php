@@ -36,7 +36,8 @@
               <span class="badge {{ $riwayatHubunganKerja->statusBadgeClass() }}">{{ $riwayatHubunganKerja->statusLabel() }}</span>
             </div>
             <div class="card-body">
-              <table class="table table-sm table-borderless mb-0" style="font-size: 12px;">
+              <div class="table-responsive">
+<table class="table table-sm table-borderless mb-0" style="font-size: 12px;">
                 <tr>
                   <th style="width: 210px;" class="text-muted">NIP Pegawai</th>
                   <td>{{ $riwayatHubunganKerja->pegawai?->nip ?? '-' }}</td>
@@ -89,6 +90,7 @@
                   <td>{{ $riwayatHubunganKerja->tanggal_diajukan ? $riwayatHubunganKerja->tanggal_diajukan->format('d M Y') : '-' }}</td>
                 </tr>
               </table>
+</div>
             </div>
           </div>
         </div>
