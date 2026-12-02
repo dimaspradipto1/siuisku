@@ -147,7 +147,7 @@
                           @endif
                         </td>
                         <td class="text-center pe-3">
-                          <form action="{{ route('hak-akses.plotting.destroy', $plot) }}" method="POST" onsubmit="return confirm('Hapus plotting role ini?')">
+                          <form action="{{ route('hak-akses.plotting.destroy', $plot) }}" method="POST" data-confirm="Hapus plotting role ini?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center p-0" style="width: 30px; height: 30px;" title="Hapus Plotting">

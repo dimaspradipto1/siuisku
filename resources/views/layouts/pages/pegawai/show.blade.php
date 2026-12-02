@@ -113,7 +113,7 @@
               </a>
             @endif
             @if ($canDelete)
-              <form action="{{ route('pegawai.destroy', $pegawai) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data pegawai ini?')">
+              <form action="{{ route('pegawai.destroy', $pegawai) }}" method="POST" data-confirm="Yakin ingin menghapus data pegawai ini?">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-danger btn-sm">

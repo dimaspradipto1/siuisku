@@ -68,21 +68,24 @@
             z-index: 1065;
         }
         /* Global Pagination & Table Polish */
+        nav[role="navigation"] svg,
         nav[aria-label*="Pagination"] svg,
         .pagination svg {
-            width: 1rem !important;
-            height: 1rem !important;
-            max-width: 1rem !important;
-            max-height: 1rem !important;
+            width: 14px !important;
+            height: 14px !important;
+            max-width: 14px !important;
+            max-height: 14px !important;
         }
         .pagination {
             margin-bottom: 0;
-            gap: 2px;
+            flex-wrap: wrap;
+            gap: 3px;
         }
         .pagination .page-link {
             font-size: 0.8125rem;
-            padding: 0.3rem 0.65rem;
+            padding: 0.28rem 0.62rem;
             border-radius: 0.375rem;
+            line-height: 1.35;
         }
         .main-content nav.d-flex.justify-items-center.justify-content-between {
             align-items: center;
@@ -100,23 +103,6 @@
         }
         .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
             background-color: var(--accent-color, #0d6efd);
-        }
-        /* Defensive pagination styling for Bootstrap 5 & any SVG arrows */
-        .pagination {
-            margin-bottom: 0;
-            flex-wrap: wrap;
-            gap: 2px;
-        }
-        .pagination .page-link {
-            font-size: 12px;
-            padding: 0.25rem 0.6rem;
-        }
-        nav[role="navigation"] svg,
-        .pagination svg {
-            width: 14px !important;
-            height: 14px !important;
-            max-width: 14px !important;
-            max-height: 14px !important;
         }
     </style>
 

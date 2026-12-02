@@ -117,7 +117,7 @@
                 <p class="ue-avatar-hint mb-3">Klik gambar untuk memilih foto (JPG, PNG, WEBP maks. 2MB), lalu klik <strong>Simpan Profil</strong>.</p>
 
                 @if ($user->photo)
-                  <form action="{{ route('profile.photo.destroy') }}" method="POST" onsubmit="return confirm('Hapus foto profil dan kembali ke avatar inisial?')">
+                  <form action="{{ route('profile.photo.destroy') }}" method="POST" data-confirm="Hapus foto profil dan kembali ke avatar inisial?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-outline-danger btn-sm w-100">

@@ -44,7 +44,7 @@
               </a>
             @endif
             @if ($canDelete)
-              <form action="{{ route('dokumen-internal.destroy', $dokumenInternal) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus dokumen ini?')">
+              <form action="{{ route('dokumen-internal.destroy', $dokumenInternal) }}" method="POST" data-confirm="Yakin ingin menghapus dokumen ini?">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-danger btn-sm">

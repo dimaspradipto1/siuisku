@@ -176,7 +176,7 @@
                           data-action="{{ route('setting-kehadiran.gedung.update', $gedung) }}">
                           <i class="fa-solid fa-pen-to-square"></i>
                         </button>
-                        <form action="{{ route('setting-kehadiran.gedung.destroy', $gedung) }}" method="POST" class="d-inline m-0" onsubmit="return confirm('Yakin ingin menghapus gedung presensi ini?')">
+                        <form action="{{ route('setting-kehadiran.gedung.destroy', $gedung) }}" method="POST" class="d-inline m-0" data-confirm="Yakin ingin menghapus gedung presensi ini?">
                           @csrf
                           @method('DELETE')
                           <button type="submit"

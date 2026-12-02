@@ -117,7 +117,7 @@
                           data-action="{{ route('setting-validasi.steps.update', [$settingValidasi, $step]) }}">
                           <i class="fa-solid fa-pen-to-square"></i>
                         </button>
-                        <form action="{{ route('setting-validasi.steps.destroy', [$settingValidasi, $step]) }}" method="POST" class="d-inline m-0" onsubmit="return confirm('Yakin ingin menghapus tahap validasi ini?')">
+                        <form action="{{ route('setting-validasi.steps.destroy', [$settingValidasi, $step]) }}" method="POST" class="d-inline m-0" data-confirm="Yakin ingin menghapus tahap validasi ini?">
                           @csrf
                           @method('DELETE')
                           <button type="submit"

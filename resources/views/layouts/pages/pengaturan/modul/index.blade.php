@@ -142,7 +142,7 @@
                         action="{{ route('pengaturan.modul.destroy', $modul) }}"
                         method="POST"
                         class="d-inline"
-                        onsubmit="return confirm('Yakin ingin menghapus modul {{ $modul->nama }}?')"
+                        data-confirm="Yakin ingin menghapus modul {{ $modul->nama }}?"
                       >
                         @csrf
                         @method('DELETE')

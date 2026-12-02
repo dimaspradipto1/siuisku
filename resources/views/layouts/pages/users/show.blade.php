@@ -31,7 +31,7 @@
                 action="{{ route('users.destroy', $user) }}"
                 method="POST"
                 class="d-inline"
-                onsubmit="return confirm('Yakin ingin menghapus user {{ $user->name }}?')"
+                data-confirm="Yakin ingin menghapus user {{ $user->name }}?"
               >
                 @csrf
                 @method('DELETE')
