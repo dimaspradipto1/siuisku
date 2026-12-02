@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\JenisPinjaman;
+use App\Models\LevelTunjanganStruktural;
+use App\Models\PayrollItem;
+use App\Models\Pegawai;
+use App\Models\PegawaiPayrollProfile;
+use App\Models\PeriodePayroll;
+use App\Models\PinjamanPegawai;
+use App\Models\StatusPajak;
+use App\Models\SumberDana;
+use App\Models\User;
+use Database\Seeders\PayrollMasterSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PayrollProcessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_full_payroll_lifecycle_generate_adjust_slip_export_and_finalize(): void
+    {
+        $this->seed(PayrollMasterSeeder::class);
+        $admin = $this->createAdmin();
+
+        $pegawai = Pegawai::create([
+            'nip' => '39204100529',
+            'nama' => 'Budi Cahyono',
+            'gelar_belakang' => 'S.Kom',
+        ]);
+
+        // 1. Sync profile
+        $this->actingAs($admin)
+            ->post(route('payroll-profile.sync'))
+            ->assertRedirect(route('payroll-profile.index'));
+
+        $profile = PegawaiPayrollProfile::query()->where('pegawai_id', $pegawai->id)->firstOrFail();
+        $tk0 = StatusPajak::query()->where('kode', 'TK/0')->firstOrFail();
+        $lv9 = LevelTunjanganStruktural::query()->where('level', 9)->firstOrFail();
+        $sd = SumberDana::query()->where('kode', 'YYS-OPS')->firstOrFail();
+
+        // Update profile to S1, 0 years, TK/0, Lv.9
+        $this->actingAs($admin)
+            ->put(route('payroll-profile.update', $profile), [
+                'jenjang_pendidikan' => 'S1',
+                'tmt_kerja' => '2026-08-01',
+                'status_pajak_id' => $tk0->id,
+                'level_struktural_id' => $lv9->id,
+                'sumber_dana_id' => $sd->id,
+                'jumlah_anak' => 0,
+                'tunjangan_transport' => 200000,
+                'tunjangan_rumah' => 200000,
+                'potongan_infaq' => 0,
+                'ikut_bpjs' => 1,
+                'is_active' => 1,
+            ])
+            ->assertRedirect();
+
+        // 2. Add a loan (Pinjaman Yayasan)
+        $jenisYayasan = JenisPinjaman::query()->where('kode', 'P-YYS')->firstOrFail();
+        $this->actingAs($admin)
+            ->post(route('pinjaman-pegawai.store'), [
+                'pegawai_id' => $pegawai->id,
+                'jenis_pinjaman_id' => $jenisYayasan->id,
+                'tanggal_pinjam' => '2026-09-10',
+                'mulai_potong_periode' => '2026-10',
+                'pokok_pinjaman' => 1200000,
+                'tenor_bulan' => 12,
+                'cicilan_per_bulan' => 100000,
+            ])
+            ->assertRedirect(route('pinjaman-pegawai.index'));
+
+        $loan = PinjamanPegawai::query()->sole();
+
+        // 3. Create Oktober 2026 period (25 Sep - 25 Okt) and Generate Payroll
+        $periode = PeriodePayroll::create([
+            'kode' => '2026-10',
+            'nama' => 'Payroll Oktober 2026',
+            'tahun' => 2026,
+            'bulan' => 10,
+            'tanggal_mulai' => '2026-09-25',
+            'tanggal_selesai' => '2026-10-25',
+            'tanggal_bayar' => '2026-10-30',
+            'sumber_dana_id' => $sd->id,
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('proses-payroll.generate', $periode))
+            ->assertRedirect(route('proses-payroll.index', ['periode_id' => $periode->id]));
+
+        $item = PayrollItem::query()->where('periode_payroll_id', $periode->id)->where('pegawai_id', $pegawai->id)->firstOrFail();
+        $this->assertSame(4750000, $item->gaji_pokok);
+        $this->assertSame(95000, $item->tunjangan_fungsional); // 2% x 4,750,000
+        $this->assertSame(5245000, $item->penghasilan_bruto);
+        $this->assertSame(45000, $item->iuran_bpjs_kes); // Level 9 fixed Rp 45,000
+        $this->assertSame(10000, $item->potongan_pengajian);
+        $this->assertSame(100000, $item->potongan_pinjaman_yayasan);
+
+        // 4. Adjust manual insentif
+        $this->actingAs($admin)
+            ->put(route('proses-payroll.item.update', $item), [
+                'insentif' => 500000,
+                'potongan_lainnya' => 0,
+                'catatan' => 'Honor panitia',
+            ])
+            ->assertRedirect();
+
+        $item->refresh();
+        $this->assertSame(5745000, $item->penghasilan_bruto);
+
+        // 5. Slip Gaji & Export Excel
+        $this->actingAs($admin)
+            ->get(route('proses-payroll.slip', $item))
+            ->assertOk()
+            ->assertSee('Budi Cahyono')
+            ->assertSee('Payroll Oktober 2026');
+
+        $this->actingAs($admin)
+            ->get(route('proses-payroll.export', $periode))
+            ->assertOk()
+            ->assertDownload('rekap-payroll-2026-10.xlsx');
+
+        // 6. Finalize & verify loan deduction + lock
+        $this->actingAs($admin)
+            ->post(route('proses-payroll.finalize', $periode))
+            ->assertRedirect(route('proses-payroll.index', ['periode_id' => $periode->id]));
+
+        $periode->refresh();
+        $loan->refresh();
+        $this->assertSame('final', $periode->status);
+        $this->assertSame(100000, $loan->total_terbayar);
+        $this->assertSame(1100000, $loan->sisa_pinjaman);
+    }
+
+    private function createAdmin(): User
+    {
+        return User::create([
+            'name' => 'Admin Payroll',
+            'username' => 'admin_payroll_proc',
+            'email' => 'payroll_proc@uis.ac.id',
+            'roles' => 'admin',
+            'password' => 'password123',
+        ]);
+    }
+}

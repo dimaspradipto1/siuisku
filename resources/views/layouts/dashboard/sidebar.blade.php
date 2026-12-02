@@ -107,6 +107,21 @@
               </li>
 
               @if (auth()->user()->hasPermission('pegawai.view'))
+              <li class="nav-item has-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'active open' : '' }}">
+                  <a class="nav-link {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'true' : 'false' }}">
+                      <span class="nav-icon"><i class="bi bi-wallet2"></i></span>
+                      <span class="nav-text">Payroll</span>
+                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
+                  </a>
+                  <ul class="nav-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'show' : '' }}">
+                      <li><a class="nav-link {{ request()->routeIs('payroll-profile.*') ? 'active' : '' }}" href="{{ route('payroll-profile.index') }}"><span class="nav-dot"></span>Profil Gaji Pegawai</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('pinjaman-pegawai.*') ? 'active' : '' }}" href="{{ route('pinjaman-pegawai.index') }}"><span class="nav-dot"></span>Pinjaman Pegawai</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('proses-payroll.*') ? 'active' : '' }}" href="{{ route('proses-payroll.index') }}"><span class="nav-dot"></span>Proses &amp; Slip Gaji</a></li>
+                  </ul>
+              </li>
+              @endif
+
+              @if (auth()->user()->hasPermission('pegawai.view'))
               <li class="nav-item">
                   <a class="nav-link {{ request()->routeIs('dokumen-internal.*') ? 'active' : '' }}" href="{{ route('dokumen-internal.index') }}">
                       <span class="nav-icon"><i class="ph-light ph-files"></i></span>

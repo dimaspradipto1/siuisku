@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'kode',
@@ -50,6 +51,11 @@ class PeriodePayroll extends Model
     public function sumberDana(): BelongsTo
     {
         return $this->belongsTo(SumberDana::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(PayrollItem::class, 'periode_payroll_id');
     }
 
     public function isLocked(): bool

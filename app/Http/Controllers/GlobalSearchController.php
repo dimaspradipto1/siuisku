@@ -188,6 +188,9 @@ class GlobalSearchController extends Controller
             ['title' => 'Pengajuan Cuti', 'category' => 'Operasional › Cuti', 'route' => 'pengajuan-cuti.index', 'icon' => 'bi-calendar-plus', 'permission' => 'cuti.view'],
             ['title' => 'Pengajuan Izin', 'category' => 'Operasional › Cuti', 'route' => 'pengajuan-izin.index', 'icon' => 'bi-clipboard-check', 'permission' => 'cuti.view'],
             ['title' => 'Dokumen Internal', 'category' => 'Operasional', 'route' => 'dokumen-internal.index', 'icon' => 'bi-file-earmark-text', 'permission' => 'dokumen-internal.view', 'keywords' => 'sk surat edaran'],
+            ['title' => 'Profil Gaji Pegawai', 'category' => 'Operasional › Payroll', 'route' => 'payroll-profile.index', 'icon' => 'bi-person-vcard', 'permission' => 'pegawai.view', 'keywords' => 'gaji tmt ptkp mkg'],
+            ['title' => 'Pinjaman Pegawai', 'category' => 'Operasional › Payroll', 'route' => 'pinjaman-pegawai.index', 'icon' => 'bi-cash-stack', 'permission' => 'pegawai.view', 'keywords' => 'cicilan hutang kasbon'],
+            ['title' => 'Proses & Slip Gaji', 'category' => 'Operasional › Payroll', 'route' => 'proses-payroll.index', 'icon' => 'bi-receipt', 'permission' => 'pegawai.view', 'keywords' => 'generate payroll slip gaji thp'],
 
             // Validasi Data
             ['title' => 'Setting Validasi', 'category' => 'Validasi Data', 'route' => 'setting-validasi.index', 'icon' => 'bi-sliders', 'permission' => 'validasi.view'],

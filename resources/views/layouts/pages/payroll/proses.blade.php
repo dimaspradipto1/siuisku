@@ -1,0 +1,149 @@
+@extends('layouts.dashboard.template')
+
+@section('content')
+  <main class="main">
+    <div class="main-content">
+      <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <h1 class="page-title">Proses Payroll &amp; Slip Gaji</h1>
+          <nav class="breadcrumb mb-0">
+            <a href="{{ route('dashboard') }}" class="breadcrumb-item">Beranda</a>
+            <span class="breadcrumb-item">Operasional</span>
+            <span class="breadcrumb-item">Payroll</span>
+            <span class="breadcrumb-item active">Proses Payroll</span>
+          </nav>
+        </div>
+        @if ($selectedPeriode)
+          <div class="d-flex flex-wrap gap-2">
+            @if (! $selectedPeriode->isLocked())
+              <form action="{{ route('proses-payroll.generate', $selectedPeriode) }}" method="POST" onsubmit="return confirm('Hitung / generate ulang payroll untuk seluruh pegawai aktif pada {{ $selectedPeriode->nama }}?')">
+                @csrf
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-calculator me-1"></i>Generate / Hitung Ulang</button>
+              </form>
+              @if ($summary['count'] > 0)
+                <form action="{{ route('proses-payroll.finalize', $selectedPeriode) }}" method="POST" onsubmit="return confirm('Kunci (Final) {{ $selectedPeriode->nama }}? Cicilan pinjaman aktif akan langsung dipotong dan angka tidak bisa diubah lagi.')">
+                  @csrf
+                  <button type="submit" class="btn btn-warning btn-sm text-white"><i class="bi bi-lock-fill me-1"></i>Finalisasi &amp; Kunci</button>
+                </form>
+              @endif
+            @endif
+            @if ($summary['count'] > 0)
+              <a href="{{ route('proses-payroll.export', $selectedPeriode) }}" class="btn btn-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Export Rekap Excel</a>
+            @endif
+          </div>
+        @endif
+      </div>
+
+      @if (session('success'))<div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>@endif
+      @if (session('error'))<div class="alert alert-danger alert-dismissible fade show">{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>@endif
+
+      <div class="card mb-3">
+        <div class="card-body py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <form method="GET" action="{{ route('proses-payroll.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+            <label class="small fw-semibold mb-0">Periode:</label>
+            <select name="periode_id" class="form-select form-select-sm" style="width: 240px;" onchange="this.form.submit()">
+              @foreach ($periodes as $per)
+                <option value="{{ $per->id }}" @selected($selectedPeriode && $selectedPeriode->id === $per->id)>
+                  {{ $per->nama }} ({{ $per->items_count }} peg)
+                </option>
+              @endforeach
+            </select>
+            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm" placeholder="Cari NIP / Nama / Unit Kerja..." style="width: 220px;">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i></button>
+          </form>
+          @if ($selectedPeriode)
+            <div class="small text-muted">
+              Cut-off: <strong>{{ $selectedPeriode->tanggal_mulai->format('d/m/Y') }} – {{ $selectedPeriode->tanggal_selesai->format('d/m/Y') }}</strong>
+              • Status: <span class="badge {{ \App\Models\PeriodePayroll::STATUS_BADGES[$selectedPeriode->status] ?? 'bg-secondary' }}">{{ \App\Models\PeriodePayroll::STATUS_LABELS[$selectedPeriode->status] ?? $selectedPeriode->status }}</span>
+            </div>
+          @endif
+        </div>
+      </div>
+
+      @if ($selectedPeriode)
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Total Pegawai</div><div class="fs-5 fw-bold">{{ number_format($summary['count']) }}</div></div></div>
+          <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Total Penghasilan Bruto</div><div class="fs-6 fw-bold text-primary">Rp {{ number_format($summary['bruto'], 0, ',', '.') }}</div></div></div>
+          <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Total Potongan (incl. PPh 21)</div><div class="fs-6 fw-bold text-danger">Rp {{ number_format($summary['potongan'], 0, ',', '.') }}</div></div></div>
+          <div class="col-6 col-md-3"><div class="card card-body py-2 border-start border-4 border-success"><div class="small text-muted">Total Take Home Pay (THP)</div><div class="fs-6 fw-bold text-success">Rp {{ number_format($summary['thp'], 0, ',', '.') }}</div></div></div>
+        </div>
+
+        <div class="card border-top border-success">
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-striped table-hover table-sm align-middle" style="font-size: 11px;">
+                <thead class="table-light">
+                  <tr>
+                    <th>NIP</th>
+                    <th>Nama Pegawai</th>
+                    <th>Pend / MK</th>
+                    <th class="text-end">Gaji Pokok</th>
+                    <th class="text-end">Tunjangan</th>
+                    <th class="text-end">Bruto</th>
+                    <th class="text-end">BPJS</th>
+                    <th class="text-end">PPh 21</th>
+                    <th class="text-end">Pot. Lain</th>
+                    <th class="text-end">THP (Bersih)</th>
+                    <th class="text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse ($items as $it)
+                    @php
+                      $tunjangan = $it->tunjangan_struktural + $it->tunjangan_fungsional + $it->tunjangan_keluarga + $it->tunjangan_transport + $it->tunjangan_rumah + $it->insentif;
+                      $bpjs = $it->iuran_jht + $it->iuran_jp + $it->iuran_bpjs_kes;
+                      $potLain = $it->potongan_pengajian + $it->potongan_infaq + $it->potongan_kehadiran + $it->potongan_pinjaman_bank + $it->potongan_pinjaman_yayasan + $it->potongan_lainnya;
+                    @endphp
+                    <tr>
+                      <td>{{ $it->nip ?: '-' }}</td>
+                      <td>
+                        <div class="fw-semibold">{{ $it->nama_pegawai }}</div>
+                        <div class="text-muted" style="font-size: 10px;">{{ $it->unit_kerja_nama ?: '-' }} • {{ $it->status_pajak_kode }} (TER {{ $it->kategori_ter }})</div>
+                      </td>
+                      <td>{{ $it->jenjang_pendidikan }} / {{ $it->masa_kerja_tahun }} th</td>
+                      <td class="text-end">{{ number_format($it->gaji_pokok, 0, ',', '.') }}</td>
+                      <td class="text-end">{{ number_format($tunjangan, 0, ',', '.') }}</td>
+                      <td class="text-end fw-semibold">{{ number_format($it->penghasilan_bruto, 0, ',', '.') }}</td>
+                      <td class="text-end text-danger">{{ number_format($bpjs, 0, ',', '.') }}</td>
+                      <td class="text-end text-danger">{{ number_format($it->pph21, 0, ',', '.') }}</td>
+                      <td class="text-end text-danger">{{ number_format($potLain, 0, ',', '.') }}</td>
+                      <td class="text-end fw-bold text-success">{{ number_format($it->take_home_pay, 0, ',', '.') }}</td>
+                      <td class="text-center text-nowrap">
+                        <a href="{{ route('proses-payroll.slip', $it) }}" target="_blank" class="btn btn-info btn-sm text-white py-0 px-2" title="Cetak Slip Gaji"><i class="bi bi-printer"></i></a>
+                        @if (! $selectedPeriode->isLocked())
+                          <button type="button" class="btn btn-warning btn-sm text-white py-0 px-2" data-bs-toggle="modal" data-bs-target="#adjItem{{ $it->id }}" title="Koreksi Insentif/Potongan"><i class="fa-solid fa-pen"></i></button>
+                        @endif
+                      </td>
+                    </tr>
+
+                    @if (! $selectedPeriode->isLocked())
+                      <div class="modal fade" id="adjItem{{ $it->id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                          <form class="modal-content" action="{{ route('proses-payroll.item.update', $it) }}" method="POST">
+                            @csrf @method('PUT')
+                            <div class="modal-header"><h5 class="modal-title">Koreksi — {{ $it->nama_pegawai }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                            <div class="modal-body">
+                              <div class="mb-2"><label class="form-label">Insentif / Honor Tambahan (Rp)</label><input type="number" name="insentif" class="form-control form-control-sm" value="{{ $it->insentif }}" min="0" required></div>
+                              <div class="mb-2"><label class="form-label">Potongan Lainnya (Rp)</label><input type="number" name="potongan_lainnya" class="form-control form-control-sm" value="{{ $it->potongan_lainnya }}" min="0" required></div>
+                              <div class="mb-2"><label class="form-label">Catatan Slip</label><input name="catatan" class="form-control form-control-sm" value="{{ $it->catatan }}"></div>
+                            </div>
+                            <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Simpan &amp; Hitung Ulang</button></div>
+                          </form>
+                        </div>
+                      </div>
+                    @endif
+                  @empty
+                    <tr><td colspan="11" class="text-center text-muted py-4">Belum ada data payroll untuk periode ini. Klik <strong>Generate / Hitung Ulang</strong>.</td></tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+            @if ($items instanceof \Illuminate\Pagination\LengthAwarePaginator)
+              <div class="mt-2">{{ $items->links() }}</div>
+            @endif
+          </div>
+        </div>
+      @endif
+    </div>
+  </main>
+@endsection

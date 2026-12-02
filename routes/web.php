@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PayrollMasterController;
+use App\Http\Controllers\PayrollProcessController;
 use App\Http\Controllers\AgamaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BackupController;
@@ -455,6 +456,30 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::post('/', 'jenisPinjamanStore')->middleware('permission:referensi.create')->name('store');
             Route::put('{jenisPinjaman}', 'jenisPinjamanUpdate')->middleware('permission:referensi.update')->name('update');
             Route::delete('{jenisPinjaman}', 'jenisPinjamanDestroy')->middleware('permission:referensi.delete')->name('destroy');
+        });
+    });
+
+    // Operasional Payroll (Fase 2 & 3)
+    Route::middleware('permission:pegawai.view')->controller(PayrollProcessController::class)->group(function () {
+        Route::prefix('payroll/profil-gaji')->name('payroll-profile.')->group(function () {
+            Route::get('/', 'profileIndex')->name('index');
+            Route::post('sync', 'profileSync')->middleware('permission:pegawai.update')->name('sync');
+            Route::put('{profile}', 'profileUpdate')->middleware('permission:pegawai.update')->name('update');
+        });
+
+        Route::prefix('payroll/pinjaman')->name('pinjaman-pegawai.')->group(function () {
+            Route::get('/', 'pinjamanIndex')->name('index');
+            Route::post('/', 'pinjamanStore')->middleware('permission:pegawai.update')->name('store');
+            Route::delete('{pinjaman}', 'pinjamanDestroy')->middleware('permission:pegawai.delete')->name('destroy');
+        });
+
+        Route::prefix('payroll/proses')->name('proses-payroll.')->group(function () {
+            Route::get('/', 'prosesIndex')->name('index');
+            Route::post('{periode}/generate', 'generate')->middleware('permission:pegawai.update')->name('generate');
+            Route::put('item/{item}', 'updateItem')->middleware('permission:pegawai.update')->name('item.update');
+            Route::post('{periode}/finalize', 'finalize')->middleware('permission:pegawai.update')->name('finalize');
+            Route::get('slip/{item}', 'slip')->name('slip');
+            Route::get('{periode}/export', 'exportExcel')->name('export');
         });
     });
 });
