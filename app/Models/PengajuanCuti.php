@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'tanggal_selesai',
     'lama_cuti',
     'keperluan',
+    'dokumen_path',
     'status',
     'catatan_validasi',
     'validated_by',

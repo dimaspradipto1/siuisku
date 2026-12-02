@@ -509,8 +509,10 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::get('kehadiran', 'kehadiran')->name('kehadiran');
         Route::get('cuti', 'cuti')->name('cuti');
         Route::post('cuti', 'cutiStore')->name('cuti.store');
+        Route::get('cuti/{pengajuanCuti}/dokumen', 'cutiDokumen')->name('cuti.dokumen');
         Route::get('izin', 'izin')->name('izin');
         Route::post('izin', 'izinStore')->name('izin.store');
+        Route::get('izin/{pengajuanIzin}/dokumen', 'izinDokumen')->name('izin.dokumen');
         Route::get('slip-gaji', 'slipGajiIndex')->name('slip-gaji');
         Route::get('slip-gaji/{item}', 'slipGajiShow')->name('slip-gaji.show');
         Route::get('pinjaman', 'pinjamanSaya')->name('pinjaman');

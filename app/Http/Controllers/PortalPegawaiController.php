@@ -13,6 +13,7 @@ use App\Models\PayrollItem;
 use App\Models\Pegawai;
 use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
+use App\Models\PeriodeCuti;
 use App\Models\PinjamanPegawai;
 use App\Models\PresensiHarian;
 use App\Models\RiwayatDiklat;
@@ -311,21 +312,45 @@ class PortalPegawaiController extends Controller
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'alasan' => ['required', 'string', 'max:500'],
+            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+        ], [
+            'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
+            'dokumen.max' => 'Ukuran dokumen PDF maksimal 5 MB.',
         ]);
 
         $lamaHari = \Carbon\Carbon::parse($validated['tanggal_mulai'])->diffInDays(\Carbon\Carbon::parse($validated['tanggal_selesai'])) + 1;
+        $dokumenPath = $request->hasFile('dokumen')
+            ? Storage::disk('local')->putFile("cuti/{$pegawai->id}", $request->file('dokumen'))
+            : null;
+        $periodeCutiId = Schema::hasTable('periode_cutis')
+            ? PeriodeCuti::query()->orderByDesc('id')->value('id')
+            : null;
 
         PengajuanCuti::create([
             'pegawai_id' => $pegawai->id,
+            'periode_cuti_id' => $periodeCutiId,
             'jenis_cuti_id' => $validated['jenis_cuti_id'],
             'tanggal_mulai' => $validated['tanggal_mulai'],
             'tanggal_selesai' => $validated['tanggal_selesai'],
             'lama_cuti' => $lamaHari,
-            'alasan' => $validated['alasan'],
+            'keperluan' => $validated['alasan'],
+            'dokumen_path' => $dokumenPath,
             'status' => PengajuanCuti::STATUS_DIAJUKAN,
         ]);
 
         return redirect()->route('portal.cuti')->with('success', 'Pengajuan cuti berhasil dikirim dan menunggu persetujuan.');
+    }
+
+    public function cutiDokumen(Request $request, PengajuanCuti $pengajuanCuti): BinaryFileResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $isOwner = $pegawai !== null && (int) $pengajuanCuti->pegawai_id === (int) $pegawai->id;
+        abort_unless($isOwner || $request->user()->hasPermission('cuti.view'), 403);
+        abort_unless(is_string($pengajuanCuti->dokumen_path) && Storage::disk('local')->exists($pengajuanCuti->dokumen_path), 404);
+
+        return response()->file(Storage::disk('local')->path($pengajuanCuti->dokumen_path), [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     public function izin(Request $request): View
@@ -360,21 +385,45 @@ class PortalPegawaiController extends Controller
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'alasan' => ['required', 'string', 'max:500'],
+            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+        ], [
+            'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
+            'dokumen.max' => 'Ukuran dokumen PDF maksimal 5 MB.',
         ]);
 
         $lamaHari = \Carbon\Carbon::parse($validated['tanggal_mulai'])->diffInDays(\Carbon\Carbon::parse($validated['tanggal_selesai'])) + 1;
+        $dokumenPath = $request->hasFile('dokumen')
+            ? Storage::disk('local')->putFile("izin/{$pegawai->id}", $request->file('dokumen'))
+            : null;
+        $periodeCutiId = Schema::hasTable('periode_cutis')
+            ? PeriodeCuti::query()->orderByDesc('id')->value('id')
+            : null;
 
         PengajuanIzin::create([
             'pegawai_id' => $pegawai->id,
+            'periode_cuti_id' => $periodeCutiId,
             'jenis_izin_id' => $validated['jenis_izin_id'],
             'tanggal_mulai' => $validated['tanggal_mulai'],
             'tanggal_selesai' => $validated['tanggal_selesai'],
             'lama_izin' => $lamaHari,
-            'alasan' => $validated['alasan'],
+            'keterangan' => $validated['alasan'],
+            'dokumen_path' => $dokumenPath,
             'status' => PengajuanIzin::STATUS_DIAJUKAN,
         ]);
 
         return redirect()->route('portal.izin')->with('success', 'Pengajuan izin berhasil dikirim dan menunggu persetujuan.');
+    }
+
+    public function izinDokumen(Request $request, PengajuanIzin $pengajuanIzin): BinaryFileResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $isOwner = $pegawai !== null && (int) $pengajuanIzin->pegawai_id === (int) $pegawai->id;
+        abort_unless($isOwner || $request->user()->hasPermission('cuti.view'), 403);
+        abort_unless(is_string($pengajuanIzin->dokumen_path) && Storage::disk('local')->exists($pengajuanIzin->dokumen_path), 404);
+
+        return response()->file(Storage::disk('local')->path($pengajuanIzin->dokumen_path), [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     // =========================================================================
