@@ -52,7 +52,7 @@ class PengajuanCutiDataTable extends DataTable
                     $attributes .= ' '.$attribute.'="'.e((string) ($value ?? '-')).'"';
                 }
 
-                return '<button type="button" class="btn btn-sm btn-info text-white" title="Lihat rincian"'
+                return '<button type="button" class="btn btn-sm btn-info text-white btn-action-icon" title="Lihat rincian"'
                     .' data-bs-toggle="modal" data-bs-target="#pengajuanCutiDetailModal"'.$attributes.'>'
                     .'<i class="fa-solid fa-eye"></i></button>';
             })

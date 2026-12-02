@@ -44,7 +44,7 @@
                     <td class="text-center">
                       <form action="{{ route('pinjaman-pegawai.destroy', $item) }}" method="POST" data-confirm="Hapus data pinjaman pegawai ini?" data-confirm-title="Hapus Pinjaman?" data-confirm-btn="Ya, Hapus">
                         @csrf @method('DELETE')
-                        <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash-can"></i></button>
+                        <button type="submit" class="btn btn-danger btn-sm btn-action-icon"><i class="fa-solid fa-trash-can"></i></button>
                       </form>
                     </td>
                   </tr>
@@ -87,7 +87,7 @@
               <div class="col-6"><label class="form-label">Pokok Pinjaman (Rp)</label><input type="number" name="pokok_pinjaman" class="form-control form-control-sm" min="1000" required></div>
               <div class="col-6"><label class="form-label">Tenor (Bulan)</label><input type="number" name="tenor_bulan" class="form-control form-control-sm" value="12" min="1" required></div>
             </div>
-            <div class="mb-2"><label class="form-label">Cicilan per Bulan (opsional, otomatis Pokok ÷ Tenor)</label><input type="number" name="cicilan_per_bulan" class="form-control form-control-sm" min="1000"></div>
+            <div class="mb-2"><label class="form-label">Cicilan per Bulan (opsional, otomatis Pokok Ã· Tenor)</label><input type="number" name="cicilan_per_bulan" class="form-control form-control-sm" min="1000"></div>
             <div class="mb-2"><label class="form-label">Catatan</label><input name="catatan" class="form-control form-control-sm"></div>
           </div>
           <div class="modal-footer">

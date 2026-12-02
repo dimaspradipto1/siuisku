@@ -39,7 +39,7 @@ class DokumenInternalDataTable extends DataTable
             ->addColumn('action', function (DokumenInternal $dokumenInternal): string {
                 $showUrl = route('dokumen-internal.show', $dokumenInternal);
                 $actions = [
-                    '<a href="'.e($showUrl).'" class="btn btn-sm btn-info text-white" title="Lihat dokumen">'
+                    '<a href="'.e($showUrl).'" class="btn btn-sm btn-info text-white btn-action-icon" title="Lihat dokumen">'
                     .'<i class="fa-solid fa-eye"></i></a>',
                 ];
 
@@ -48,7 +48,7 @@ class DokumenInternalDataTable extends DataTable
                     $actions[] = '<form action="'.e($deleteUrl).'" method="POST" class="d-inline m-0"'
                         .' onsubmit="return confirm(\'Yakin ingin menghapus dokumen ini?\')">'
                         .csrf_field().method_field('DELETE')
-                        .'<button type="submit" class="btn btn-sm btn-danger" title="Hapus dokumen">'
+                        .'<button type="submit" class="btn btn-sm btn-danger btn-action-icon" title="Hapus dokumen">'
                         .'<i class="fa-solid fa-trash-can"></i></button>'
                         .'</form>';
                 }

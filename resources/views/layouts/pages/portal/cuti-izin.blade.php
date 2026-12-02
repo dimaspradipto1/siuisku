@@ -42,7 +42,7 @@
                           <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-preview-pdf" data-pdf-url="{{ $docUrl }}" data-pdf-title="Dokumen {{ ucfirst($tipe) }} ({{ $item->tanggal_mulai?->format('d/m/Y') }})" style="font-size: 11px;">
                             <i class="bi bi-eye me-1"></i>Preview PDF
                           </button>
-                          <a href="{{ $docUrl }}" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-1" title="Buka di tab baru" style="font-size: 11px;">
+                          <a href="{{ $docUrl }}" target="_blank" class="btn btn-outline-secondary btn-sm btn-action-icon" title="Buka di tab baru">
                             <i class="bi bi-box-arrow-up-right"></i>
                           </a>
                         </div>

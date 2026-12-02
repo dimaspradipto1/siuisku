@@ -36,7 +36,7 @@
               @csrf @method('PUT')
               <div class="card-header d-flex justify-content-between align-items-center">
                 <div>
-                  <h5 class="card-title mb-0">Skala Gaji Pokok menurut Pendidikan × Masa Kerja (Tahun)</h5>
+                  <h5 class="card-title mb-0">Skala Gaji Pokok menurut Pendidikan Ã— Masa Kerja (Tahun)</h5>
                   <small class="text-muted">Kenaikan berkala {{ number_format($parameter->kenaikan_berkala_persen, 1) }}% tiap 2 tahun (maks. {{ $parameter->maks_masa_kerja_tahun }} tahun).</small>
                 </div>
                 @if ($canUpdate)
@@ -110,7 +110,7 @@
                           @if ($canDelete)
                             <form action="{{ route('skala-gaji.level-struktural.destroy', $lvl) }}" method="POST" class="d-inline" data-confirm="Hapus Level {{ $lvl->level }} ({{ $lvl->nama }})?" data-confirm-title="Hapus Level?" data-confirm-btn="Ya, Hapus">
                               @csrf @method('DELETE')
-                              <button type="submit" class="btn btn-danger btn-sm" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>
+                              <button type="submit" class="btn btn-danger btn-sm btn-action-icon" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>
                             </form>
                           @endif
                         </td>
@@ -151,7 +151,7 @@
                           @if ($canDelete)
                             <form action="{{ route('skala-gaji.tunjangan-fungsional.destroy', $f) }}" method="POST" class="d-inline" data-confirm="Hapus jabatan {{ $f->nama }}?" data-confirm-title="Hapus Jabatan?" data-confirm-btn="Ya, Hapus">
                               @csrf @method('DELETE')
-                              <button type="submit" class="btn btn-danger btn-sm" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>
+                              <button type="submit" class="btn btn-danger btn-sm btn-action-icon" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>
                             </form>
                           @endif
                         </td>
@@ -160,12 +160,12 @@
                   </tbody>
                 </table>
               </div>
-              <small class="text-muted">Catatan: Untuk Tenaga Kependidikan tanpa jabatan akademik, tunjangan fungsional = {{ number_format($parameter->tunj_fungsional_tendik_persen, 1) }}% × Gaji Pokok.</small>
+              <small class="text-muted">Catatan: Untuk Tenaga Kependidikan tanpa jabatan akademik, tunjangan fungsional = {{ number_format($parameter->tunj_fungsional_tendik_persen, 1) }}% Ã— Gaji Pokok.</small>
             </div>
           </div>
 
           <div class="card">
-            <div class="card-header"><h5 class="card-title mb-0">Matriks Otomatis: Tunjangan Fungsional × Koefisien Level Struktural</h5></div>
+            <div class="card-header"><h5 class="card-title mb-0">Matriks Otomatis: Tunjangan Fungsional Ã— Koefisien Level Struktural</h5></div>
             <div class="card-body">
               <div class="table-responsive">
                 <table class="table table-bordered table-sm align-middle mb-0" style="font-size: 11px;">

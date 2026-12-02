@@ -104,6 +104,42 @@
         .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
             background-color: var(--accent-color, #0d6efd);
         }
+        /* Global Uniform Action Button Sizing across ALL Tables & Menus */
+        .table td .btn.btn-sm {
+            height: 30px;
+            min-height: 30px;
+            padding: 0 0.6rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 1;
+            vertical-align: middle;
+        }
+        .table td .btn.btn-sm.p-0,
+        .table td .btn.btn-action-icon,
+        .btn.btn-action-icon {
+            width: 30px !important;
+            height: 30px !important;
+            min-width: 30px !important;
+            min-height: 30px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 6px !important;
+            line-height: 1 !important;
+            vertical-align: middle !important;
+        }
+        .table td .btn.btn-sm.p-0 > i,
+        .table td .btn.btn-action-icon > i,
+        .btn.btn-action-icon > i {
+            font-size: 13px !important;
+            line-height: 1 !important;
+            margin: 0 !important;
+        }
     </style>
 
 </head>

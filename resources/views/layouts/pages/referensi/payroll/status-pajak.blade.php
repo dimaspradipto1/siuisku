@@ -57,7 +57,7 @@
                       @if ($canDelete)
                         <form action="{{ route('status-pajak.destroy', $item) }}" method="POST" class="d-inline" data-confirm="Hapus status pajak {{ $item->kode }}?" data-confirm-title="Hapus Status Pajak?" data-confirm-btn="Ya, Hapus">
                           @csrf @method('DELETE')
-                          <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash-can"></i></button>
+                          <button type="submit" class="btn btn-danger btn-sm btn-action-icon"><i class="fa-solid fa-trash-can"></i></button>
                         </form>
                       @endif
                     </td>
@@ -74,7 +74,7 @@
       <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
           <h5 class="card-title mb-0">Referensi Tarif Efektif Rata-rata (TER) Bulanan PP 58/2023</h5>
-          <span class="small text-muted">Januari–November (Desember memakai Pasal 17 UU PPh)</span>
+          <span class="small text-muted">Januariâ€“November (Desember memakai Pasal 17 UU PPh)</span>
         </div>
         <div class="card-body">
           <ul class="nav nav-tabs mb-3" role="tablist">

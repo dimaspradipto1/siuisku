@@ -62,7 +62,7 @@
                     <td>{{ $p->tunjanganFungsionalDosen?->nama ?: 'Tendik (2% GP)' }}</td>
                     <td>{{ $p->sumberDana?->nama ?: '-' }}</td>
                     <td class="text-center">
-                      <button type="button" class="btn btn-warning btn-sm text-white py-0 px-2" data-bs-toggle="modal" data-bs-target="#editProf{{ $p->id }}"><i class="fa-solid fa-pen"></i></button>
+                      <button type="button" class="btn btn-warning btn-sm text-white btn-action-icon" data-bs-toggle="modal" data-bs-target="#editProf{{ $p->id }}" title="Edit Profil Gaji"><i class="fa-solid fa-pen"></i></button>
                     </td>
                   </tr>
                 @empty

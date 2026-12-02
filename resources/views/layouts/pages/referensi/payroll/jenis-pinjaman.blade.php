@@ -43,7 +43,7 @@
                       @if ($canDelete)
                         <form action="{{ route('jenis-pinjaman.destroy', $item) }}" method="POST" class="d-inline" data-confirm="Hapus jenis pinjaman {{ $item->nama }}?" data-confirm-title="Hapus Data?" data-confirm-btn="Ya, Hapus">
                           @csrf @method('DELETE')
-                          <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash-can"></i></button>
+                          <button type="submit" class="btn btn-danger btn-sm btn-action-icon"><i class="fa-solid fa-trash-can"></i></button>
                         </form>
                       @endif
                     </td>

@@ -33,7 +33,7 @@ class RiwayatPelanggaranDataTable extends DataTable
 
                 if ($this->canUpdate) {
                     $editUrl = route('riwayat-pelanggaran.edit', $riwayat);
-                    $actions[] = '<a href="'.e($editUrl).'" class="btn btn-sm btn-info text-white" title="Lihat dan ubah pelanggaran">'
+                    $actions[] = '<a href="'.e($editUrl).'" class="btn btn-sm btn-info text-white btn-action-icon" title="Lihat dan ubah pelanggaran">'
                         .'<i class="fa-solid fa-eye"></i></a>';
                 }
 
@@ -42,7 +42,7 @@ class RiwayatPelanggaranDataTable extends DataTable
                     $actions[] = '<form action="'.e($deleteUrl).'" method="POST" class="d-inline m-0"'
                         .' onsubmit="return confirm(\'Yakin ingin menghapus pelanggaran ini?\')">'
                         .csrf_field().method_field('DELETE')
-                        .'<button type="submit" class="btn btn-sm btn-danger" title="Hapus pelanggaran">'
+                        .'<button type="submit" class="btn btn-sm btn-danger btn-action-icon" title="Hapus pelanggaran">'
                         .'<i class="fa-solid fa-trash-can"></i></button>'
                         .'</form>';
                 }

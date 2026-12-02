@@ -109,10 +109,12 @@
                       <td class="text-end text-danger">{{ number_format($potLain, 0, ',', '.') }}</td>
                       <td class="text-end fw-bold text-success">{{ number_format($it->take_home_pay, 0, ',', '.') }}</td>
                       <td class="text-center text-nowrap">
-                        <a href="{{ route('proses-payroll.slip', $it) }}" target="_blank" class="btn btn-info btn-sm text-white py-0 px-2" title="Cetak Slip Gaji"><i class="bi bi-printer"></i></a>
-                        @if (! $selectedPeriode->isLocked())
-                          <button type="button" class="btn btn-warning btn-sm text-white py-0 px-2" data-bs-toggle="modal" data-bs-target="#adjItem{{ $it->id }}" title="Koreksi Insentif/Potongan"><i class="fa-solid fa-pen"></i></button>
-                        @endif
+                        <div class="d-inline-flex align-items-center justify-content-center gap-1">
+                          <a href="{{ route('proses-payroll.slip', $it) }}" target="_blank" class="btn btn-info btn-sm text-white btn-action-icon" title="Cetak Slip Gaji"><i class="bi bi-printer"></i></a>
+                          @if (! $selectedPeriode->isLocked())
+                            <button type="button" class="btn btn-warning btn-sm text-white btn-action-icon" data-bs-toggle="modal" data-bs-target="#adjItem{{ $it->id }}" title="Koreksi Insentif/Potongan"><i class="fa-solid fa-pen"></i></button>
+                          @endif
+                        </div>
                       </td>
                     </tr>
                   @empty

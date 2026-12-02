@@ -51,17 +51,17 @@ class PegawaiDataTable extends DataTable
             ->addColumn('action', function (Pegawai $pegawai): string {
                 $user = request()->user();
                 $buttons = '<div class="d-inline-flex align-items-center gap-1">';
-                $buttons .= '<a href="'.e(route('pegawai.show', $pegawai)).'" class="btn btn-info btn-sm text-white" title="Lihat pegawai" aria-label="Lihat pegawai"><i class="fa-solid fa-eye"></i></a>';
+                $buttons .= '<a href="'.e(route('pegawai.show', $pegawai)).'" class="btn btn-info btn-sm text-white btn-action-icon" title="Lihat pegawai" aria-label="Lihat pegawai"><i class="fa-solid fa-eye"></i></a>';
 
                 if ($user->hasPermission('pegawai.update')) {
-                    $buttons .= '<a href="'.e(route('pegawai.edit', $pegawai)).'" class="btn btn-warning btn-sm text-white" title="Edit pegawai" aria-label="Edit pegawai"><i class="fa-solid fa-pen"></i></a>';
+                    $buttons .= '<a href="'.e(route('pegawai.edit', $pegawai)).'" class="btn btn-warning btn-sm text-white btn-action-icon" title="Edit pegawai" aria-label="Edit pegawai"><i class="fa-solid fa-pen"></i></a>';
                 }
 
                 if ($user->hasPermission('pegawai.delete')) {
                     $buttons .= '<form action="'.e(route('pegawai.destroy', $pegawai)).'" method="POST" class="d-inline" onsubmit="return confirm(\'Yakin ingin menghapus data pegawai ini?\')">'
                         .csrf_field()
                         .method_field('DELETE')
-                        .'<button type="submit" class="btn btn-danger btn-sm" title="Hapus pegawai" aria-label="Hapus pegawai"><i class="fa-solid fa-trash-can"></i></button></form>';
+                        .'<button type="submit" class="btn btn-danger btn-sm btn-action-icon" title="Hapus pegawai" aria-label="Hapus pegawai"><i class="fa-solid fa-trash-can"></i></button></form>';
                 }
 
                 return $buttons.'</div>';
