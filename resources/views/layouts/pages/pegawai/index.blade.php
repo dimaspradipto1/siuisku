@@ -26,6 +26,28 @@
     .pegawai-status-legend .pegawai-status-legend-title {
       font-size: 11px;
     }
+
+    .pegawai-table-wrap .dt-info,
+    .pegawai-table-wrap .dt-length,
+    .pegawai-table-wrap .dt-paging {
+      font-size: 11px;
+    }
+
+    .pegawai-table-wrap .dt-paging .pagination {
+      margin-bottom: 0;
+      gap: 2px;
+      flex-wrap: nowrap;
+    }
+
+    .pegawai-table-wrap .dt-paging .page-link {
+      font-size: 11px;
+      padding: 0.25rem 0.5rem;
+      line-height: 1.25;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+    }
   </style>
 @endpush
 

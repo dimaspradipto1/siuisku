@@ -147,10 +147,10 @@ class PegawaiDataTable extends DataTable
                     'zeroRecords' => 'Data tidak ditemukan',
                     'emptyTable' => 'Belum ada data pegawai.',
                     'paginate' => [
-                        'first' => 'Pertama',
-                        'last' => 'Terakhir',
-                        'next' => 'Berikutnya',
-                        'previous' => 'Sebelumnya',
+                        'first' => '<i class="bi bi-chevron-double-left" title="Pertama" aria-label="Pertama"></i>',
+                        'previous' => '<i class="bi bi-chevron-left" title="Sebelumnya" aria-label="Sebelumnya"></i>',
+                        'next' => '<i class="bi bi-chevron-right" title="Berikutnya" aria-label="Berikutnya"></i>',
+                        'last' => '<i class="bi bi-chevron-double-right" title="Terakhir" aria-label="Terakhir"></i>',
                     ],
                 ],
             ])
