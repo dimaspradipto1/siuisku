@@ -87,13 +87,13 @@ class PegawaiImportService
      * @var array<string, list<string>>
      */
     private const HEADER_ALIASES = [
-        'nip' => ['NIP'],
+        'nip' => ['NIP', 'NUP'],
         'nidn' => ['NIDN'],
         'nuptk' => ['NUPTK'],
-        'nama' => ['Nama Pegawai', 'Nama'],
+        'nama' => ['Nama Pegawai', 'Nama Lengkap', 'Nama'],
         'unit_kerja_ref' => ['Unit Kerja', 'Nama Unit Kerja', 'Kode Unit Kerja'],
         'status_aktif_ref' => ['Status', 'Status Aktif', 'Nama Status Aktif', 'Kode Status Aktif'],
-        'jenis_kelamin' => ['Jenis Kelamin (L/P)', 'Jenis Kelamin'],
+        'jenis_kelamin' => ['Jenis Kelamin (L/P)', 'Jenis Kelamin', 'L/P'],
         'agama_ref' => ['Agama', 'Nama Agama', 'Kode Agama'],
         'tanggal_lahir' => ['Tanggal Lahir (YYYY-MM-DD)', 'Tanggal Lahir'],
         'hubungan_kerja_ref' => ['Hubungan Kerja', 'Nama Hubungan Kerja', 'Kode Hubungan Kerja'],
@@ -127,13 +127,6 @@ class PegawaiImportService
     private const REQUIRED_HEADER_FIELDS = [
         'nip',
         'nama',
-        'unit_kerja_ref',
-        'status_aktif_ref',
-        'jenis_kelamin',
-        'agama_ref',
-        'tanggal_lahir',
-        'hubungan_kerja_ref',
-        'klasifikasi_sdm_ref',
     ];
 
     /**
@@ -153,35 +146,35 @@ class PegawaiImportService
             'model' => Agama::class,
             'id_field' => 'agama_id',
             'label' => 'Agama',
-            'required' => true,
+            'required' => false,
             'has_kode' => true,
         ],
         'unit_kerja_ref' => [
             'model' => UnitKerja::class,
             'id_field' => 'unit_kerja_id',
             'label' => 'Unit Kerja',
-            'required' => true,
+            'required' => false,
             'has_kode' => true,
         ],
         'status_aktif_ref' => [
             'model' => StatusAktif::class,
             'id_field' => 'status_aktif_id',
             'label' => 'Status',
-            'required' => true,
+            'required' => false,
             'has_kode' => true,
         ],
         'hubungan_kerja_ref' => [
             'model' => HubunganKerja::class,
             'id_field' => 'hubungan_kerja_id',
             'label' => 'Hubungan Kerja',
-            'required' => true,
+            'required' => false,
             'has_kode' => true,
         ],
         'klasifikasi_sdm_ref' => [
             'model' => KlasifikasiSdm::class,
             'id_field' => 'klasifikasi_sdm_id',
             'label' => 'Jabatan Akademik',
-            'required' => true,
+            'required' => false,
             'has_kode' => true,
         ],
         'status_pernikahan_ref' => [
@@ -566,10 +559,16 @@ class PegawaiImportService
 
         $nip = $this->requiredText($values['nip'] ?? '', 30, 'NIP');
         $nama = $this->requiredText($values['nama'] ?? '', 150, 'Nama Pegawai');
-        $jenisKelamin = mb_strtoupper($this->requiredText($values['jenis_kelamin'] ?? '', 1, 'Jenis Kelamin'));
+        $rawGender = trim((string) ($values['jenis_kelamin'] ?? ''));
+        $jenisKelamin = null;
 
-        if (! in_array($jenisKelamin, ['L', 'P'], true)) {
-            throw new InvalidArgumentException('Jenis Kelamin harus diisi L atau P.');
+        if ($rawGender !== '') {
+            $normalizedGender = mb_strtoupper($rawGender);
+            $jenisKelamin = match ($normalizedGender) {
+                'L', 'LAKI-LAKI', 'LAKI LAKI', 'PRIA' => 'L',
+                'P', 'PEREMPUAN', 'WANITA' => 'P',
+                default => throw new InvalidArgumentException('Jenis Kelamin harus diisi L atau P.'),
+            };
         }
 
         $row = [
@@ -579,7 +578,7 @@ class PegawaiImportService
             'nuptk' => $this->optionalText($values['nuptk'] ?? '', 30, 'NUPTK'),
             'nama' => $nama,
             'jenis_kelamin' => $jenisKelamin,
-            'tanggal_lahir' => $values['tanggal_lahir'],
+            'tanggal_lahir' => $values['tanggal_lahir'] ?? null,
         ];
 
         foreach (self::REFERENCE_FIELDS as $field => $definition) {
@@ -596,12 +595,12 @@ class PegawaiImportService
         return $row;
     }
 
-    private function readBirthDate(Cell $cell): string
+    private function readBirthDate(Cell $cell): ?string
     {
         $rawValue = $cell->getValue();
 
-        if ($rawValue === null || $rawValue === '') {
-            throw new InvalidArgumentException('Tanggal Lahir wajib diisi.');
+        if ($rawValue === null || trim((string) $rawValue) === '') {
+            return null;
         }
 
         if ($rawValue instanceof DateTimeInterface) {

@@ -220,6 +220,68 @@ class PegawaiTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_import_pegawai_with_minimal_nip_nama_and_jenis_kelamin_columns(): void
+    {
+        $admin = $this->createAdmin();
+        $references = $this->createReferences();
+
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Format Isian');
+        $sheet->fromArray([[
+            'NUP',
+            'Nama Lengkap',
+            'L/P',
+            'Status',
+        ]], null, 'A1');
+        $sheet->fromArray([
+            ['7770809507', 'Larisang', 'L', 'Aktif'],
+            ['7770608455', 'Fitri Sari Dewi', 'P', ''],
+        ], null, 'A2');
+
+        $file = UploadedFile::fake()->create(
+            'pegawai-minimal.xlsx',
+            1,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        );
+
+        try {
+            (new Xlsx($spreadsheet))->save($file->getPathname());
+        } finally {
+            $spreadsheet->disconnectWorksheets();
+        }
+
+        $this->actingAs($admin)
+            ->post(route('pegawai.import'), ['file' => $file])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHas('success', 'Import berhasil: 2 data pegawai ditambahkan.');
+
+        $this->assertDatabaseHas('pegawais', [
+            'nip' => '7770809507',
+            'nama' => 'Larisang',
+            'jenis_kelamin' => 'L',
+            'status_aktif_id' => $references['statusAktif']->id,
+            'tanggal_lahir' => null,
+        ]);
+
+        $this->assertDatabaseHas('pegawais', [
+            'nip' => '7770608455',
+            'nama' => 'Fitri Sari Dewi',
+            'jenis_kelamin' => 'P',
+            'status_aktif_id' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('pegawai.index', ['draw' => 1]))
+            ->assertOk()
+            ->assertJsonPath('data.0.nama_pegawai', 'Fitri Sari Dewi')
+            ->assertJsonPath('data.0.jenis_kelamin_label', 'Perempuan')
+            ->assertJsonPath('data.1.nama_pegawai', 'Larisang')
+            ->assertJsonPath('data.1.jenis_kelamin_label', 'Laki-laki')
+            ->assertJsonPath('data.1.status', 'Aktif');
+    }
+
     public function test_pegawai_import_rejects_duplicate_nips_without_importing_any_rows(): void
     {
         $admin = $this->createAdmin();

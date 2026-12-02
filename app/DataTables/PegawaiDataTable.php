@@ -38,8 +38,13 @@ class PegawaiDataTable extends DataTable
                 .$pegawai->nama
                 .($pegawai->gelar_belakang ? ', '.$pegawai->gelar_belakang : '')
             ))
+            ->addColumn('jenis_kelamin_label', fn (Pegawai $pegawai) => match ($pegawai->jenis_kelamin) {
+                'L' => 'Laki-laki',
+                'P' => 'Perempuan',
+                default => '-',
+            })
             ->addColumn('unit_kerja', fn (Pegawai $pegawai) => $pegawai->unitKerja?->nama ?: '-')
-            ->addColumn('status', fn (Pegawai $pegawai) => $pegawai->statusAktif?->kode ?: '-')
+            ->addColumn('status', fn (Pegawai $pegawai) => $pegawai->statusAktif?->nama ?: '-')
             ->addColumn('action', function (Pegawai $pegawai): string {
                 $user = request()->user();
                 $buttons = '<div class="d-inline-flex align-items-center gap-1">';
@@ -76,6 +81,7 @@ class PegawaiDataTable extends DataTable
                 'nama',
                 'gelar_depan',
                 'gelar_belakang',
+                'jenis_kelamin',
                 'unit_kerja_id',
                 'status_aktif_id',
                 'hubungan_kerja_id',
@@ -83,7 +89,7 @@ class PegawaiDataTable extends DataTable
             ])
             ->with([
                 'unitKerja:id,nama',
-                'statusAktif:id,kode',
+                'statusAktif:id,kode,nama',
             ])
             ->when(filled($this->filters['pegawai_search'] ?? null), function (QueryBuilder $query): void {
                 $search = $this->filters['pegawai_search'];
@@ -93,7 +99,10 @@ class PegawaiDataTable extends DataTable
                         ->where('nip', 'like', "%{$search}%")
                         ->orWhere('nidn', 'like', "%{$search}%")
                         ->orWhere('nuptk', 'like', "%{$search}%")
-                        ->orWhere('nama', 'like', "%{$search}%");
+                        ->orWhere('nama', 'like', "%{$search}%")
+                        ->orWhere('gelar_depan', 'like', "%{$search}%")
+                        ->orWhere('gelar_belakang', 'like', "%{$search}%")
+                        ->orWhereHas('unitKerja', fn (QueryBuilder $unitQuery) => $unitQuery->where('nama', 'like', "%{$search}%"));
                 });
             })
             ->when(filled($this->filters['unit_kerja_id'] ?? null), fn (QueryBuilder $query) => $query
@@ -166,6 +175,7 @@ class PegawaiDataTable extends DataTable
             Column::make('nidn')->title('NIDN'),
             Column::make('nuptk')->title('NUPTK'),
             Column::computed('nama_pegawai')->title('Nama Pegawai'),
+            Column::computed('jenis_kelamin_label')->title('Jenis Kelamin'),
             Column::computed('unit_kerja')->title('Unit Kerja'),
             Column::computed('status')->title('Status'),
             Column::computed('action')

@@ -67,7 +67,7 @@
                 <button type="submit" class="btn btn-success btn-sm flex-shrink-0" aria-label="Cari" title="Cari">
                   <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 </button>
-                <a href="{{ route('pegawai.index') }}" class="btn btn-primary btn-sm flex-shrink-0" aria-label="Reset filter" title="Reset">
+                <a id="resetPegawaiFilter" href="{{ route('pegawai.index') }}" class="btn btn-primary btn-sm flex-shrink-0" aria-label="Reset filter" title="Reset">
                   <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
                 </a>
               </form>
@@ -232,7 +232,7 @@
               <div class="mb-3">
                 <label for="pegawaiImportFile" class="form-label fw-semibold text-primary">File Excel</label>
                 <input type="file" id="pegawaiImportFile" name="file" class="form-control" accept=".xlsx" required>
-                <small class="text-muted">Format .xlsx, maksimal 10 MB. NIP, nama, jenis kelamin, agama, tanggal lahir, unit kerja, status, hubungan kerja, dan jabatan akademik wajib diisi.</small>
+                <small class="text-muted">Format .xlsx, maksimal 10 MB. Kolom wajib hanya NIP/NUP dan Nama Pegawai; kolom Jenis Kelamin (L/P) serta kolom profil lainnya dapat diisi bertahap.</small>
               </div>
               <p class="text-muted mb-2">
                 Gunakan <strong>Nama</strong> (atau kode) relasi pada sheet Referensi (contoh: <code>Islam</code>, <code>Aktif</code>, <code>Tetap Yayasan</code>). Jenis kelamin diisi <code>L</code> atau <code>P</code>. Kolom tambahan profil pegawai (gelar, tempat lahir, kontak, KTP, NPWP, bank, dll.) bersifat opsional. Jika NIP, NIDN, atau NUPTK duplikat atau ada baris tidak valid, seluruh import dibatalkan.
@@ -350,5 +350,94 @@
         event.preventDefault();
       }
     });
+
+    (() => {
+      const filterForm = document.getElementById('pegawaiFilterForm');
+      const searchInput = document.getElementById('pegawaiSearch');
+      const resetButton = document.getElementById('resetPegawaiFilter');
+      const baseIndexUrl = @json(route('pegawai.index', [], false));
+      const filterSelectIds = [
+        'statusPegawaiToolbar',
+        'unitKerjaFilter',
+        'homebaseFilter',
+        'hubunganKerjaFilter',
+        'jabatanAkademikFilter',
+      ];
+
+      let searchTimer = null;
+
+      const buildFilteredUrl = () => {
+        const params = new URLSearchParams();
+        const keyword = searchInput ? searchInput.value.trim() : '';
+        if (keyword !== '') {
+          params.set('pegawai_search', keyword);
+        }
+
+        filterSelectIds.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && el.name && el.value !== '') {
+            params.set(el.name, el.value);
+          }
+        });
+
+        const query = params.toString();
+        return query ? `${baseIndexUrl}?${query}` : baseIndexUrl;
+      };
+
+      const reloadPegawaiTable = () => {
+        if (!$.fn.DataTable.isDataTable('#pegawai-table')) {
+          return;
+        }
+
+        const nextUrl = buildFilteredUrl();
+        window.history.replaceState(null, '', nextUrl);
+        pegawaiTable.DataTable().ajax.url(nextUrl).load();
+      };
+
+      const scheduleSearch = () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(reloadPegawaiTable, 300);
+      };
+
+      searchInput?.addEventListener('input', scheduleSearch);
+      searchInput?.addEventListener('search', () => {
+        clearTimeout(searchTimer);
+        reloadPegawaiTable();
+      });
+
+      filterForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        clearTimeout(searchTimer);
+        reloadPegawaiTable();
+      });
+
+      filterSelectIds.forEach((id) => {
+        const selectEl = document.getElementById(id);
+        if (selectEl) {
+          $(selectEl).on('change', () => {
+            clearTimeout(searchTimer);
+            reloadPegawaiTable();
+          });
+        }
+      });
+
+      resetButton?.addEventListener('click', (event) => {
+        event.preventDefault();
+        clearTimeout(searchTimer);
+
+        if (searchInput) {
+          searchInput.value = '';
+        }
+
+        filterSelectIds.forEach((id) => {
+          const selectEl = document.getElementById(id);
+          if (selectEl) {
+            $(selectEl).val('').trigger('change.select2');
+          }
+        });
+
+        reloadPegawaiTable();
+      });
+    })();
   </script>
 @endpush
