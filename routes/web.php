@@ -5,6 +5,7 @@ use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PayrollMasterController;
 use App\Http\Controllers\PayrollProcessController;
+use App\Http\Controllers\PortalPegawaiController;
 use App\Http\Controllers\AgamaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BackupController;
@@ -485,5 +486,20 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::get('slip/{item}', 'slip')->name('slip');
             Route::get('{periode}/export', 'exportExcel')->name('export');
         });
+    });
+
+    // Portal Pegawai (Role Pengguna / Employee Self-Service)
+    Route::prefix('portal')->name('portal.')->controller(PortalPegawaiController::class)->group(function () {
+        Route::get('biodata', 'biodata')->name('biodata');
+        Route::get('kehadiran', 'kehadiran')->name('kehadiran');
+        Route::get('cuti', 'cuti')->name('cuti');
+        Route::post('cuti', 'cutiStore')->name('cuti.store');
+        Route::get('izin', 'izin')->name('izin');
+        Route::post('izin', 'izinStore')->name('izin.store');
+        Route::get('slip-gaji', 'slipGajiIndex')->name('slip-gaji');
+        Route::get('slip-gaji/{item}', 'slipGajiShow')->name('slip-gaji.show');
+        Route::get('pinjaman', 'pinjamanSaya')->name('pinjaman');
+        Route::get('dokumen', 'dokumen')->name('dokumen');
+        Route::get('riwayat/{section?}', 'riwayat')->name('riwayat');
     });
 });

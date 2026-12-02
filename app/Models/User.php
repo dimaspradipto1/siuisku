@@ -112,6 +112,18 @@ class User extends Authenticatable
             ->exists();
     }
 
+    public function isAdminPortal(): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        return $this->hasPermission('pegawai.view')
+            || $this->hasPermission('referensi.view')
+            || $this->hasPermission('users.view')
+            || $this->hasPermission('hak_akses.view');
+    }
+
     /**
      * Get active modules accessible by this user (Principle of Least Exposure).
      *
