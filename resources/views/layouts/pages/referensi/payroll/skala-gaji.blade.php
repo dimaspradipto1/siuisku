@@ -249,9 +249,10 @@
                   <div class="col-md-2"><label class="form-label">JKM Pemberi Kerja (%)</label><input type="number" step="0.01" name="jkm_pemberi_kerja_persen" class="form-control form-control-sm" value="{{ $parameter->jkm_pemberi_kerja_persen }}" required></div>
                   <div class="col-md-2"><label class="form-label">Kes Pemberi Kerja (%)</label><input type="number" step="0.01" name="bpjs_kes_pemberi_kerja_persen" class="form-control form-control-sm" value="{{ $parameter->bpjs_kes_pemberi_kerja_persen }}" required></div>
 
-                  <div class="col-12"><hr class="my-1"><strong class="text-primary">Potongan Kehadiran (Cut-off 25–25)</strong></div>
-                  <div class="col-md-6"><label class="form-label">Potongan Alpa per Hari (Rp)</label><input type="number" name="potongan_alpa_per_hari" class="form-control form-control-sm" value="{{ $parameter->potongan_alpa_per_hari }}" required></div>
-                  <div class="col-md-6"><label class="form-label">Potongan Terlambat per Kejadian (Rp)</label><input type="number" name="potongan_terlambat_per_kejadian" class="form-control form-control-sm" value="{{ $parameter->potongan_terlambat_per_kejadian }}" required></div>
+                  <div class="col-12"><hr class="my-1"><strong class="text-primary">Potongan Kehadiran &amp; Penandatangan Slip Gaji</strong></div>
+                  <div class="col-md-4"><label class="form-label">Potongan Alpa per Hari (Rp)</label><input type="number" name="potongan_alpa_per_hari" class="form-control form-control-sm" value="{{ $parameter->potongan_alpa_per_hari }}" required></div>
+                  <div class="col-md-4"><label class="form-label">Potongan Terlambat per Kejadian (Rp)</label><input type="number" name="potongan_terlambat_per_kejadian" class="form-control form-control-sm" value="{{ $parameter->potongan_terlambat_per_kejadian }}" required></div>
+                  <div class="col-md-4"><label class="form-label">Penandatangan Slip Gaji (Yayasan)</label><input name="penandatangan_slip" class="form-control form-control-sm" value="{{ $parameter->penandatangan_slip ?? 'Maya Novitasari, S.KOM., MM' }}"></div>
                 </div>
               </div>
             </form>

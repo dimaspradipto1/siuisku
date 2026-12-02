@@ -86,6 +86,9 @@ class PayrollCalculationService
             ->where('is_active', true)
             ->with([
                 'pegawai.unitKerja:id,nama',
+                'pegawai.jabatanStruktural:id,nama',
+                'pegawai.jabatanFungsional:id,nama',
+                'pegawai.klasifikasiSdm:id,nama',
                 'statusPajak',
                 'levelStruktural',
                 'tunjanganFungsionalDosen',
@@ -293,9 +296,11 @@ class PayrollCalculationService
             $tunjFungsional = (int) round($gajiPokok * ($param->tunj_fungsional_tendik_persen / 100));
         }
 
-        $persenKeluarga = ($profile->status_kawin ? $param->tunj_pasangan_persen : 0.0)
-            + (min($profile->jumlah_anak, $param->maks_jumlah_anak) * $param->tunj_anak_persen);
-        $tunjKeluarga = (int) round($gajiPokok * ($persenKeluarga / 100));
+        $tunjPasangan = $profile->status_kawin
+            ? (int) round($gajiPokok * ($param->tunj_pasangan_persen / 100))
+            : 0;
+        $tunjAnak = (int) round($gajiPokok * ((min($profile->jumlah_anak, $param->maks_jumlah_anak) * $param->tunj_anak_persen) / 100));
+        $tunjKeluarga = $tunjPasangan + $tunjAnak;
 
         $tunjTransport = (int) $profile->tunjangan_transport;
         $tunjRumah = (int) $profile->tunjangan_rumah;
@@ -382,11 +387,18 @@ class PayrollCalculationService
             .($pegawai->gelar_belakang ? ', '.$pegawai->gelar_belakang : '')
         );
 
+        $jabatanNama = $pegawai->jabatanStruktural?->nama
+            ?: ($levelObj && $levelObj->level < 9 ? $levelObj->nama : ($pegawai->klasifikasiSdm?->nama ?: $pegawai->unitKerja?->nama));
+        $jabfungGolongan = $profile->tunjanganFungsionalDosen?->nama
+            ?: ($pegawai->jabatanFungsional?->nama ?: ($profile->jenjang_pendidikan === 'S3' ? 'III/c' : ($profile->jenjang_pendidikan === 'S2' ? 'III/b' : ($profile->jenjang_pendidikan === 'S1' ? 'III/a' : '-'))));
+
         return [
             'sumber_dana_id' => $profile->sumber_dana_id ?? $periode->sumber_dana_id,
             'nip' => $pegawai->nip,
             'nama_pegawai' => $fullName,
             'unit_kerja_nama' => $pegawai->unitKerja?->nama,
+            'jabatan_nama' => $jabatanNama,
+            'jabfung_golongan' => $jabfungGolongan,
             'jenjang_pendidikan' => $profile->jenjang_pendidikan,
             'masa_kerja_tahun' => $masaKerja,
             'status_pajak_kode' => $statusPajakKode,
@@ -395,6 +407,8 @@ class PayrollCalculationService
             'gaji_pokok' => $gajiPokok,
             'tunjangan_struktural' => $tunjStruktural,
             'tunjangan_fungsional' => $tunjFungsional,
+            'tunjangan_pasangan' => $tunjPasangan,
+            'tunjangan_anak' => $tunjAnak,
             'tunjangan_keluarga' => $tunjKeluarga,
             'tunjangan_transport' => $tunjTransport,
             'tunjangan_rumah' => $tunjRumah,

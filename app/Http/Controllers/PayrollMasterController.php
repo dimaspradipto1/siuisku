@@ -454,6 +454,7 @@ class PayrollMasterController extends Controller
             'potongan_alpa_per_hari' => ['required', 'integer', 'min:0'],
             'potongan_terlambat_per_kejadian' => ['required', 'integer', 'min:0'],
             'cutoff_tanggal' => ['required', 'integer', 'min:1', 'max:28'],
+            'penandatangan_slip' => ['nullable', 'string', 'max:150'],
         ]);
 
         ParameterPayroll::current()->update($validated);

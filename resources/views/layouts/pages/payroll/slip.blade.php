@@ -1,3 +1,15 @@
+@php
+  $param = \App\Models\ParameterPayroll::current();
+  $penandatangan = $param->penandatangan_slip ?: 'Maya Novitasari, S.KOM., MM';
+  $rupiah = static fn (int|float $v): string => 'Rp '.number_format((float) $v, 2, ',', '.');
+  $tunjPasangan = $item->tunjangan_pasangan ?: $item->tunjangan_keluarga;
+  $tunjAnak = $item->tunjangan_anak ?? 0;
+  $totalPinjaman = (int) $item->potongan_pinjaman_bank + (int) $item->potongan_pinjaman_yayasan;
+  $bulanLabel = $item->periode?->bulan
+      ? mb_strtoupper(\Carbon\Carbon::create($item->periode->tahun, $item->periode->bulan, 1)->translatedFormat('F Y'))
+      : mb_strtoupper($item->periode?->nama ?: '-');
+  $tanggalSlip = ($item->periode?->tanggal_selesai ?? $item->periode?->tanggal_bayar ?? now())->translatedFormat('d F Y');
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -7,7 +19,7 @@
   <style>
     @page {
       size: A4 portrait;
-      margin: 12mm;
+      margin: 12mm 14mm;
     }
 
     * {
@@ -16,144 +28,252 @@
     }
 
     body {
+      font-family: Arial, Helvetica, sans-serif;
       font-size: 12px;
-      background: #f8f9fa;
-      color: #212529;
+      background: #e9ecef;
+      color: #111;
     }
 
-    .slip-box {
-      max-width: 780px;
-      margin: 20px auto;
+    .slip-sheet {
+      max-width: 790px;
+      margin: 18px auto;
       background: #fff;
-      border: 1px solid #dee2e6;
-      border-radius: 6px;
-      padding: 24px 28px;
+      padding: 26px 34px 34px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
     }
 
-    .slip-table td {
-      padding: 0.22rem 0.25rem;
+    .kop-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 10px;
+    }
+
+    .kop-logo {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .kop-text {
+      flex: 1;
+      text-align: center;
+      color: #157347;
+      line-height: 1.3;
+    }
+
+    .kop-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .kop-subtitle {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .kop-addr {
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .kop-divider {
+      border-top: 3px solid #157347;
+      border-bottom: 1px solid #157347;
+      height: 5px;
+      margin-bottom: 16px;
+    }
+
+    .slip-heading {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+    }
+
+    .meta-table {
+      width: 100%;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+
+    .meta-table td {
+      padding: 2px 4px;
       vertical-align: top;
     }
 
-    .slip-thp-box {
-      background-color: #d1e7dd !important;
-      border: 1px solid #a3cfbb !important;
-      color: #0a3622 !important;
-      border-radius: 6px;
-      padding: 10px 14px;
+    .slip-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
     }
 
-    .slip-sign-space {
-      height: 58px;
+    .slip-table th,
+    .slip-table td {
+      border: 1px solid #dee2e6;
+      padding: 4px 8px;
+    }
+
+    .slip-table th {
+      background-color: #f8f9fa;
+      font-weight: 700;
+    }
+
+    .slip-table tr.section-row td {
+      font-weight: 700;
+      background-color: #fcfcfc;
+    }
+
+    .slip-table tr.total-row td {
+      font-weight: 700;
+      background-color: #f8f9fa;
+    }
+
+    .sign-block {
+      margin-top: 28px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .sign-inner {
+      width: 240px;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .sign-space {
+      height: 64px;
     }
 
     @media print {
       body {
         background: #fff !important;
         margin: 0;
-        font-size: 11.5px;
       }
 
       .no-print {
         display: none !important;
       }
 
-      .slip-box {
-        border: 1px solid #dee2e6;
-        border-radius: 0;
+      .slip-sheet {
+        box-shadow: none;
         margin: 0;
-        padding: 16px 20px;
+        padding: 0;
         max-width: 100%;
-        width: 100%;
       }
     }
   </style>
 </head>
 <body>
-  <div class="slip-box">
-    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
-      <div class="d-flex align-items-center gap-3">
-        <img src="{{ asset('assets/img/logouis.png') }}" alt="UIS" style="height: 52px;">
-        <div>
-          <div class="fw-bold fs-6">UNIVERSITAS IBNU SINA (UIS)</div>
-          <div class="small text-muted">Jl. Teuku Umar, Lubuk Baja, Kota Batam — Slip Gaji Pegawai</div>
+  <div class="text-center pt-3 no-print">
+    <button type="button" onclick="window.print()" class="btn btn-success btn-sm">
+      Cetak / Simpan PDF
+    </button>
+    <button type="button" onclick="window.close()" class="btn btn-outline-secondary btn-sm ms-1">
+      Tutup
+    </button>
+  </div>
+
+  <div class="slip-sheet">
+    {{-- KOP RESMI YAYASAN PENDIDIKAN IBNU SINA BATAM --}}
+    <div class="kop-wrap">
+      <img src="{{ asset('assets/img/logouis.png') }}" alt="Logo Yayasan" class="kop-logo">
+      <div class="kop-text">
+        <div class="kop-title">YAYASAN PENDIDIKAN IBNU SINA BATAM</div>
+        <div class="kop-subtitle">AVICENNA EDUCATIONAL FOUNDATION</div>
+        <div class="kop-addr">
+          Jalan Teuku Umar, Kec. Lubuk Baja, Lubuk Baja Kota Telp. (0778) 48881714.<br>
+          Email : yapista.ibnusina@gmail.com, Sekretariat Email : yapista@ibnusinabatam.com<br>
+          KOTA BATAM – INDONESIA
         </div>
       </div>
-      <div class="text-end">
-        <div class="fw-bold">{{ $item->periode->nama }}</div>
-        <div class="small text-muted">Cut-off: {{ $item->periode->tanggal_mulai->format('d/m/Y') }} – {{ $item->periode->tanggal_selesai->format('d/m/Y') }}</div>
-        <button type="button" onclick="window.print()" class="btn btn-primary btn-sm mt-1 no-print">Cetak / Simpan PDF</button>
-      </div>
     </div>
+    <div class="kop-divider"></div>
 
-    <div class="row g-2 mb-3 small">
-      <div class="col-6">
-        <div><strong>Nama:</strong> {{ $item->nama_pegawai }}</div>
-        <div><strong>NIP / NUP:</strong> {{ $item->nip ?: '-' }}</div>
-        <div><strong>Unit Kerja:</strong> {{ $item->unit_kerja_nama ?: '-' }}</div>
-      </div>
-      <div class="col-6">
-        <div><strong>Pendidikan / Masa Kerja:</strong> {{ $item->jenjang_pendidikan }} / {{ $item->masa_kerja_tahun }} tahun</div>
-        <div><strong>Status Pajak:</strong> {{ $item->status_pajak_kode }} (TER {{ $item->kategori_ter }} — {{ number_format($item->tarif_ter_persen, 2) }}%)</div>
-        <div><strong>Rekening:</strong> {{ $item->pegawai?->bank?->nama ?: '-' }} {{ $item->pegawai?->no_rekening ?: '' }}</div>
-      </div>
-    </div>
+    <div class="slip-heading">SLIP GAJI</div>
 
-    <div class="row g-4">
-      <div class="col-6">
-        <h6 class="fw-bold text-success border-bottom pb-1 mb-2">A. PENDAPATAN</h6>
-        <table class="table table-sm table-borderless slip-table mb-0">
-          <tr><td>Gaji Pokok</td><td class="text-end text-nowrap">Rp {{ number_format($item->gaji_pokok, 0, ',', '.') }}</td></tr>
-          <tr><td>Tunjangan Struktural (Lv.{{ $item->level_struktural }})</td><td class="text-end text-nowrap">Rp {{ number_format($item->tunjangan_struktural, 0, ',', '.') }}</td></tr>
-          <tr><td>Tunjangan Fungsional</td><td class="text-end text-nowrap">Rp {{ number_format($item->tunjangan_fungsional, 0, ',', '.') }}</td></tr>
-          <tr><td>Tunjangan Keluarga</td><td class="text-end text-nowrap">Rp {{ number_format($item->tunjangan_keluarga, 0, ',', '.') }}</td></tr>
-          <tr><td>Tunjangan Transportasi</td><td class="text-end text-nowrap">Rp {{ number_format($item->tunjangan_transport, 0, ',', '.') }}</td></tr>
-          <tr><td>Tunjangan Rumah</td><td class="text-end text-nowrap">Rp {{ number_format($item->tunjangan_rumah, 0, ',', '.') }}</td></tr>
-          @if ($item->insentif > 0)
-            <tr><td>Insentif / Honor Tambahan</td><td class="text-end text-nowrap">Rp {{ number_format($item->insentif, 0, ',', '.') }}</td></tr>
-          @endif
-          <tr class="border-top fw-bold"><td>Total Penghasilan Bruto</td><td class="text-end text-nowrap">Rp {{ number_format($item->penghasilan_bruto, 0, ',', '.') }}</td></tr>
-        </table>
-      </div>
-      <div class="col-6">
-        <h6 class="fw-bold text-danger border-bottom pb-1 mb-2">B. POTONGAN</h6>
-        <table class="table table-sm table-borderless slip-table mb-0">
-          <tr><td>Iuran JHT Pegawai (2%)</td><td class="text-end text-nowrap">Rp {{ number_format($item->iuran_jht, 0, ',', '.') }}</td></tr>
-          <tr><td>Iuran Pensiun / JP Pegawai (1%)</td><td class="text-end text-nowrap">Rp {{ number_format($item->iuran_jp, 0, ',', '.') }}</td></tr>
-          <tr><td>Iuran BPJS Kesehatan</td><td class="text-end text-nowrap">Rp {{ number_format($item->iuran_bpjs_kes, 0, ',', '.') }}</td></tr>
-          <tr><td>PPh 21 (TER {{ number_format($item->tarif_ter_persen, 2) }}%)</td><td class="text-end text-nowrap">Rp {{ number_format($item->pph21, 0, ',', '.') }}</td></tr>
-          <tr><td>Potongan Pengajian</td><td class="text-end text-nowrap">Rp {{ number_format($item->potongan_pengajian, 0, ',', '.') }}</td></tr>
-          @if ($item->potongan_infaq > 0)<tr><td>Potongan Infaq</td><td class="text-end text-nowrap">Rp {{ number_format($item->potongan_infaq, 0, ',', '.') }}</td></tr>@endif
-          @if ($item->potongan_kehadiran > 0)<tr><td>Potongan Kehadiran ({{ $item->hari_alpa }} alpa, {{ $item->kali_terlambat }} telat)</td><td class="text-end text-nowrap">Rp {{ number_format($item->potongan_kehadiran, 0, ',', '.') }}</td></tr>@endif
-          @if ($item->potongan_pinjaman_bank > 0)<tr><td>Cicilan Pinjaman Bank</td><td class="text-end text-nowrap">Rp {{ number_format($item->potongan_pinjaman_bank, 0, ',', '.') }}</td></tr>@endif
-          @if ($item->potongan_pinjaman_yayasan > 0)<tr><td>Cicilan Pinjaman Yayasan</td><td class="text-end text-nowrap">Rp {{ number_format($item->potongan_pinjaman_yayasan, 0, ',', '.') }}</td></tr>@endif
-          @if ($item->potongan_lainnya > 0)<tr><td>Potongan Lainnya</td><td class="text-end text-nowrap">Rp {{ number_format($item->potongan_lainnya, 0, ',', '.') }}</td></tr>@endif
-          <tr class="border-top fw-bold"><td>Total Potongan</td><td class="text-end text-nowrap">Rp {{ number_format($item->total_potongan, 0, ',', '.') }}</td></tr>
-        </table>
-      </div>
-    </div>
+    {{-- IDENTITAS PEGAWAI --}}
+    <table class="meta-table">
+      <tr>
+        <td style="width: 10%;">Nama</td>
+        <td style="width: 2%;">:</td>
+        <td style="width: 44%;">{{ mb_strtoupper($item->nama_pegawai) }}</td>
+        <td style="width: 18%;">Jabfung Golongan</td>
+        <td style="width: 2%;">:</td>
+        <td style="width: 24%;">{{ $item->jabfung_golongan ?: '-' }}</td>
+      </tr>
+      <tr>
+        <td>Jabatan</td>
+        <td>:</td>
+        <td>{{ $item->jabatan_nama ?: ($item->unit_kerja_nama ?: '-') }}</td>
+        <td>MKG</td>
+        <td>:</td>
+        <td>{{ $item->masa_kerja_tahun }}</td>
+      </tr>
+      <tr>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td>Bulan</td>
+        <td>:</td>
+        <td>{{ $bulanLabel }}</td>
+      </tr>
+    </table>
 
-    <div class="slip-thp-box d-flex justify-content-between align-items-center mt-3 mb-2">
-      <span class="fw-bold">GAJI BERSIH / TAKE HOME PAY (A − B)</span>
-      <span class="fs-5 fw-bold">Rp {{ number_format($item->take_home_pay, 0, ',', '.') }}</span>
-    </div>
+    {{-- TABEL RINCIAN 1–17 SESUAI SLIP RESMI YAYASAN --}}
+    <table class="slip-table">
+      <thead>
+        <tr>
+          <th style="width: 6%;" class="text-center">No</th>
+          <th style="width: 60%;">Keterangan</th>
+          <th style="width: 34%;">Nominal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="text-center">1</td><td>Gaji Pokok</td><td>{{ $rupiah($item->gaji_pokok) }}</td></tr>
+        <tr><td class="text-center">2</td><td>Tunjangan Jabatan Struktural</td><td>{{ $rupiah($item->tunjangan_struktural) }}</td></tr>
+        <tr><td class="text-center">3</td><td>Tunjangan Fungsional</td><td>{{ $rupiah($item->tunjangan_fungsional) }}</td></tr>
+        <tr><td class="text-center">4</td><td>Tunjangan Transportasi</td><td>{{ $rupiah($item->tunjangan_transport) }}</td></tr>
+        <tr><td class="text-center">5</td><td>Tunjangan Rumah</td><td>{{ $rupiah($item->tunjangan_rumah) }}</td></tr>
 
-    @if ($item->catatan)
-      <div class="small text-muted mb-3">Catatan: {{ $item->catatan }}</div>
-    @endif
+        <tr class="section-row"><td></td><td>Tunjangan Keluarga</td><td></td></tr>
+        <tr><td class="text-center">6</td><td>Suami/Istri (10%)</td><td>{{ $rupiah($tunjPasangan) }}</td></tr>
+        <tr><td class="text-center">7</td><td>Anak (2%)</td><td>{{ $rupiah($tunjAnak) }}</td></tr>
 
-    <div class="row mt-4 pt-2 small text-center">
-      <div class="col-6">
-        <div>Diterima oleh,</div>
-        <div>Pegawai</div>
-        <div class="slip-sign-space"></div>
-        <div class="fw-bold">{{ $item->nama_pegawai }}</div>
-      </div>
-      <div class="col-6">
-        <div>Batam, {{ ($item->periode->tanggal_bayar ?? now())->translatedFormat('d F Y') }}</div>
-        <div>Bagian Keuangan / BAUK UIS</div>
-        <div class="slip-sign-space"></div>
-        <div class="fw-bold">___________________________</div>
+        <tr class="section-row"><td></td><td>Pendapatan Lain Lain</td><td></td></tr>
+        <tr><td class="text-center">8</td><td>Insentif</td><td>{{ $rupiah($item->insentif) }}</td></tr>
+
+        <tr class="section-row"><td></td><td>Potongan :</td><td></td></tr>
+        <tr><td class="text-center">9</td><td>Iuran JHT</td><td>{{ $rupiah($item->iuran_jht) }}</td></tr>
+        <tr><td class="text-center">10</td><td>Iuran Pensiun</td><td>{{ $rupiah($item->iuran_jp) }}</td></tr>
+        <tr><td class="text-center">11</td><td>Iuran Kesehatan (1%)</td><td>{{ $rupiah($item->iuran_bpjs_kes) }}</td></tr>
+        <tr><td class="text-center">12</td><td>Potongan Pengajian</td><td>{{ $rupiah($item->potongan_pengajian) }}</td></tr>
+        <tr><td class="text-center">13</td><td>Pajak PPH 21</td><td>{{ $rupiah($item->pph21) }}</td></tr>
+
+        <tr class="section-row"><td></td><td>Potongan Lain Lain :</td><td></td></tr>
+        <tr><td class="text-center">14</td><td>Potongan Pinjaman</td><td>{{ $rupiah($totalPinjaman) }}</td></tr>
+        <tr><td class="text-center">15</td><td>Zakat</td><td>{{ $rupiah($item->potongan_infaq) }}</td></tr>
+        <tr><td class="text-center">16</td><td>Potongan Lainnya</td><td>{{ $rupiah($item->potongan_lainnya) }}</td></tr>
+        <tr><td class="text-center">17</td><td>Potongan Kehadiran</td><td>{{ $rupiah($item->potongan_kehadiran) }}</td></tr>
+
+        <tr class="total-row">
+          <td></td>
+          <td>Total Gaji Setelah Pajak</td>
+          <td>{{ $rupiah($item->take_home_pay) }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    {{-- TANDA TANGAN YAYASAN --}}
+    <div class="sign-block">
+      <div class="sign-inner">
+        <div>Batam, {{ $tanggalSlip }}</div>
+        <div class="sign-space"></div>
+        <div class="fw-bold">{{ $penandatangan }}</div>
       </div>
     </div>
   </div>

@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
     'potongan_alpa_per_hari',
     'potongan_terlambat_per_kejadian',
     'cutoff_tanggal',
+    'penandatangan_slip',
 ])]
 class ParameterPayroll extends Model
 {
@@ -82,6 +83,7 @@ class ParameterPayroll extends Model
             'potongan_alpa_per_hari' => 100000,
             'potongan_terlambat_per_kejadian' => 25000,
             'cutoff_tanggal' => 25,
+            'penandatangan_slip' => 'Maya Novitasari, S.KOM., MM',
         ]);
     }
 }
