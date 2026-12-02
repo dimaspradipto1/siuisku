@@ -17,6 +17,15 @@
       padding: 0.2rem 0.4rem;
       font-size: 11px;
     }
+
+    .pegawai-status-legend {
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .pegawai-status-legend .pegawai-status-legend-title {
+      font-size: 11px;
+    }
   </style>
 @endpush
 
@@ -222,12 +231,12 @@
               <div class="table-responsive pegawai-table-wrap">
                 {!! $dataTable->table() !!}
               </div>
-              <div class="mt-2 border-start border-4 border-warning bg-warning-subtle text-body px-3 py-2" role="note" aria-labelledby="statusPegawaiLegendTitle">
-                <div id="statusPegawaiLegendTitle" class="fw-bold small mb-1">Status</div>
-                <div class="row g-1 small">
-                  <div class="col-12 col-sm-6 col-md-3">- : -- Pilih Status --</div>
+              <div class="mt-2 border-start border-4 border-warning bg-warning-subtle text-body px-3 py-2 pegawai-status-legend" role="note" aria-labelledby="statusPegawaiLegendTitle">
+                <div id="statusPegawaiLegendTitle" class="fw-bold mb-1 pegawai-status-legend-title">Status</div>
+                <div class="row g-1">
+                  <div class="col-6 col-sm-4 col-md-3">- : -- Pilih Status --</div>
                   @foreach ($statusAktifLegend as $status)
-                    <div class="col-12 col-sm-6 col-md-3">{{ $status->kode }} : {{ $status->nama }}</div>
+                    <div class="col-6 col-sm-4 col-md-3">{{ $status->kode }} : {{ $status->nama }}</div>
                   @endforeach
                 </div>
               </div>
