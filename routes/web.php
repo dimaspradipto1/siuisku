@@ -491,6 +491,8 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     // Portal Pegawai (Role Pengguna / Employee Self-Service)
     Route::prefix('portal')->name('portal.')->controller(PortalPegawaiController::class)->group(function () {
         Route::get('biodata', 'biodata')->name('biodata');
+        Route::get('biodata/photo', 'photo')->name('biodata.photo');
+        Route::post('biodata/photo', 'updatePhoto')->name('biodata.photo.update');
         Route::get('kehadiran', 'kehadiran')->name('kehadiran');
         Route::get('cuti', 'cuti')->name('cuti');
         Route::post('cuti', 'cutiStore')->name('cuti.store');

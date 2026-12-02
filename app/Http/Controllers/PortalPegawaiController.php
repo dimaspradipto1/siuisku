@@ -25,7 +25,9 @@ use App\Models\RiwayatPendidikanFormal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PortalPegawaiController extends Controller
 {
@@ -49,6 +51,14 @@ class PortalPegawaiController extends Controller
                 'bank',
                 'golonganDarah',
                 'suku',
+                'atasanPegawai',
+                'alamatProvinsi',
+                'alamatKabupatenKota',
+                'alamatKecamatan',
+                'negara',
+                'ktpProvinsi',
+                'ktpKabupatenKota',
+                'ktpKecamatan',
                 'currentHomebase.homebaseUnit',
             ])
             ->where('user_id', $user->id)
@@ -61,6 +71,42 @@ class PortalPegawaiController extends Controller
         return view('layouts.pages.portal.biodata', [
             'pegawai' => $this->resolvePegawai($request),
         ]);
+    }
+
+    public function photo(Request $request): BinaryFileResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $filePath = $pegawai?->foto_path;
+        abort_unless(is_string($filePath) && Storage::disk('local')->exists($filePath), 404);
+
+        return response()->file(Storage::disk('local')->path($filePath), [
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function updatePhoto(Request $request): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        abort_unless($pegawai !== null, 403, 'Akun Anda belum tertaut ke data pegawai.');
+
+        $validated = $request->validate([
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'foto.required' => 'Pilih file foto terlebih dahulu.',
+            'foto.image' => 'File harus berupa gambar.',
+            'foto.mimes' => 'Foto harus berformat JPG, JPEG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        $oldPath = $pegawai->foto_path;
+        $newPath = Storage::disk('local')->putFile("pegawai/{$pegawai->id}", $validated['foto']);
+        $pegawai->update(['foto_path' => $newPath]);
+
+        if (is_string($oldPath) && $oldPath !== '' && $oldPath !== $newPath && Storage::disk('local')->exists($oldPath)) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        return redirect()->route('portal.biodata')->with('success', 'Foto profil berhasil diperbarui.');
     }
 
     public function kehadiran(Request $request): View
