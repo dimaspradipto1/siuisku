@@ -210,28 +210,26 @@
                 <div class="card-body">
                   <div class="row g-3">
                     <div class="col-md-6">
-                      <label for="password" class="form-label required">Password</label>
+                      <label for="password" class="form-label">Password <small class="text-muted">(Default: password)</small></label>
                       <input
                         type="password"
                         id="password"
                         name="password"
                         class="form-control @error('password') is-invalid @enderror"
-                        placeholder="Minimal 6 karakter"
-                        required
+                        placeholder="Kosongkan untuk default: password"
                       >
                       @error('password')
                         <div class="invalid-feedback">{{ $message }}</div>
                       @enderror
                     </div>
                     <div class="col-md-6">
-                      <label for="password_confirmation" class="form-label required">Konfirmasi Password</label>
+                      <label for="password_confirmation" class="form-label">Konfirmasi Password</label>
                       <input
                         type="password"
                         id="password_confirmation"
                         name="password_confirmation"
                         class="form-control"
-                        placeholder="Ulangi password"
-                        required
+                        placeholder="Kosongkan jika pakai default"
                       >
                     </div>
                   </div>

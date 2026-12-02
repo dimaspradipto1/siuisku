@@ -44,7 +44,7 @@ class UserRequest extends FormRequest
             'roles' => ['nullable', 'string', 'max:100'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'password' => [
-                $isUpdate ? 'nullable' : 'required',
+                'nullable',
                 'string',
                 'min:6',
                 'confirmed',

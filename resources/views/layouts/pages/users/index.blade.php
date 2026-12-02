@@ -184,14 +184,14 @@
                                                 value="{{ old('email') }}" placeholder="name@uis.ac.id" required>
                                         </div>
                                         <div class="col-sm-6">
-                                            <label class="form-label">Password</label>
+                                            <label class="form-label">Password <small class="text-muted">(Default: password)</small></label>
                                             <input type="password" name="password" class="form-control"
-                                                placeholder="Minimal 6 karakter" required>
+                                                placeholder="Kosongkan untuk default: password">
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="form-label">Confirm Password</label>
                                             <input type="password" name="password_confirmation" class="form-control"
-                                                placeholder="Ulangi password" required>
+                                                placeholder="Kosongkan jika pakai default">
                                         </div>
                                     </div>
                                 </div>

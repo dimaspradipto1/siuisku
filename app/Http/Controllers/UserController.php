@@ -81,7 +81,7 @@ class UserController extends Controller
             'email' => $validated['email'],
             'roles' => $primaryRoleLabel,
             'photo' => $photoPath,
-            'password' => $validated['password'],
+            'password' => filled($validated['password'] ?? null) ? $validated['password'] : 'password',
         ]);
 
         $this->syncUserRoles($created, $assignments);
