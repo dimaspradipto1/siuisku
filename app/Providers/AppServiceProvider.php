@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Modul;
+use App\Services\HeaderNotificationService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -31,14 +32,18 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        View::composer('layouts.dashboard.header', function ($view): void {
+        View::composer(['layouts.dashboard.header', 'layouts.dashboard.template'], function ($view): void {
             $headerModules = Auth::check()
                 ? Auth::user()->accessibleModules()
                 : (Schema::hasTable('moduls')
                     ? Modul::query()->where('is_active', true)->orderBy('urutan')->orderBy('id')->get()
                     : collect());
 
+            $notificationData = app(HeaderNotificationService::class)->forUser(Auth::user(), 8);
+
             $view->with('headerModules', $headerModules);
+            $view->with('headerNotifications', $notificationData['items']);
+            $view->with('headerUnreadNotificationCount', $notificationData['unread_count']);
         });
     }
 }

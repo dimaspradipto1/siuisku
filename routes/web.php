@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\GlobalSearchController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\AgamaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BackupController;
@@ -389,5 +391,15 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     Route::prefix('activity')->name('activity.')->controller(ActivityLogController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('export', 'export')->name('export');
+    });
+
+    Route::prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('read-all', 'markAllRead')->name('read-all');
+    });
+
+    Route::prefix('search')->name('global-search.')->controller(GlobalSearchController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('suggest', 'suggest')->name('suggest');
     });
 });

@@ -1,7 +1,7 @@
   <!-- Header -->
   <header class="header">
     <div class="header-left">
-      <a href="index.html" class="header-logo">
+      <a href="{{ route('dashboard') }}" class="header-logo">
         <img src="{{ asset('assets/img/logouis.png') }}" alt="SIUISKU">
         <span>SIUISKU</span>
       </a>
@@ -11,12 +11,26 @@
       <i class="bi bi-layout-sidebar-inset"></i>
     </button>
 
-    <div class="header-search">
-      <form class="search-form" action="search-results.html" method="GET">
+    <div class="header-search position-relative">
+      <form id="globalSearchForm" class="search-form" action="{{ route('global-search.index') }}" method="GET">
         <i class="bi bi-search search-icon"></i>
-        <input type="search" name="q" placeholder="Search users, invoices, tickets..." autocomplete="off">
+        <input
+          id="globalSearchInput"
+          type="search"
+          name="q"
+          value="{{ request()->routeIs('global-search.*') ? request('q') : '' }}"
+          placeholder="Cari menu, pegawai (NIP/Nama), unit kerja..."
+          autocomplete="off"
+          data-suggest-url="{{ route('global-search.suggest') }}"
+          data-search-url="{{ route('global-search.index') }}"
+        >
         <kbd class="search-shortcut">/</kbd>
       </form>
+      <div
+        id="globalSearchDropdown"
+        class="dropdown-menu w-100 shadow-lg border mt-1 p-0"
+        style="display: none; max-height: 420px; overflow-y: auto; z-index: 1080;"
+      ></div>
     </div>
 
     <div class="header-right">
@@ -58,109 +72,53 @@
             <i class="ph-light ph-sun theme-icon-light"></i>
           </button>
 
-          <div class="header-action-wrap dropdown messages-dropdown">
-            <button class="header-action dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Messages">
-              <i class="bi bi-chat-left-text"></i>
-              <span class="header-badge">5</span>
-            </button>
-            <div class="dropdown-menu dropdown-menu-end messages-menu">
-              <div class="notification-header">
-                <div>
-                  <h6>Messages</h6>
-                  <span class="notification-count">5 new messages</span>
-                </div>
-                <a href="apps-chat.html" class="notification-mark-read">Open chat</a>
-              </div>
-              <div class="notification-list">
-                <a href="apps-chat.html" class="notification-item unread">
-                  <span class="notification-dot"></span>
-                  <img src="assets/img/avatars/avatar-2.webp" alt="" class="notification-avatar">
-                  <div class="notification-content">
-                    <div class="notification-title">Mia Rodriguez</div>
-                    <div class="notification-text">Can you review the analytics wireframe today?</div>
-                    <span class="notification-time">2m ago</span>
-                  </div>
-                </a>
-                <a href="apps-chat.html" class="notification-item unread">
-                  <span class="notification-dot"></span>
-                  <img src="assets/img/avatars/avatar-3.webp" alt="" class="notification-avatar">
-                  <div class="notification-content">
-                    <div class="notification-title">Dev Channel</div>
-                    <div class="notification-text">Build passed. Ready for production deploy.</div>
-                    <span class="notification-time">12m ago</span>
-                  </div>
-                </a>
-                <a href="apps-chat.html" class="notification-item unread">
-                  <span class="notification-dot"></span>
-                  <img src="assets/img/avatars/avatar-4.webp" alt="" class="notification-avatar">
-                  <div class="notification-content">
-                    <div class="notification-title">Sarah Kim</div>
-                    <div class="notification-text">Shared a file: Q1-forecast-report.pdf</div>
-                    <span class="notification-time">35m ago</span>
-                  </div>
-                </a>
-              </div>
-              <div class="notification-footer">
-                <a href="apps-chat.html">View all messages <i class="bi bi-arrow-right"></i></a>
-              </div>
-            </div>
-          </div>
-
           <div class="header-action-wrap dropdown notification-dropdown">
-            <button class="header-action dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
+            <button class="header-action dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi">
               <i class="bi bi-bell"></i>
-              <span class="header-badge">4</span>
+              <span
+                id="headerNotificationBadge"
+                class="header-badge {{ ($headerUnreadNotificationCount ?? 0) === 0 ? 'd-none' : '' }}"
+              >{{ $headerUnreadNotificationCount ?? 0 }}</span>
             </button>
             <div class="dropdown-menu dropdown-menu-end notification-menu">
               <div class="notification-header">
                 <div>
-                  <h6>Notifications</h6>
-                  <span class="notification-count">4 unread</span>
+                  <h6>Notifikasi</h6>
+                  <span id="headerNotificationCountText" class="notification-count">{{ $headerUnreadNotificationCount ?? 0 }} belum dibaca</span>
                 </div>
-                <a href="#" class="notification-mark-read" data-notification-action="mark-all-read">Mark all read</a>
+                <a
+                  href="{{ route('notifications.read-all') }}"
+                  id="headerMarkAllRead"
+                  class="notification-mark-read"
+                  data-read-all-url="{{ route('notifications.read-all') }}"
+                >Tandai dibaca</a>
               </div>
 
               <div class="notification-list">
-                <div class="notification-item unread">
-                  <span class="notification-dot"></span>
-                  <div class="notification-icon info"><i class="bi bi-rocket-takeoff"></i></div>
-                  <div class="notification-content">
-                    <div class="notification-title">Deploy Ready</div>
-                    <div class="notification-text">Sprint 24 release has passed QA checks.</div>
-                    <span class="notification-time">5m ago</span>
+                @forelse ($headerNotifications ?? [] as $notif)
+                  <a href="{{ $notif['url'] }}" class="notification-item {{ $notif['unread'] ? 'unread' : '' }}">
+                    @if ($notif['unread'])
+                      <span class="notification-dot"></span>
+                    @endif
+                    <div class="notification-icon {{ $notif['type'] }}">
+                      <i class="bi {{ $notif['icon'] }}"></i>
+                    </div>
+                    <div class="notification-content">
+                      <div class="notification-title">{{ $notif['title'] }}</div>
+                      <div class="notification-text">{{ $notif['text'] }}</div>
+                      <span class="notification-time">{{ $notif['time'] }}</span>
+                    </div>
+                  </a>
+                @empty
+                  <div class="text-center text-muted small py-4 px-3">
+                    <i class="bi bi-bell-slash d-block fs-4 mb-1"></i>
+                    Belum ada notifikasi baru.
                   </div>
-                </div>
-                <div class="notification-item unread">
-                  <span class="notification-dot"></span>
-                  <img src="assets/img/avatars/avatar-2.webp" alt="" class="notification-avatar">
-                  <div class="notification-content">
-                    <div class="notification-title">Mia sent feedback</div>
-                    <div class="notification-text">Please review the updated dashboard card hierarchy.</div>
-                    <span class="notification-time">21m ago</span>
-                  </div>
-                </div>
-                <div class="notification-item unread">
-                  <span class="notification-dot"></span>
-                  <div class="notification-icon warning"><i class="bi bi-exclamation-triangle"></i></div>
-                  <div class="notification-content">
-                    <div class="notification-title">Storage threshold</div>
-                    <div class="notification-text">Media bucket reached 81% utilization.</div>
-                    <span class="notification-time">58m ago</span>
-                  </div>
-                </div>
-                <div class="notification-item unread">
-                  <span class="notification-dot"></span>
-                  <div class="notification-icon success"><i class="bi bi-check2-circle"></i></div>
-                  <div class="notification-content">
-                    <div class="notification-title">Payment received</div>
-                    <div class="notification-text">Invoice #INV-3921 was settled successfully.</div>
-                    <span class="notification-time">2h ago</span>
-                  </div>
-                </div>
+                @endforelse
               </div>
 
               <div class="notification-footer">
-                <a href="notifications.html">Open notification center <i class="bi bi-arrow-right"></i></a>
+                <a href="{{ route('notifications.index') }}">Buka pusat notifikasi <i class="bi bi-arrow-right"></i></a>
               </div>
             </div>
           </div>
@@ -195,9 +153,9 @@
                 <span class="user-menu-icon"><i class="bi bi-person"></i></span>
                 <span>My Profile</span>
               </a>
-              <a class="user-menu-item" href="settings.html">
-                <span class="user-menu-icon"><i class="bi bi-sliders"></i></span>
-                <span>Preferences</span>
+              <a class="user-menu-item {{ request()->routeIs('notifications.*') ? 'active' : '' }}" href="{{ route('notifications.index') }}">
+                <span class="user-menu-icon"><i class="bi bi-bell"></i></span>
+                <span>Notifikasi</span>
               </a>
               <a class="user-menu-item {{ request()->routeIs('activity.*') ? 'active' : '' }}" href="{{ route('activity.index') }}">
                 <span class="user-menu-icon"><i class="bi bi-activity"></i></span>

@@ -84,8 +84,8 @@
     @include('layouts.dashboard.header')
 
     <div class="mobile-search">
-        <form class="search-form" action="search-results.html" method="GET">
-            <input type="search" name="q" placeholder="Search..." autocomplete="off">
+        <form class="search-form" action="{{ route('global-search.index') }}" method="GET">
+            <input type="search" name="q" value="{{ request()->routeIs('global-search.*') ? request('q') : '' }}" placeholder="Cari menu, pegawai, unit kerja..." autocomplete="off">
             <button type="submit"><i class="bi bi-search"></i></button>
         </form>
     </div>
@@ -98,20 +98,17 @@
                 <span class="mobile-menu-label">Theme</span>
             </button>
 
-            <a href="notifications.html" class="mobile-menu-item">
+            <a href="{{ route('notifications.index') }}" class="mobile-menu-item">
                 <i class="bi bi-bell"></i>
-                <span class="badge">4</span>
-                <span class="mobile-menu-label">Alerts</span>
+                @if (($headerUnreadNotificationCount ?? 0) > 0)
+                    <span class="badge">{{ $headerUnreadNotificationCount }}</span>
+                @endif
+                <span class="mobile-menu-label">Notifikasi</span>
             </a>
 
-            <a href="apps-chat.html" class="mobile-menu-item">
-                <i class="bi bi-chat-left-text"></i>
-                <span class="mobile-menu-label">Messages</span>
-            </a>
-
-            <a href="apps-chat.html" class="mobile-menu-item">
-                <i class="bi bi-chat-dots"></i>
-                <span class="mobile-menu-label">Chat</span>
+            <a href="{{ route('activity.index') }}" class="mobile-menu-item">
+                <i class="bi bi-activity"></i>
+                <span class="mobile-menu-label">Aktivitas</span>
             </a>
 
             <a href="{{ route('profile.index') }}" class="mobile-menu-item">
@@ -119,9 +116,9 @@
                 <span class="mobile-menu-label">Profile</span>
             </a>
 
-            <a href="settings.html" class="mobile-menu-item">
-                <i class="bi bi-sliders"></i>
-                <span class="mobile-menu-label">Settings</span>
+            <a href="{{ route('modul') }}" class="mobile-menu-item">
+                <i class="bi bi-grid"></i>
+                <span class="mobile-menu-label">Modul</span>
             </a>
 
             <a href="{{ route('logout') }}" class="mobile-menu-item mobile-menu-item-danger">
@@ -483,6 +480,158 @@
                             colors: [newSurfaceColor]
                         }
                     });
+                }
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const csrfToken = @json(csrf_token());
+
+            // 1. Header Notifications: Mark all read via AJAX
+            const markAllReadBtn = document.getElementById('headerMarkAllRead');
+            markAllReadBtn?.addEventListener('click', function (event) {
+                event.preventDefault();
+                const url = markAllReadBtn.dataset.readAllUrl;
+                if (!url) return;
+
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                })
+                    .then((response) => (response.ok ? response.json() : null))
+                    .then(() => {
+                        const badge = document.getElementById('headerNotificationBadge');
+                        const countText = document.getElementById('headerNotificationCountText');
+                        if (badge) {
+                            badge.textContent = '0';
+                            badge.classList.add('d-none');
+                        }
+                        if (countText) {
+                            countText.textContent = '0 belum dibaca';
+                        }
+                        document.querySelectorAll('.notification-menu .notification-item.unread').forEach((item) => {
+                            item.classList.remove('unread');
+                            item.querySelector('.notification-dot')?.remove();
+                        });
+                    })
+                    .catch(() => {});
+            });
+
+            // 2. Global Header Search with live suggestions & "/" shortcut
+            const searchInput = document.getElementById('globalSearchInput');
+            const searchDropdown = document.getElementById('globalSearchDropdown');
+            let searchTimer = null;
+            let searchAbort = null;
+
+            const escapeHtml = (value) => String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+
+            const hideSearchDropdown = () => {
+                if (searchDropdown) {
+                    searchDropdown.style.display = 'none';
+                }
+            };
+
+            const renderSection = (title, items, iconDefault) => {
+                if (!items || !items.length) return '';
+                const rows = items.map((item) => `
+                    <a href="${escapeHtml(item.url)}" class="dropdown-item d-flex align-items-start gap-2 py-2 text-wrap">
+                        <i class="bi ${escapeHtml(item.icon || iconDefault)} text-primary mt-1"></i>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold small">${escapeHtml(item.title)}</div>
+                            ${item.subtitle || item.category ? `<div class="text-muted" style="font-size: 11px;">${escapeHtml(item.subtitle || item.category)}</div>` : ''}
+                        </div>
+                    </a>
+                `).join('');
+                return `<div class="px-3 py-1 bg-light text-muted fw-semibold border-bottom" style="font-size: 11px;">${escapeHtml(title)}</div>${rows}`;
+            };
+
+            const runSuggest = (keyword) => {
+                if (!searchInput || !searchDropdown) return;
+                const suggestUrl = searchInput.dataset.suggestUrl;
+                const searchUrl = searchInput.dataset.searchUrl;
+                if (!suggestUrl) return;
+
+                if (searchAbort) searchAbort.abort();
+                searchAbort = new AbortController();
+
+                fetch(`${suggestUrl}?q=${encodeURIComponent(keyword)}`, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: searchAbort.signal,
+                })
+                    .then((res) => (res.ok ? res.json() : null))
+                    .then((data) => {
+                        if (!data) return;
+                        const html = [
+                            renderSection('Menu & Halaman', data.menus, 'bi-compass'),
+                            renderSection('Data Pegawai', data.pegawais, 'bi-person'),
+                            renderSection('Unit Kerja', data.unit_kerjas, 'bi-building'),
+                            renderSection('Pengguna', data.users, 'bi-person-gear'),
+                        ].join('');
+
+                        if (!html) {
+                            searchDropdown.innerHTML = `
+                                <div class="px-3 py-3 text-center text-muted small">
+                                    Tidak ditemukan hasil untuk "<strong>${escapeHtml(keyword)}</strong>".
+                                </div>
+                            `;
+                        } else {
+                            searchDropdown.innerHTML = `
+                                ${html}
+                                <a href="${escapeHtml(searchUrl)}?q=${encodeURIComponent(keyword)}" class="dropdown-item text-center text-primary fw-semibold small py-2 border-top">
+                                    Lihat semua hasil untuk "${escapeHtml(keyword)}" <i class="bi bi-arrow-right"></i>
+                                </a>
+                            `;
+                        }
+                        searchDropdown.style.display = 'block';
+                    })
+                    .catch(() => {});
+            };
+
+            searchInput?.addEventListener('input', function () {
+                const keyword = this.value.trim();
+                clearTimeout(searchTimer);
+                if (keyword.length < 1) {
+                    hideSearchDropdown();
+                    return;
+                }
+                searchTimer = setTimeout(() => runSuggest(keyword), 200);
+            });
+
+            searchInput?.addEventListener('focus', function () {
+                const keyword = this.value.trim();
+                if (keyword.length >= 1 && searchDropdown && searchDropdown.innerHTML.trim() !== '') {
+                    searchDropdown.style.display = 'block';
+                }
+            });
+
+            document.addEventListener('click', function (event) {
+                if (!event.target.closest('.header-search')) {
+                    hideSearchDropdown();
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    hideSearchDropdown();
+                    return;
+                }
+                const tag = (event.target?.tagName || '').toLowerCase();
+                const isEditable = tag === 'input' || tag === 'textarea' || tag === 'select' || event.target?.isContentEditable;
+                if (event.key === '/' && !isEditable && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                    event.preventDefault();
+                    searchInput?.focus();
+                    searchInput?.select();
                 }
             });
         });
