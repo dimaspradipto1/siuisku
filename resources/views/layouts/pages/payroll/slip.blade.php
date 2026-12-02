@@ -29,11 +29,12 @@
   <link href="{{ asset('assets/vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
   <style>
     @page {
-      size: A4 portrait;
-      margin: 12mm 14mm;
+      size: 210mm 297mm;
+      margin: 15mm 18mm;
     }
 
     * {
+      box-sizing: border-box;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
@@ -46,11 +47,12 @@
     }
 
     .slip-sheet {
-      max-width: 790px;
+      width: 210mm;
+      min-height: 297mm;
       margin: 18px auto;
       background: #fff;
-      padding: 26px 34px 34px;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      padding: 15mm 18mm;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
     }
 
     .kop-wrap {
@@ -174,7 +176,8 @@
         box-shadow: none;
         margin: 0;
         padding: 0;
-        max-width: 100%;
+        width: 100%;
+        min-height: auto;
       }
     }
   </style>
