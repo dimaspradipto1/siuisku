@@ -1,325 +1,96 @@
 @extends('layouts.dashboard.template')
 
 @section('content')
-      <!-- Main Content -->
   <main class="main">
-    <div class="main-content page-dashboard">
-      <div class="page-dashboard">
-        <div class="page-header fx-page-header">
+    <div class="main-content">
+      @if ($roleTier === 'pegawai')
+        {{-- ============================================================
+             DASHBOARD PENGGUNA / PEGAWAI (ESS)
+             ============================================================ --}}
+        @php
+          $pegawai = $portalData['pegawai'];
+          $latestSlip = $portalData['latest_slip'];
+        @endphp
+
+        <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
-            <h1 class="page-title">Growth Command Center</h1>
-            <p class="fx-subtitle">Live commercial performance, delivery health, and engagement signals in one control surface.</p>
+            <h1 class="page-title">{{ $greeting }}, {{ $pegawai?->nama ?: auth()->user()->name }}</h1>
+            <div class="small text-muted">
+              <i class="bi bi-calendar3 me-1"></i>{{ now()->translatedFormat('l, d F Y') }}
+              @if ($pegawai?->unitKerja?->nama)
+                • <span class="fw-semibold text-primary">{{ $pegawai->unitKerja->nama }}</span>
+              @endif
+            </div>
           </div>
-          <div class="page-header-actions">
-            <button class="btn btn-outline-primary btn-sm"><i class="bi bi-download me-1"></i>Export</button>
-            <button class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Create Report</button>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('portal.biodata') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-vcard me-1"></i>Biodata Saya</a>
+            <a href="{{ route('portal.slip-gaji') }}" class="btn btn-success btn-sm"><i class="bi bi-receipt me-1"></i>Slip Gaji Saya</a>
+            <a href="{{ route('portal.cuti') }}" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Ajukan Cuti</a>
           </div>
         </div>
 
         <div class="row g-3 mb-3">
-          <div class="col-xxl-8">
-            <div class="card fx-hero-card h-100">
-              <div class="card-body">
-                <div class="fx-hero-head">
-                  <div>
-                    <div class="fx-overline">Daily Briefing</div>
-                    <h4 class="fx-hero-title">Momentum is strong today</h4>
-                    <p class="fx-hero-text">Revenue is up <strong>12.5%</strong> vs yesterday. Conversion quality improved in paid campaigns and support SLA remains healthy.</p>
-                  </div>
-                  <span class="badge badge-soft-success fx-hero-badge"><i class="bi bi-arrow-up-right"></i> 8.2% QoQ</span>
-                </div>
-
-                <div class="fx-kpi-grid">
-                  <div class="fx-kpi-item">
-                    <span class="fx-kpi-label">Net Revenue</span>
-                    <span class="fx-kpi-value">$48,295</span>
-                    <span class="fx-kpi-trend positive">+12.5%</span>
-                  </div>
-                  <div class="fx-kpi-item">
-                    <span class="fx-kpi-label">Active Users</span>
-                    <span class="fx-kpi-value">5,432</span>
-                    <span class="fx-kpi-trend positive">+5.8%</span>
-                  </div>
-                  <div class="fx-kpi-item">
-                    <span class="fx-kpi-label">Orders</span>
-                    <span class="fx-kpi-value">1,248</span>
-                    <span class="fx-kpi-trend negative">-3.1%</span>
-                  </div>
-                  <div class="fx-kpi-item">
-                    <span class="fx-kpi-label">Conversion</span>
-                    <span class="fx-kpi-value">3.24%</span>
-                    <span class="fx-kpi-trend positive">+1.2%</span>
-                  </div>
-                </div>
-
-                <div class="fx-hero-footer">
-                  <div class="fx-chip-list">
-                    <span class="fx-chip"><i class="bi bi-lightning-charge"></i> Campaign ROI strong</span>
-                    <span class="fx-chip"><i class="bi bi-shield-check"></i> SLA 98.1%</span>
-                    <span class="fx-chip"><i class="bi bi-graph-up"></i> Retention improving</span>
-                  </div>
-                  <a href="dashboard-analytics.html" class="fx-link">Open analytics board <i class="bi bi-arrow-right"></i></a>
-                </div>
-              </div>
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 border-top border-primary">
+              <div class="small text-muted">Status Kepegawaian</div>
+              <div class="fs-6 fw-bold mt-1">{{ $pegawai?->statusAktif?->nama ?: 'Aktif' }}</div>
+              <div class="small text-muted">{{ $pegawai?->hubunganKerja?->nama ?: ($pegawai?->klasifikasiSdm?->nama ?: 'Pegawai UIS') }}</div>
             </div>
           </div>
-
-          <div class="col-xxl-4">
-            <div class="card fx-pulse-card h-100">
-              <div class="card-header">
-                <h5 class="card-title mb-0">Team Pulse</h5>
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 border-top border-info">
+              <div class="small text-muted">Kehadiran Bulan Ini</div>
+              <div class="fs-4 fw-bold text-info mt-1">{{ $portalData['hadir_bulan_ini'] }} <span class="fs-6 fw-normal text-muted">hari</span></div>
+              <a href="{{ route('portal.kehadiran') }}" class="small text-decoration-none">Lihat riwayat presensi →</a>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 border-top border-warning">
+              <div class="small text-muted">Pengajuan Cuti &amp; Izin</div>
+              <div class="fs-4 fw-bold text-warning mt-1">{{ $portalData['total_pengajuan'] }}</div>
+              <a href="{{ route('portal.cuti') }}" class="small text-decoration-none">Kelola pengajuan →</a>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 border-top border-success">
+              <div class="small text-muted">Gaji Bersih Terakhir ({{ $latestSlip?->periode?->nama ?: '-' }})</div>
+              <div class="fs-5 fw-bold text-success mt-1">
+                {{ $latestSlip ? 'Rp '.number_format($latestSlip->take_home_pay, 0, ',', '.') : '-' }}
               </div>
-              <div class="card-body">
-                <div class="fx-pulse-stat">
-                  <span class="fx-pulse-label">Open conversations</span>
-                  <span class="fx-pulse-value">27</span>
-                </div>
-                <div class="fx-pulse-stat">
-                  <span class="fx-pulse-label">Avg. response time</span>
-                  <span class="fx-pulse-value">11m</span>
-                </div>
-                <div class="fx-pulse-stat">
-                  <span class="fx-pulse-label">Critical tickets</span>
-                  <span class="fx-pulse-value">3</span>
-                </div>
-
-                <div class="fx-live-list">
-                  <a href="apps-chat.html" class="fx-live-item">
-                    <img src="assets/img/avatars/avatar-2.webp" alt="" class="fx-live-avatar">
-                    <div>
-                      <div class="fx-live-title">Mia Rodriguez</div>
-                      <div class="fx-live-text">Need approval on revised onboarding copy.</div>
-                    </div>
-                    <span class="fx-live-time">2m</span>
-                  </a>
-                  <a href="apps-chat.html" class="fx-live-item">
-                    <img src="assets/img/avatars/avatar-3.webp" alt="" class="fx-live-avatar">
-                    <div>
-                      <div class="fx-live-title">Dev Channel</div>
-                      <div class="fx-live-text">Build passed and staging checks are complete.</div>
-                    </div>
-                    <span class="fx-live-time">9m</span>
-                  </a>
-                  <a href="apps-chat.html" class="fx-live-item">
-                    <img src="assets/img/avatars/avatar-4.webp" alt="" class="fx-live-avatar">
-                    <div>
-                      <div class="fx-live-title">Support Ops</div>
-                      <div class="fx-live-text">Queue volume is trending above baseline.</div>
-                    </div>
-                    <span class="fx-live-time">14m</span>
-                  </a>
-                </div>
-              </div>
+              @if ($latestSlip)
+                <a href="{{ route('portal.slip-gaji.show', $latestSlip) }}" target="_blank" class="small text-decoration-none">Cetak slip gaji →</a>
+              @else
+                <span class="small text-muted">Belum ada slip diterbitkan</span>
+              @endif
             </div>
           </div>
         </div>
 
-        <div class="row g-3 mb-3">
-          <div class="col-sm-6 col-xl-3">
-            <div class="card fx-mini-stat h-100">
-              <div class="card-body">
-                <span class="fx-mini-icon revenue"><i class="bi bi-currency-dollar"></i></span>
-                <span class="fx-mini-label">MRR</span>
-                <span class="fx-mini-value">$128.4K</span>
-                <span class="fx-mini-meta positive"><i class="bi bi-arrow-up"></i> 7.1%</span>
-              </div>
-            </div>
-          </div>
-          <div class="col-sm-6 col-xl-3">
-            <div class="card fx-mini-stat h-100">
-              <div class="card-body">
-                <span class="fx-mini-icon churn"><i class="bi bi-exclamation-triangle"></i></span>
-                <span class="fx-mini-label">Churn Risk</span>
-                <span class="fx-mini-value">2.8%</span>
-                <span class="fx-mini-meta"><i class="bi bi-dash"></i> Stable</span>
-              </div>
-            </div>
-          </div>
-          <div class="col-sm-6 col-xl-3">
-            <div class="card fx-mini-stat h-100">
-              <div class="card-body">
-                <span class="fx-mini-icon nps"><i class="bi bi-emoji-smile"></i></span>
-                <span class="fx-mini-label">NPS Score</span>
-                <span class="fx-mini-value">58</span>
-                <span class="fx-mini-meta positive"><i class="bi bi-arrow-up"></i> +4</span>
-              </div>
-            </div>
-          </div>
-          <div class="col-sm-6 col-xl-3">
-            <div class="card fx-mini-stat h-100">
-              <div class="card-body">
-                <span class="fx-mini-icon refund"><i class="bi bi-arrow-counterclockwise"></i></span>
-                <span class="fx-mini-label">Refund Rate</span>
-                <span class="fx-mini-value">0.9%</span>
-                <span class="fx-mini-meta positive"><i class="bi bi-arrow-down"></i> -0.2%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="row g-3 mb-3">
-          <div class="col-xl-8">
+        <div class="row g-3">
+          <div class="col-12 col-lg-7">
             <div class="card h-100">
-              <div class="card-header">
-                <h5 class="card-title">Revenue Flow</h5>
-                <div class="card-actions">
-                  <div class="dash-chart-tabs">
-                    <button class="dash-chart-tab active" data-period="monthly">Monthly</button>
-                    <button class="dash-chart-tab" data-period="weekly">Weekly</button>
-                    <button class="dash-chart-tab" data-period="daily">Daily</button>
-                  </div>
-                </div>
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0"><i class="bi bi-wallet2 me-2 text-success"></i>Riwayat Slip Gaji Terakhir</h5>
+                <a href="{{ route('portal.slip-gaji') }}" class="small text-decoration-none">Lihat semua</a>
               </div>
               <div class="card-body">
-                <div class="dash-chart-summary fx-summary-grid">
-                  <div class="dash-chart-summary-item">
-                    <span class="dash-chart-summary-dot" style="background: var(--accent-color);"></span>
-                    <span class="dash-chart-summary-label">Revenue</span>
-                    <span class="dash-chart-summary-value" id="summaryRevenue">$48,295</span>
-                  </div>
-                  <div class="dash-chart-summary-item">
-                    <span class="dash-chart-summary-dot" style="background: var(--success-color);"></span>
-                    <span class="dash-chart-summary-label">Expenses</span>
-                    <span class="dash-chart-summary-value" id="summaryExpenses">$28,450</span>
-                  </div>
-                  <div class="dash-chart-summary-item">
-                    <span class="dash-chart-summary-dot" style="background: var(--warning-color);"></span>
-                    <span class="dash-chart-summary-label">Profit</span>
-                    <span class="dash-chart-summary-value" id="summaryProfit">$19,845</span>
-                  </div>
-                </div>
-                <div class="chart-container" id="revenueChart"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-xl-4">
-            <div class="card mb-3">
-              <div class="card-header">
-                <h5 class="card-title">Traffic Sources</h5>
-              </div>
-              <div class="card-body">
-                <div class="chart-container" id="trafficChart"></div>
-                <div class="dash-traffic-legend">
-                  <div class="dash-traffic-item"><span class="dash-traffic-dot" style="background: var(--accent-color);"></span><span class="dash-traffic-label">Direct</span><span class="dash-traffic-value">42%</span></div>
-                  <div class="dash-traffic-item"><span class="dash-traffic-dot" style="background: var(--success-color);"></span><span class="dash-traffic-label">Organic</span><span class="dash-traffic-value">28%</span></div>
-                  <div class="dash-traffic-item"><span class="dash-traffic-dot" style="background: var(--warning-color);"></span><span class="dash-traffic-label">Referral</span><span class="dash-traffic-value">18%</span></div>
-                  <div class="dash-traffic-item"><span class="dash-traffic-dot" style="background: var(--info-color);"></span><span class="dash-traffic-label">Social</span><span class="dash-traffic-value">12%</span></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <h5 class="card-title">Pipeline Health</h5>
-              </div>
-              <div class="card-body">
-                <div class="fx-pipeline-item">
-                  <div class="fx-pipeline-head"><span>Lead</span><span>$124,500</span></div>
-                  <div class="progress">
-                    <div class="progress-bar" style="width: 100%; background: var(--accent-color);"></div>
-                  </div>
-                </div>
-                <div class="fx-pipeline-item">
-                  <div class="fx-pipeline-head"><span>Qualified</span><span>$98,200</span></div>
-                  <div class="progress">
-                    <div class="progress-bar bg-info" style="width: 75%;"></div>
-                  </div>
-                </div>
-                <div class="fx-pipeline-item">
-                  <div class="fx-pipeline-head"><span>Proposal</span><span>$72,800</span></div>
-                  <div class="progress">
-                    <div class="progress-bar bg-warning" style="width: 55%;"></div>
-                  </div>
-                </div>
-                <div class="fx-pipeline-item">
-                  <div class="fx-pipeline-head"><span>Negotiation</span><span>$48,500</span></div>
-                  <div class="progress">
-                    <div class="progress-bar bg-success" style="width: 35%;"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="row g-3 mb-3">
-          <div class="col-xl-7">
-            <div class="card h-100">
-              <div class="card-header">
-                <h5 class="card-title">Recent Transactions</h5>
-                <div class="card-actions">
-                  <a href="invoice-list.html" class="btn btn-sm btn-outline-primary">View All</a>
-                </div>
-              </div>
-              <div class="card-body p-0">
                 <div class="table-responsive">
-                  <table class="table align-middle mb-0">
-                    <thead>
-                      <tr>
-                        <th>Transaction</th>
-                        <th>Customer</th>
-                        <th>Date</th>
-                        <th>Amount</th>
-                        <th>Status</th>
-                      </tr>
+                  <table class="table table-sm table-hover align-middle mb-0" style="font-size: 12px;">
+                    <thead class="table-light">
+                      <tr><th>Periode</th><th class="text-end">Bruto</th><th class="text-end">Potongan</th><th class="text-end">THP (Bersih)</th><th class="text-center">Slip</th></tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td class="fw-medium">#TXN-2048</td>
-                        <td>
-                          <div class="table-user"><img src="assets/img/avatars/avatar-1.webp" alt="" class="table-user-avatar">
-                            <div class="table-user-name">Alex Thompson</div>
-                          </div>
-                        </td>
-                        <td class="text-muted">Jan 29, 2026</td>
-                        <td class="fw-medium">$1,250.00</td>
-                        <td><span class="badge badge-soft-success">Completed</span></td>
-                      </tr>
-                      <tr>
-                        <td class="fw-medium">#TXN-2047</td>
-                        <td>
-                          <div class="table-user"><img src="assets/img/avatars/avatar-2.webp" alt="" class="table-user-avatar">
-                            <div class="table-user-name">Sarah Wilson</div>
-                          </div>
-                        </td>
-                        <td class="text-muted">Jan 28, 2026</td>
-                        <td class="fw-medium">$890.00</td>
-                        <td><span class="badge badge-soft-warning">Pending</span></td>
-                      </tr>
-                      <tr>
-                        <td class="fw-medium">#TXN-2046</td>
-                        <td>
-                          <div class="table-user"><img src="assets/img/avatars/avatar-3.webp" alt="" class="table-user-avatar">
-                            <div class="table-user-name">Mike Johnson</div>
-                          </div>
-                        </td>
-                        <td class="text-muted">Jan 27, 2026</td>
-                        <td class="fw-medium">$2,340.00</td>
-                        <td><span class="badge badge-soft-success">Completed</span></td>
-                      </tr>
-                      <tr>
-                        <td class="fw-medium">#TXN-2045</td>
-                        <td>
-                          <div class="table-user"><img src="assets/img/avatars/avatar-4.webp" alt="" class="table-user-avatar">
-                            <div class="table-user-name">Emily Davis</div>
-                          </div>
-                        </td>
-                        <td class="text-muted">Jan 26, 2026</td>
-                        <td class="fw-medium">$560.00</td>
-                        <td><span class="badge badge-soft-danger">Failed</span></td>
-                      </tr>
-                      <tr>
-                        <td class="fw-medium">#TXN-2044</td>
-                        <td>
-                          <div class="table-user"><img src="assets/img/avatars/avatar-5.webp" alt="" class="table-user-avatar">
-                            <div class="table-user-name">David Chen</div>
-                          </div>
-                        </td>
-                        <td class="text-muted">Jan 25, 2026</td>
-                        <td class="fw-medium">$3,120.00</td>
-                        <td><span class="badge badge-soft-success">Completed</span></td>
-                      </tr>
+                      @forelse ($portalData['slips'] as $slip)
+                        <tr>
+                          <td class="fw-semibold">{{ $slip->periode?->nama ?: '-' }}</td>
+                          <td class="text-end">Rp {{ number_format($slip->penghasilan_bruto, 0, ',', '.') }}</td>
+                          <td class="text-end text-danger">Rp {{ number_format($slip->total_potongan, 0, ',', '.') }}</td>
+                          <td class="text-end fw-bold text-success">Rp {{ number_format($slip->take_home_pay, 0, ',', '.') }}</td>
+                          <td class="text-center"><a href="{{ route('portal.slip-gaji.show', $slip) }}" target="_blank" class="btn btn-info btn-sm text-white py-0 px-2"><i class="bi bi-printer"></i></a></td>
+                        </tr>
+                      @empty
+                        <tr><td colspan="5" class="text-center text-muted py-4">Belum ada riwayat slip gaji.</td></tr>
+                      @endforelse
                     </tbody>
                   </table>
                 </div>
@@ -327,172 +98,217 @@
             </div>
           </div>
 
-          <div class="col-xl-5">
-            <div class="card h-100">
-              <div class="card-header">
-                <h5 class="card-title">Execution Board</h5>
-                <div class="card-actions">
-                  <button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Task</button>
-                </div>
+          <div class="col-12 col-lg-5">
+            <div class="card mb-3">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0"><i class="bi bi-cash-stack me-2 text-warning"></i>Pinjaman Aktif</h5>
+                <a href="{{ route('portal.pinjaman') }}" class="small text-decoration-none">Detail</a>
               </div>
+              <div class="card-body py-2">
+                @if ($portalData['active_loans']->isEmpty())
+                  <div class="small text-muted py-2">Tidak ada pinjaman aktif.</div>
+                @else
+                  @foreach ($portalData['active_loans'] as $loan)
+                    <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+                      <div>
+                        <div class="fw-semibold">{{ $loan->jenisPinjaman?->nama ?: 'Pinjaman' }}</div>
+                        <div class="text-muted">Cicilan Rp {{ number_format($loan->cicilan_per_bulan, 0, ',', '.') }}/bln</div>
+                      </div>
+                      <div class="text-end">
+                        <div class="fw-bold text-danger">Sisa Rp {{ number_format($loan->sisa_pinjaman, 0, ',', '.') }}</div>
+                      </div>
+                    </div>
+                  @endforeach
+                @endif
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0"><i class="bi bi-file-earmark-text me-2 text-primary"></i>Dokumen Internal Terbaru</h5>
+                <a href="{{ route('portal.dokumen') }}" class="small text-decoration-none">Semua</a>
+              </div>
+              <div class="card-body py-2">
+                @forelse ($portalData['dokumens'] as $doc)
+                  <div class="d-flex justify-content-between border-bottom py-1 small">
+                    <span>{{ $doc->nama_dokumen ?? $doc->judul ?? 'Dokumen' }}</span>
+                    <span class="text-muted">{{ $doc->created_at?->format('d/m/Y') }}</span>
+                  </div>
+                @empty
+                  <div class="small text-muted py-2">Belum ada dokumen internal terbaru.</div>
+                @endforelse
+              </div>
+            </div>
+          </div>
+        </div>
+      @else
+        {{-- ============================================================
+             DASHBOARD SUPER ADMIN & ADMIN HR / PIMPINAN
+             ============================================================ --}}
+        @php
+          $isSuperAdmin = $roleTier === 'super_admin';
+          $latestPeriode = $adminData['latest_periode'];
+          $paySum = $adminData['payroll_summary'];
+        @endphp
+
+        <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h1 class="page-title">
+              {{ $isSuperAdmin ? 'Dashboard Super Admin' : 'Dashboard Admin Kepegawaian' }}
+            </h1>
+            <div class="small text-muted">
+              {{ $greeting }}, <strong>{{ auth()->user()->name }}</strong> • {{ now()->translatedFormat('l, d F Y') }}
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            @if (auth()->user()->hasPermission('pegawai.view'))
+              <a href="{{ route('pegawai.index') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people me-1"></i>Data Pegawai</a>
+              <a href="{{ route('proses-payroll.index') }}" class="btn btn-success btn-sm"><i class="bi bi-wallet2 me-1"></i>Proses Payroll</a>
+            @endif
+            @if ($isSuperAdmin)
+              <a href="{{ route('users.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-person-gear me-1"></i>Users</a>
+              <a href="{{ route('hak-akses.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-shield-lock me-1"></i>Hak Akses</a>
+            @endif
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 border-top border-primary">
+              <div class="small text-muted">Total Pegawai Terdaftar</div>
+              <div class="fs-3 fw-bold text-primary mt-1">{{ number_format($adminData['total_pegawai']) }}</div>
+              <div class="small text-muted">L: {{ $adminData['gender']['L'] }} • P: {{ $adminData['gender']['P'] }} • {{ $adminData['total_unit_kerja'] }} Unit Kerja</div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 border-top border-warning">
+              <div class="small text-muted">Menunggu Persetujuan</div>
+              <div class="fs-3 fw-bold text-warning mt-1">{{ number_format($adminData['total_pending']) }}</div>
+              <div class="small text-muted">Cuti: {{ $adminData['pending_cuti'] }} • Izin: {{ $adminData['pending_izin'] }} • Validasi: {{ $adminData['pending_validasi'] }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 border-top border-success">
+              <div class="small text-muted">Total THP ({{ $latestPeriode?->nama ?: 'Payroll' }})</div>
+              <div class="fs-5 fw-bold text-success mt-1">Rp {{ number_format($paySum['thp'], 0, ',', '.') }}</div>
+              <div class="small text-muted">{{ $paySum['count'] }} pegawai • Bruto Rp {{ number_format($paySum['bruto'], 0, ',', '.') }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 border-top border-info">
+              @if ($isSuperAdmin)
+                <div class="small text-muted">Akun Pengguna &amp; Modul</div>
+                <div class="fs-3 fw-bold text-info mt-1">{{ number_format($adminData['total_users']) }}</div>
+                <div class="small text-muted">{{ $adminData['total_moduls'] }} modul aktif di SIUISKU</div>
+              @else
+                <div class="small text-muted">Status Payroll Terakhir</div>
+                <div class="fs-5 fw-bold text-info mt-1">{{ $latestPeriode ? (\App\Models\PeriodePayroll::STATUS_LABELS[$latestPeriode->status] ?? $latestPeriode->status) : '-' }}</div>
+                <div class="small text-muted">Potongan: Rp {{ number_format($paySum['potongan'], 0, ',', '.') }}</div>
+              @endif
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-lg-8">
+            <div class="card h-100">
+              <div class="card-header"><h5 class="card-title mb-0">Sebaran Pegawai per Unit Kerja (Top 8)</h5></div>
               <div class="card-body">
-                <div class="fx-task-item">
-                  <input type="checkbox" id="task-a">
-                  <label for="task-a">Review dashboard design mockups <span>Today</span></label>
-                  <span class="badge badge-soft-danger">High</span>
-                </div>
-                <div class="fx-task-item done">
-                  <input type="checkbox" id="task-b" checked>
-                  <label for="task-b">Team standup and blocker sync <span>10:00 AM</span></label>
-                  <span class="badge badge-soft-warning">Medium</span>
-                </div>
-                <div class="fx-task-item">
-                  <input type="checkbox" id="task-c">
-                  <label for="task-c">Prepare quarterly report draft <span>Tomorrow</span></label>
-                  <span class="badge badge-soft-primary">Normal</span>
-                </div>
-                <div class="fx-task-item">
-                  <input type="checkbox" id="task-d">
-                  <label for="task-d">Update product docs and release notes <span>Jan 31</span></label>
-                  <span class="badge badge-soft-success">Low</span>
-                </div>
-                <div class="fx-task-item done">
-                  <input type="checkbox" id="task-e" checked>
-                  <label for="task-e">Fix authentication bug in staging <span>Completed</span></label>
-                  <span class="badge badge-soft-danger">High</span>
-                </div>
+                <div id="unitKerjaBarChart" style="min-height: 270px;"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="card h-100">
+              <div class="card-header"><h5 class="card-title mb-0">Komposisi Jenis Kelamin</h5></div>
+              <div class="card-body d-flex align-items-center justify-content-center">
+                <div id="genderDonutChart" class="w-100" style="min-height: 270px;"></div>
               </div>
             </div>
           </div>
         </div>
 
         <div class="row g-3">
-          <div class="col-xl-4">
+          <div class="col-12 col-lg-6">
             <div class="card h-100">
-              <div class="card-header">
-                <h5 class="card-title">Recent Activity</h5>
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">Pengajuan Cuti Menunggu Persetujuan</h5>
+                <a href="{{ route('pengajuan-cuti.index') }}" class="small text-decoration-none">Kelola semua</a>
               </div>
-              <div class="card-body">
-                <div class="dash-activity">
-                  <div class="dash-activity-item">
-                    <div class="dash-activity-dot" style="background: var(--success-color);"></div>
-                    <div class="dash-activity-content">
-                      <p class="dash-activity-text"><strong>Alex Thompson</strong> completed a purchase</p><span class="dash-activity-time">5 min ago</span>
+              <div class="card-body py-2">
+                @forelse ($adminData['recent_cuti'] as $cuti)
+                  <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+                    <div>
+                      <div class="fw-semibold">{{ $cuti->pegawai?->nama ?: '-' }}</div>
+                      <div class="text-muted">{{ $cuti->jenisCuti?->nama ?: 'Cuti' }} • {{ $cuti->tanggal_mulai?->format('d/m/Y') }} – {{ $cuti->tanggal_selesai?->format('d/m/Y') }}</div>
                     </div>
+                    <span class="badge bg-warning-subtle text-warning">Diajukan</span>
                   </div>
-                  <div class="dash-activity-item">
-                    <div class="dash-activity-dot" style="background: var(--accent-color);"></div>
-                    <div class="dash-activity-content">
-                      <p class="dash-activity-text"><strong>Sarah Wilson</strong> submitted a support ticket</p><span class="dash-activity-time">28 min ago</span>
-                    </div>
-                  </div>
-                  <div class="dash-activity-item">
-                    <div class="dash-activity-dot" style="background: var(--warning-color);"></div>
-                    <div class="dash-activity-content">
-                      <p class="dash-activity-text">Server storage reached <strong>85%</strong> capacity</p><span class="dash-activity-time">1 hour ago</span>
-                    </div>
-                  </div>
-                  <div class="dash-activity-item">
-                    <div class="dash-activity-dot" style="background: var(--info-color);"></div>
-                    <div class="dash-activity-content">
-                      <p class="dash-activity-text"><strong>Mike Johnson</strong> deployed v2.4.1 to production</p><span class="dash-activity-time">2 hours ago</span>
-                    </div>
-                  </div>
-                </div>
+                @empty
+                  <div class="text-center text-muted small py-4">Tidak ada pengajuan cuti yang menunggu persetujuan.</div>
+                @endforelse
               </div>
             </div>
           </div>
 
-          <div class="col-xl-4">
+          <div class="col-12 col-lg-6">
             <div class="card h-100">
-              <div class="card-header">
-                <h5 class="card-title">Team Members</h5>
-                <div class="card-actions"><a href="users.html" class="fx-link">View All</a></div>
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">{{ $isSuperAdmin ? 'Aktivitas Sistem Terbaru' : 'Aktivitas Anda Terbaru' }}</h5>
+                <a href="{{ route('activity.index') }}" class="small text-decoration-none">Activity Log</a>
               </div>
-              <div class="card-body">
-                <div class="dash-team">
-                  <div class="dash-team-member"><img src="assets/img/avatars/avatar-1.webp" alt="" class="dash-team-avatar">
-                    <div class="dash-team-info"><span class="dash-team-name">Alex Thompson</span><span class="dash-team-role">Lead Developer</span></div><span class="dash-team-status online"></span>
-                  </div>
-                  <div class="dash-team-member"><img src="assets/img/avatars/avatar-2.webp" alt="" class="dash-team-avatar">
-                    <div class="dash-team-info"><span class="dash-team-name">Sarah Wilson</span><span class="dash-team-role">Product Designer</span></div><span class="dash-team-status online"></span>
-                  </div>
-                  <div class="dash-team-member"><img src="assets/img/avatars/avatar-3.webp" alt="" class="dash-team-avatar">
-                    <div class="dash-team-info"><span class="dash-team-name">Mike Johnson</span><span class="dash-team-role">DevOps Engineer</span></div><span class="dash-team-status away"></span>
-                  </div>
-                  <div class="dash-team-member"><img src="assets/img/avatars/avatar-4.webp" alt="" class="dash-team-avatar">
-                    <div class="dash-team-info"><span class="dash-team-name">Emily Davis</span><span class="dash-team-role">Marketing Lead</span></div><span class="dash-team-status offline"></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-xl-4">
-            <div class="card h-100">
-              <div class="card-header">
-                <h5 class="card-title">Sales by Region</h5>
-              </div>
-              <div class="card-body">
-                <div class="region-list">
-                  <div class="region-item">
-                    <div class="region-info"><span class="region-flag">🇺🇸</span><span class="region-name">United States</span></div>
-                    <div class="region-stats"><span class="region-value">$45,820</span>
-                      <div class="progress region-progress flex-grow-1">
-                        <div class="progress-bar" style="width: 65%"></div>
-                      </div>
+              <div class="card-body py-2">
+                @forelse ($adminData['recent_activities'] as $act)
+                  <div class="d-flex justify-content-between align-items-start border-bottom py-2 small">
+                    <div>
+                      <div class="fw-semibold">{{ $act->title }}</div>
+                      <div class="text-muted">{{ $act->user?->name ? $act->user->name.' — ' : '' }}{{ $act->description }}</div>
                     </div>
+                    <span class="text-muted text-nowrap ms-2">{{ $act->created_at?->diffForHumans() }}</span>
                   </div>
-                  <div class="region-item">
-                    <div class="region-info"><span class="region-flag">🇬🇧</span><span class="region-name">United Kingdom</span></div>
-                    <div class="region-stats"><span class="region-value">$28,450</span>
-                      <div class="progress region-progress flex-grow-1">
-                        <div class="progress-bar bg-success" style="width: 45%"></div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="region-item">
-                    <div class="region-info"><span class="region-flag">🇩🇪</span><span class="region-name">Germany</span></div>
-                    <div class="region-stats"><span class="region-value">$21,380</span>
-                      <div class="progress region-progress flex-grow-1">
-                        <div class="progress-bar bg-warning" style="width: 35%"></div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="region-item">
-                    <div class="region-info"><span class="region-flag">🇫🇷</span><span class="region-name">France</span></div>
-                    <div class="region-stats"><span class="region-value">$18,240</span>
-                      <div class="progress region-progress flex-grow-1">
-                        <div class="progress-bar bg-info" style="width: 28%"></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                @empty
+                  <div class="text-center text-muted small py-4">Belum ada catatan aktivitas.</div>
+                @endforelse
               </div>
             </div>
           </div>
         </div>
-      </div>
+      @endif
     </div>
-
-    <!-- Footer -->
-    <footer class="footer">
-      <div class="footer-content">
-        <div class="footer-links">
-          <a href="#">Docs</a>
-          <a href="#">Privacy</a>
-          <a href="#">Security</a>
-          <a href="#">Support</a>
-        </div>
-
-        <div class="footer-credits">
-          <div class="footer-copyright">
-            &copy; 2026 <a href="#">FlexAdmin</a>
-          </div>
-          <div class="footer-copyright">
-          </div>
-        </div>
-      </div>
-    </footer>
   </main>
 @endsection
+
+@if ($roleTier !== 'pegawai')
+  @push('scripts')
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        if (typeof ApexCharts === 'undefined') return;
+
+        const unitEl = document.querySelector('#unitKerjaBarChart');
+        if (unitEl) {
+          new ApexCharts(unitEl, {
+            series: [{ name: 'Jumlah Pegawai', data: @json($adminData['unit_chart_counts']) }],
+            chart: { type: 'bar', height: 265, toolbar: { show: false }, fontFamily: 'inherit' },
+            colors: ['#0f766e'],
+            plotOptions: { bar: { borderRadius: 4, columnWidth: '50%' } },
+            dataLabels: { enabled: true },
+            xaxis: { categories: @json($adminData['unit_chart_labels']) },
+            noData: { text: 'Belum ada data unit kerja pegawai' }
+          }).render();
+        }
+
+        const genderEl = document.querySelector('#genderDonutChart');
+        if (genderEl) {
+          new ApexCharts(genderEl, {
+            series: [@json($adminData['gender']['L']), @json($adminData['gender']['P']), @json($adminData['gender']['other'])],
+            labels: ['Laki-laki', 'Perempuan', 'Belum diisi'],
+            chart: { type: 'donut', height: 265, fontFamily: 'inherit' },
+            colors: ['#0d6efd', '#198754', '#adb5bd'],
+            legend: { position: 'bottom' },
+            noData: { text: 'Belum ada data pegawai' }
+          }).render();
+        }
+      });
+    </script>
+  @endpush
+@endif

@@ -2,12 +2,229 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
+use App\Models\DokumenInternal;
+use App\Models\KeluargaPegawai;
+use App\Models\Modul;
+use App\Models\PayrollItem;
+use App\Models\Pegawai;
+use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
+use App\Models\PeriodePayroll;
+use App\Models\PinjamanPegawai;
+use App\Models\PresensiHarian;
+use App\Models\RiwayatPegawai;
+use App\Models\UnitKerja;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        return view('layouts.dashboard.index');
+        $user = $request->user();
+        $roleTier = $user->isSuperAdmin()
+            ? 'super_admin'
+            : ($user->isAdminPortal() ? 'admin' : 'pegawai');
+
+        $hour = (int) now()->format('H');
+        $greeting = match (true) {
+            $hour < 11 => 'Selamat Pagi',
+            $hour < 15 => 'Selamat Siang',
+            $hour < 18 => 'Selamat Sore',
+            default => 'Selamat Malam',
+        };
+
+        if ($roleTier === 'pegawai') {
+            return view('layouts.dashboard.index', [
+                'roleTier' => $roleTier,
+                'greeting' => $greeting,
+                'portalData' => $this->buildPegawaiDashboard($user),
+            ]);
+        }
+
+        return view('layouts.dashboard.index', [
+            'roleTier' => $roleTier,
+            'greeting' => $greeting,
+            'adminData' => $this->buildAdminDashboard($user, $roleTier === 'super_admin'),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildAdminDashboard(User $user, bool $isSuperAdmin): array
+    {
+        $totalPegawai = Schema::hasTable('pegawais') ? Pegawai::count() : 0;
+        $totalUsers = Schema::hasTable('users') ? User::count() : 0;
+        $totalModuls = Schema::hasTable('moduls') ? Modul::where('is_active', true)->count() : 0;
+        $totalUnitKerja = Schema::hasTable('unit_kerjas') ? UnitKerja::count() : 0;
+
+        $lakiCount = Schema::hasTable('pegawais') ? Pegawai::where('jenis_kelamin', 'L')->count() : 0;
+        $perempuanCount = Schema::hasTable('pegawais') ? Pegawai::where('jenis_kelamin', 'P')->count() : 0;
+        $lainGenderCount = max(0, $totalPegawai - $lakiCount - $perempuanCount);
+
+        $pendingCuti = Schema::hasTable('pengajuan_cutis')
+            ? PengajuanCuti::where('status', PengajuanCuti::STATUS_DIAJUKAN)->count()
+            : 0;
+        $pendingIzin = Schema::hasTable('pengajuan_izins')
+            ? PengajuanIzin::where('status', PengajuanIzin::STATUS_DIAJUKAN)->count()
+            : 0;
+        $pendingValidasi = (Schema::hasTable('riwayat_pegawais') ? RiwayatPegawai::where('status', 'diajukan')->count() : 0)
+            + (Schema::hasTable('keluarga_pegawais') ? KeluargaPegawai::where('status', 'diajukan')->count() : 0);
+
+        // Top unit kerja distribution for chart
+        $unitChartLabels = [];
+        $unitChartCounts = [];
+        if (Schema::hasTable('pegawais') && Schema::hasTable('unit_kerjas')) {
+            $unitRows = Pegawai::query()
+                ->select('unit_kerja_id', DB::raw('COUNT(*) as total'))
+                ->whereNotNull('unit_kerja_id')
+                ->groupBy('unit_kerja_id')
+                ->orderByDesc('total')
+                ->limit(8)
+                ->with('unitKerja:id,kode,nama')
+                ->get();
+
+            foreach ($unitRows as $row) {
+                $unitChartLabels[] = $row->unitKerja?->kode ?: ($row->unitKerja?->nama ?: 'Lainnya');
+                $unitChartCounts[] = (int) $row->total;
+            }
+        }
+
+        // Latest payroll period summary
+        $latestPeriode = null;
+        $payrollSummary = ['count' => 0, 'bruto' => 0, 'potongan' => 0, 'thp' => 0];
+        if (Schema::hasTable('periode_payrolls') && Schema::hasTable('payroll_items')) {
+            $latestPeriode = PeriodePayroll::query()
+                ->withCount('items')
+                ->orderByDesc('tahun')
+                ->orderByDesc('bulan')
+                ->get()
+                ->first(fn ($p) => $p->items_count > 0)
+                ?? PeriodePayroll::query()->orderByDesc('tahun')->orderByDesc('bulan')->first();
+
+            if ($latestPeriode) {
+                $q = PayrollItem::where('periode_payroll_id', $latestPeriode->id);
+                $payrollSummary = [
+                    'count' => (clone $q)->count(),
+                    'bruto' => (int) (clone $q)->sum('penghasilan_bruto'),
+                    'potongan' => (int) (clone $q)->sum('total_potongan'),
+                    'thp' => (int) (clone $q)->sum('take_home_pay'),
+                ];
+            }
+        }
+
+        $recentCuti = Schema::hasTable('pengajuan_cutis')
+            ? PengajuanCuti::with(['pegawai:id,nama', 'jenisCuti:id,nama'])
+                ->where('status', PengajuanCuti::STATUS_DIAJUKAN)
+                ->latest('created_at')
+                ->limit(5)
+                ->get()
+            : collect();
+
+        $recentActivities = Schema::hasTable('activity_logs')
+            ? ActivityLog::with('user:id,name')
+                ->when(! $isSuperAdmin, fn ($q) => $q->where('user_id', $user->id))
+                ->latest('created_at')
+                ->limit(6)
+                ->get()
+            : collect();
+
+        return [
+            'total_pegawai' => $totalPegawai,
+            'total_users' => $totalUsers,
+            'total_moduls' => $totalModuls,
+            'total_unit_kerja' => $totalUnitKerja,
+            'gender' => [
+                'L' => $lakiCount,
+                'P' => $perempuanCount,
+                'other' => $lainGenderCount,
+            ],
+            'pending_cuti' => $pendingCuti,
+            'pending_izin' => $pendingIzin,
+            'pending_validasi' => $pendingValidasi,
+            'total_pending' => $pendingCuti + $pendingIzin + $pendingValidasi,
+            'unit_chart_labels' => $unitChartLabels,
+            'unit_chart_counts' => $unitChartCounts,
+            'latest_periode' => $latestPeriode,
+            'payroll_summary' => $payrollSummary,
+            'recent_cuti' => $recentCuti,
+            'recent_activities' => $recentActivities,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPegawaiDashboard(User $user): array
+    {
+        $pegawai = Schema::hasTable('pegawais')
+            ? Pegawai::with(['unitKerja:id,nama', 'statusAktif:id,nama', 'hubunganKerja:id,nama', 'klasifikasiSdm:id,nama'])
+                ->where('user_id', $user->id)
+                ->orWhere('email_perguruan_tinggi', $user->email)
+                ->first()
+            : null;
+
+        $hadirBulanIni = 0;
+        $cutiAktif = 0;
+        $izinAktif = 0;
+        $slips = collect();
+        $activeLoans = collect();
+        $recentCuti = collect();
+        $dokumens = Schema::hasTable('dokumen_internals')
+            ? DokumenInternal::latest('created_at')->limit(5)->get()
+            : collect();
+
+        if ($pegawai) {
+            if (Schema::hasTable('presensi_harians')) {
+                $hadirBulanIni = PresensiHarian::where('pegawai_id', $pegawai->id)
+                    ->whereYear('tanggal', now()->year)
+                    ->whereMonth('tanggal', now()->month)
+                    ->count();
+            }
+            if (Schema::hasTable('pengajuan_cutis')) {
+                $cutiAktif = PengajuanCuti::where('pegawai_id', $pegawai->id)->count();
+                $recentCuti = PengajuanCuti::with('jenisCuti:id,nama')
+                    ->where('pegawai_id', $pegawai->id)
+                    ->latest('created_at')
+                    ->limit(5)
+                    ->get();
+            }
+            if (Schema::hasTable('pengajuan_izins')) {
+                $izinAktif = PengajuanIzin::where('pegawai_id', $pegawai->id)->count();
+            }
+            if (Schema::hasTable('payroll_items') && Schema::hasTable('periode_payrolls')) {
+                $slips = PayrollItem::with('periode')
+                    ->where('pegawai_id', $pegawai->id)
+                    ->join('periode_payrolls', 'periode_payrolls.id', '=', 'payroll_items.periode_payroll_id')
+                    ->orderByDesc('periode_payrolls.tahun')
+                    ->orderByDesc('periode_payrolls.bulan')
+                    ->select('payroll_items.*')
+                    ->limit(4)
+                    ->get();
+            }
+            if (Schema::hasTable('pinjaman_pegawais')) {
+                $activeLoans = PinjamanPegawai::with('jenisPinjaman:id,nama')
+                    ->where('pegawai_id', $pegawai->id)
+                    ->where('status', 'aktif')
+                    ->get();
+            }
+        }
+
+        return [
+            'pegawai' => $pegawai,
+            'hadir_bulan_ini' => $hadirBulanIni,
+            'total_pengajuan' => $cutiAktif + $izinAktif,
+            'latest_slip' => $slips->first(),
+            'slips' => $slips,
+            'active_loans' => $activeLoans,
+            'sisa_pinjaman_total' => (int) $activeLoans->sum('sisa_pinjaman'),
+            'recent_cuti' => $recentCuti,
+            'dokumens' => $dokumens,
+        ];
     }
 }
