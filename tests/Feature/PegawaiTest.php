@@ -520,6 +520,44 @@ class PegawaiTest extends TestCase
         $this->get(route('pegawai.file', [$pegawai, 'file_ktp']))->assertOk();
     }
 
+    public function test_admin_can_upload_and_replace_employee_photo_directly_from_detail_page(): void
+    {
+        Storage::fake('local');
+        $admin = $this->createAdmin();
+        $pegawai = Pegawai::create([
+            'nip' => '1000000010',
+            'nama' => 'Pegawai Foto',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('pegawai.show', $pegawai))
+            ->assertOk()
+            ->assertSee(route('pegawai.photo.update', $pegawai), false)
+            ->assertSee('id="pegawaiPhotoInput"', false);
+
+        $firstPhoto = UploadedFile::fake()->image('foto1.jpg', 200, 240);
+        $this->actingAs($admin)
+            ->post(route('pegawai.photo.update', $pegawai), ['foto' => $firstPhoto])
+            ->assertRedirect(route('pegawai.show', $pegawai))
+            ->assertSessionHas('success', 'Foto pegawai berhasil diperbarui.');
+
+        $pegawai->refresh();
+        $firstPath = $pegawai->foto_path;
+        $this->assertNotNull($firstPath);
+        Storage::disk('local')->assertExists($firstPath);
+        $this->actingAs($admin)->get(route('pegawai.photo', $pegawai))->assertOk();
+
+        $secondPhoto = UploadedFile::fake()->image('foto2.png', 200, 240);
+        $this->actingAs($admin)
+            ->post(route('pegawai.photo.update', $pegawai), ['foto' => $secondPhoto])
+            ->assertRedirect(route('pegawai.show', $pegawai));
+
+        $pegawai->refresh();
+        $this->assertNotSame($firstPath, $pegawai->foto_path);
+        Storage::disk('local')->assertMissing($firstPath);
+        Storage::disk('local')->assertExists($pegawai->foto_path);
+    }
+
     public function test_employee_list_uses_the_latest_approved_homebase_and_ignores_pending_history(): void
     {
         $admin = $this->createAdmin();

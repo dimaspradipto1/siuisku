@@ -296,6 +296,31 @@ class PegawaiController extends Controller
         ]);
     }
 
+    public function updatePhoto(Request $request, Pegawai $pegawai): RedirectResponse
+    {
+        $validated = $request->validate([
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'foto.required' => 'Pilih file foto terlebih dahulu.',
+            'foto.image' => 'File harus berupa gambar.',
+            'foto.mimes' => 'Foto harus berformat JPG, JPEG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        $oldPath = $pegawai->foto_path;
+        $newPath = Storage::disk('local')->putFile("pegawai/{$pegawai->id}", $validated['foto']);
+
+        $pegawai->update(['foto_path' => $newPath]);
+
+        if (is_string($oldPath) && $oldPath !== '' && $oldPath !== $newPath) {
+            $this->deleteStoredFiles([$oldPath]);
+        }
+
+        return redirect()
+            ->route('pegawai.show', $pegawai)
+            ->with('success', 'Foto pegawai berhasil diperbarui.');
+    }
+
     public function kabupatenKotaOptions(Request $request): JsonResponse
     {
         $validated = $request->validate([

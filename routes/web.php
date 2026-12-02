@@ -110,6 +110,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::get('locations/kecamatan', 'kecamatanOptions')->name('kecamatan-options');
             Route::delete('bulk-destroy', 'bulkDestroy')->middleware('permission:pegawai.delete')->name('bulk-destroy');
             Route::get('{pegawai}/photo', 'photo')->name('photo');
+            Route::post('{pegawai}/photo', 'updatePhoto')->middleware('permission:pegawai.update')->name('photo.update');
             Route::get('{pegawai}/files/{file}', 'downloadFile')->name('file');
             Route::get('{pegawai}/edit', 'edit')->middleware('permission:pegawai.update')->name('edit');
             Route::put('{pegawai}', 'update')->middleware('permission:pegawai.update')->name('update');

@@ -28,6 +28,13 @@
         </div>
       @endif
 
+      @if ($errors->has('foto'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          {{ $errors->first('foto') }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+      @endif
+
       <div class="card border-top border-success">
         <div class="card-header d-flex flex-wrap justify-content-between gap-2">
           <form action="{{ route('pegawai.index') }}" method="GET" class="d-flex gap-1">
@@ -62,19 +69,45 @@
         <div class="card-body">
           <div class="row g-4">
             <div class="col-12 col-lg-2 text-center">
-              @if ($pegawai->foto_path)
-                <img src="{{ route('pegawai.photo', $pegawai) }}" alt="Foto {{ $pegawai->nama }}" class="img-fluid rounded border mb-3" style="max-height: 260px; object-fit: cover;">
-              @else
-                <div class="rounded bg-light border d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 180px; height: 220px;">
-                  <span class="display-5 text-secondary">{{ mb_strtoupper(mb_substr($pegawai->nama, 0, 1)) }}</span>
-                </div>
-              @endif
+              <div class="position-relative d-inline-block rounded overflow-hidden border mb-3" style="width: 180px; height: 220px;">
+                @if ($pegawai->foto_path)
+                  <img src="{{ route('pegawai.photo', $pegawai) }}" alt="Foto {{ $pegawai->nama }}" class="w-100 h-100" style="object-fit: cover;">
+                @else
+                  <div class="w-100 h-100 bg-light d-flex align-items-center justify-content-center">
+                    <span class="display-5 text-secondary">{{ mb_strtoupper(mb_substr($pegawai->nama ?: '-', 0, 1)) }}</span>
+                  </div>
+                @endif
+
+                @if ($canUpdate)
+                  <form id="pegawaiPhotoForm" action="{{ route('pegawai.photo.update', $pegawai) }}" method="POST" enctype="multipart/form-data">
+                    @csrf
+                    <input
+                      id="pegawaiPhotoInput"
+                      type="file"
+                      name="foto"
+                      accept=".jpg,.jpeg,.png,.webp,image/*"
+                      class="d-none"
+                      onchange="if (this.files && this.files.length) { this.form.submit(); }"
+                    >
+                    <label
+                      for="pegawaiPhotoInput"
+                      class="position-absolute top-0 end-0 px-2 py-1 small fw-semibold text-dark"
+                      style="cursor: pointer; background: rgba(255, 255, 255, 0.78); border-bottom-left-radius: 6px; transition: background 0.15s;"
+                      onmouseover="this.style.background='rgba(255,255,255,0.95)'"
+                      onmouseout="this.style.background='rgba(255,255,255,0.78)'"
+                      title="Ganti foto pegawai"
+                    >
+                      Edit
+                    </label>
+                  </form>
+                @endif
+              </div>
             </div>
             <div class="col-12 col-lg-10">
               <div class="row g-3">
                 <div class="col-12 col-md-6">
                   <dl class="row mb-0">
-                    <dt class="col-sm-4 text-primary">NIP</dt><dd class="col-sm-8">{{ $pegawai->nip }}</dd>
+                    <dt class="col-sm-4 text-primary">NIP</dt><dd class="col-sm-8">{{ $pegawai->nip ?: '-' }}</dd>
                     <dt class="col-sm-4 text-primary">NIDN</dt><dd class="col-sm-8">{{ $pegawai->nidn ?: '-' }}</dd>
                     <dt class="col-sm-4 text-primary">NUPTK</dt><dd class="col-sm-8">{{ $pegawai->nuptk ?: '-' }}</dd>
                     <dt class="col-sm-4 text-primary">Nama Lengkap</dt><dd class="col-sm-8">{{ $pegawai->nama }}</dd>
