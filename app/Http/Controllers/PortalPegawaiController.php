@@ -68,9 +68,78 @@ class PortalPegawaiController extends Controller
 
     public function biodata(Request $request): View
     {
+        $pegawai = $this->resolvePegawai($request);
+        $activeMenu = (string) $request->query('menu', 'biodata');
+        $isDosen = $this->isPegawaiDosen($pegawai);
+
+        $panelRows = collect();
+        $panelTitle = 'Biodata';
+
+        if ($pegawai && $activeMenu !== 'biodata') {
+            $panelTitles = [
+                'keluarga' => 'Data Keluarga',
+                'kepegawaian' => 'Riwayat Kepegawaian',
+                'presensi' => 'Riwayat Presensi',
+                'kualifikasi' => 'Riwayat Kualifikasi (Pendidikan, Diklat & Pekerjaan)',
+                'kompetensi' => 'Riwayat Kompetensi',
+                'pendidikan' => 'Pelaksanaan Pendidikan',
+                'penelitian' => 'Pelaksanaan Penelitian',
+                'pengabdian' => 'Pelaksanaan Pengabdian',
+                'penunjang' => 'Penunjang',
+                'pengembangan' => 'Pengembangan Diri',
+                'slip-gaji' => 'Slip Gaji Saya',
+                'permohonan' => 'Permohonan Cuti & Izin',
+            ];
+            $panelTitle = $panelTitles[$activeMenu] ?? 'Data Riwayat';
+
+            if ($activeMenu === 'keluarga' && Schema::hasTable('keluarga_pegawais')) {
+                $panelRows = KeluargaPegawai::where('pegawai_id', $pegawai->id)->latest('id')->get();
+            } elseif ($activeMenu === 'kepegawaian' && Schema::hasTable('riwayat_homebases')) {
+                $panelRows = RiwayatHomebase::with('homebaseUnit:id,nama')->where('pegawai_id', $pegawai->id)->latest('id')->get();
+            } elseif ($activeMenu === 'presensi' && Schema::hasTable('presensi_harians')) {
+                $panelRows = PresensiHarian::with('jenisKehadiran:id,nama')->where('pegawai_id', $pegawai->id)->orderByDesc('tanggal')->limit(31)->get();
+            } elseif ($activeMenu === 'kualifikasi' && Schema::hasTable('riwayat_pendidikan_formals')) {
+                $panelRows = RiwayatPendidikanFormal::where('pegawai_id', $pegawai->id)->latest('id')->get();
+            } elseif ($activeMenu === 'slip-gaji' && Schema::hasTable('payroll_items')) {
+                $panelRows = PayrollItem::with('periode')
+                    ->where('pegawai_id', $pegawai->id)
+                    ->join('periode_payrolls', 'periode_payrolls.id', '=', 'payroll_items.periode_payroll_id')
+                    ->orderByDesc('periode_payrolls.tahun')
+                    ->orderByDesc('periode_payrolls.bulan')
+                    ->select('payroll_items.*')
+                    ->get();
+            } elseif ($activeMenu === 'permohonan' && Schema::hasTable('pengajuan_cutis')) {
+                $panelRows = PengajuanCuti::with('jenisCuti:id,nama')->where('pegawai_id', $pegawai->id)->latest('id')->get();
+            }
+        }
+
         return view('layouts.pages.portal.biodata', [
-            'pegawai' => $this->resolvePegawai($request),
+            'pegawai' => $pegawai,
+            'activeMenu' => $activeMenu,
+            'isDosen' => $isDosen,
+            'panelTitle' => $panelTitle,
+            'panelRows' => $panelRows,
         ]);
+    }
+
+    private function isPegawaiDosen(?Pegawai $pegawai): bool
+    {
+        if (! $pegawai) {
+            return false;
+        }
+
+        if (filled($pegawai->nidn) || $pegawai->jabatan_fungsional_id !== null) {
+            return true;
+        }
+
+        $jenisJabatan = mb_strtolower((string) ($pegawai->klasifikasiSdm?->jenis_jabatan ?? ''));
+        $namaKlasifikasi = mb_strtolower((string) ($pegawai->klasifikasiSdm?->nama ?? ''));
+
+        if (str_contains($jenisJabatan, 'dosen') || str_contains($namaKlasifikasi, 'dosen')) {
+            return true;
+        }
+
+        return false;
     }
 
     public function photo(Request $request): BinaryFileResponse

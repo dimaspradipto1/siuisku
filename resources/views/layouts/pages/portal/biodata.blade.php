@@ -143,30 +143,50 @@
                   </div>
                 </div>
 
+                @php
+                  $sideMenus = [
+                    'biodata' => 'Biodata',
+                    'keluarga' => 'Keluarga',
+                    'kepegawaian' => 'Kepegawaian',
+                    'presensi' => 'Presensi',
+                    'kualifikasi' => 'Kualifikasi',
+                    'kompetensi' => 'Kompetensi',
+                  ];
+                  if ($isDosen) {
+                    $sideMenus['pendidikan'] = 'Pelaksanaan Pendidikan';
+                    $sideMenus['penelitian'] = 'Pelaksanaan Penelitian';
+                    $sideMenus['pengabdian'] = 'Pelaksanaan Pengabdian';
+                  }
+                  $sideMenus['penunjang'] = 'Penunjang';
+                  $sideMenus['pengembangan'] = 'Pengembangan';
+                  $sideMenus['slip-gaji'] = 'Slip Gaji Saya';
+                  $sideMenus['permohonan'] = 'Permohonan';
+                @endphp
+
                 <div class="list-group list-group-flush border rounded portal-side-nav">
-                  <a href="{{ route('portal.biodata') }}" class="list-group-item list-group-item-action active"><span>Biodata</span></a>
-                  <a href="{{ route('portal.riwayat', 'keluarga') }}" class="list-group-item list-group-item-action"><span>Keluarga</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.riwayat', 'kepegawaian') }}" class="list-group-item list-group-item-action"><span>Kepegawaian</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.kehadiran') }}" class="list-group-item list-group-item-action"><span>Presensi</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.riwayat', 'kualifikasi') }}" class="list-group-item list-group-item-action"><span>Kualifikasi</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.riwayat', 'kompetensi') }}" class="list-group-item list-group-item-action"><span>Kompetensi</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.riwayat', 'pendidikan') }}" class="list-group-item list-group-item-action"><span>Pelaksanaan Pendidikan</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.riwayat', 'penelitian') }}" class="list-group-item list-group-item-action"><span>Pelaksanaan Penelitian</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.riwayat', 'pengabdian') }}" class="list-group-item list-group-item-action"><span>Pelaksanaan Pengabdian</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.riwayat', 'penunjang') }}" class="list-group-item list-group-item-action"><span>Penunjang</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.riwayat', 'pengembangan') }}" class="list-group-item list-group-item-action"><span>Pengembangan</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.slip-gaji') }}" class="list-group-item list-group-item-action"><span>Slip Gaji Saya</span><i class="bi bi-chevron-right small"></i></a>
-                  <a href="{{ route('portal.cuti') }}" class="list-group-item list-group-item-action"><span>Permohonan</span><i class="bi bi-chevron-right small"></i></a>
+                  @foreach ($sideMenus as $key => $label)
+                    <a
+                      href="{{ route('portal.biodata', ['menu' => $key]) }}"
+                      class="list-group-item list-group-item-action {{ $activeMenu === $key ? 'active' : '' }}"
+                    >
+                      <span>{{ $label }}</span>
+                      @if ($key !== 'biodata')
+                        <i class="bi bi-chevron-right small"></i>
+                      @endif
+                    </a>
+                  @endforeach
                 </div>
               </div>
 
-              {{-- KOLOM KANAN: BIODATA 2 KOLOM + 7 TAB --}}
+              {{-- KOLOM KANAN: BIODATA 2 KOLOM + PANEL BAWAH DINAMIS --}}
               <div class="col-12 col-lg-10">
                 <div class="row g-3">
                   <div class="col-12 col-md-6">
                     <dl class="row portal-biodata-dl">
                       <dt class="col-sm-5 text-primary">NIP</dt><dd class="col-sm-7">{{ $pegawai->nip ?: '-' }}</dd>
-                      <dt class="col-sm-5 text-primary">NIDN</dt><dd class="col-sm-7">{{ $pegawai->nidn ?: '-' }}</dd>
+                      @if ($isDosen)
+                        <dt class="col-sm-5 text-primary">NIDN</dt><dd class="col-sm-7">{{ $pegawai->nidn ?: '-' }}</dd>
+                      @endif
                       <dt class="col-sm-5 text-primary">NUPTK</dt><dd class="col-sm-7">{{ $pegawai->nuptk ?: '-' }}</dd>
                       <dt class="col-sm-5 text-primary">Nama Lengkap</dt><dd class="col-sm-7">{{ $pegawai->nama ?: '-' }}</dd>
                       <dt class="col-sm-5 text-primary">Gelar Depan</dt><dd class="col-sm-7">{{ $pegawai->gelar_depan ?: '-' }}</dd>
@@ -184,151 +204,237 @@
                   </div>
                 </div>
 
-                <ul class="nav nav-tabs portal-biodata-tabs mt-3" id="portalBiodataTabs" role="tablist">
-                  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pb-kepegawaian" type="button">Kepegawaian</button></li>
-                  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-dosen" type="button">Dosen</button></li>
-                  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-alamat" type="button">Alamat Domisili &amp; Kontak</button></li>
-                  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-kependudukan" type="button">Kependudukan</button></li>
-                  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-rekening" type="button">Rekening Bank</button></li>
-                  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-dokumen" type="button">Dokumen</button></li>
-                  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-lain" type="button">Lain-Lain</button></li>
-                </ul>
+                @if ($activeMenu === 'biodata')
+                  <ul class="nav nav-tabs portal-biodata-tabs mt-3" id="portalBiodataTabs" role="tablist">
+                    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pb-kepegawaian" type="button">Kepegawaian</button></li>
+                    @if ($isDosen)
+                      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-dosen" type="button">Dosen</button></li>
+                    @endif
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-alamat" type="button">Alamat Domisili &amp; Kontak</button></li>
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-kependudukan" type="button">Kependudukan</button></li>
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-rekening" type="button">Rekening Bank</button></li>
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-dokumen" type="button">Dokumen</button></li>
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pb-lain" type="button">Lain-Lain</button></li>
+                  </ul>
 
-                <div class="tab-content portal-biodata-tab-content">
-                  <div class="tab-pane fade show active" id="pb-kepegawaian">
-                    <div class="row g-3">
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Unit Kerja</dt><dd class="col-sm-7">{{ $pegawai->unitKerja?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Status Aktif</dt><dd class="col-sm-7">{{ $pegawai->statusAktif?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Hubungan Kerja</dt><dd class="col-sm-7">{{ $pegawai->hubunganKerja?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Email Perguruan Tinggi</dt><dd class="col-sm-7">{{ $pegawai->email_perguruan_tinggi ?: auth()->user()->email }}</dd>
-                        </dl>
+                  <div class="tab-content portal-biodata-tab-content">
+                    <div class="tab-pane fade show active" id="pb-kepegawaian">
+                      <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">Unit Kerja</dt><dd class="col-sm-7">{{ $pegawai->unitKerja?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Status Aktif</dt><dd class="col-sm-7">{{ $pegawai->statusAktif?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Hubungan Kerja</dt><dd class="col-sm-7">{{ $pegawai->hubunganKerja?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Email Perguruan Tinggi</dt><dd class="col-sm-7">{{ $pegawai->email_perguruan_tinggi ?: auth()->user()->email }}</dd>
+                          </dl>
+                        </div>
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">No. Akun Finger</dt><dd class="col-sm-7">{{ $pegawai->no_akun_finger ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Jabatan Akademik</dt><dd class="col-sm-7">{{ $pegawai->klasifikasiSdm?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Jabatan Fungsional</dt><dd class="col-sm-7">{{ $pegawai->jabatanFungsional?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Jabatan Struktural</dt><dd class="col-sm-7">{{ $pegawai->jabatanStruktural?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Atasan Pegawai</dt><dd class="col-sm-7">{{ $pegawai->atasanPegawai?->label ?: '-' }}</dd>
+                          </dl>
+                        </div>
                       </div>
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">No. Akun Finger</dt><dd class="col-sm-7">{{ $pegawai->no_akun_finger ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Jabatan Akademik</dt><dd class="col-sm-7">{{ $pegawai->klasifikasiSdm?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Jabatan Fungsional</dt><dd class="col-sm-7">{{ $pegawai->jabatanFungsional?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Jabatan Struktural</dt><dd class="col-sm-7">{{ $pegawai->jabatanStruktural?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Atasan Pegawai</dt><dd class="col-sm-7">{{ $pegawai->atasanPegawai?->label ?: '-' }}</dd>
-                        </dl>
+                    </div>
+
+                    @if ($isDosen)
+                      <div class="tab-pane fade" id="pb-dosen">
+                        <div class="row g-3">
+                          <div class="col-12 col-md-6">
+                            <dl class="row portal-biodata-dl">
+                              <dt class="col-sm-5 text-primary">Homebase</dt><dd class="col-sm-7">{{ $pegawai->currentHomebase?->homebaseUnit?->nama ?: '-' }}</dd>
+                              <dt class="col-sm-5 text-primary">No. Sertifikasi</dt><dd class="col-sm-7">{{ $pegawai->no_sertifikasi ?: '-' }}</dd>
+                            </dl>
+                          </div>
+                          <div class="col-12 col-md-6">
+                            <dl class="row portal-biodata-dl">
+                              <dt class="col-sm-5 text-primary">Tentang Dosen</dt><dd class="col-sm-7">{{ $pegawai->tentang_dosen ?: '-' }}</dd>
+                            </dl>
+                          </div>
+                        </div>
+                      </div>
+                    @endif
+
+                    <div class="tab-pane fade" id="pb-alamat">
+                      <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">Provinsi</dt><dd class="col-sm-7">{{ $pegawai->alamatProvinsi?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Kota</dt><dd class="col-sm-7">{{ $pegawai->alamatKabupatenKota?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Kecamatan</dt><dd class="col-sm-7">{{ $pegawai->alamatKecamatan?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Alamat / Jalan</dt><dd class="col-sm-7">{{ $pegawai->alamat_jalan ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Kode Pos</dt><dd class="col-sm-7">{{ $pegawai->kode_pos ?: '-' }}</dd>
+                          </dl>
+                        </div>
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">Jarak Rumah</dt><dd class="col-sm-7">{{ $pegawai->jarak_rumah_km !== null ? $pegawai->jarak_rumah_km.' KM' : '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">No. Telepon</dt><dd class="col-sm-7">{{ $pegawai->no_telepon ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">No. Telepon Kantor</dt><dd class="col-sm-7">{{ $pegawai->no_telepon_kantor ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">No. HP Utama</dt><dd class="col-sm-7">{{ $pegawai->no_hp_utama ?: '-' }}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="pb-kependudukan">
+                      <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">Email Pribadi</dt><dd class="col-sm-7">{{ $pegawai->email_pribadi ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">No. KTP</dt><dd class="col-sm-7">{{ $pegawai->no_ktp ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">No. KK</dt><dd class="col-sm-7">{{ $pegawai->no_kk ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Warga Negara</dt><dd class="col-sm-7">{{ $pegawai->negara?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Suku</dt><dd class="col-sm-7">{{ $pegawai->suku?->nama ?: '-' }}</dd>
+                          </dl>
+                        </div>
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">Provinsi KTP</dt><dd class="col-sm-7">{{ $pegawai->ktpProvinsi?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Kota KTP</dt><dd class="col-sm-7">{{ $pegawai->ktpKabupatenKota?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Kecamatan KTP</dt><dd class="col-sm-7">{{ $pegawai->ktpKecamatan?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Alamat KTP</dt><dd class="col-sm-7">{{ $pegawai->alamat_ktp ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Kode Pos KTP</dt><dd class="col-sm-7">{{ $pegawai->kode_pos_ktp ?: '-' }}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="pb-rekening">
+                      <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">Nama Bank</dt><dd class="col-sm-7">{{ $pegawai->bank?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">No. Rekening</dt><dd class="col-sm-7">{{ $pegawai->no_rekening ?: '-' }}</dd>
+                          </dl>
+                        </div>
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">Atas Nama</dt><dd class="col-sm-7">{{ $pegawai->atas_nama_rekening ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Cabang Bank</dt><dd class="col-sm-7">{{ $pegawai->cabang_bank ?: '-' }}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="pb-dokumen">
+                      <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">KARPEG</dt><dd class="col-sm-7">{{ $pegawai->karpeg ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">NPWP</dt><dd class="col-sm-7">{{ $pegawai->npwp ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">No. BPJS</dt><dd class="col-sm-7">{{ $pegawai->no_bpjs ?: '-' }}</dd>
+                          </dl>
+                        </div>
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">BPJS Ketenagakerjaan</dt><dd class="col-sm-7">{{ $pegawai->no_bpjs_ketenagakerjaan ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">BPJS Pensiun</dt><dd class="col-sm-7">{{ $pegawai->no_bpjs_pensiun ?: '-' }}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="pb-lain">
+                      <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">Golongan Darah</dt><dd class="col-sm-7">{{ $pegawai->golonganDarah?->nama ?: '-' }}</dd>
+                            <dt class="col-sm-5 text-primary">Tinggi Badan</dt><dd class="col-sm-7">{{ $pegawai->tinggi_badan_cm ? $pegawai->tinggi_badan_cm.' cm' : '-' }}</dd>
+                          </dl>
+                        </div>
+                        <div class="col-12 col-md-6">
+                          <dl class="row portal-biodata-dl">
+                            <dt class="col-sm-5 text-primary">Berat Badan</dt><dd class="col-sm-7">{{ $pegawai->berat_badan_kg ? $pegawai->berat_badan_kg.' kg' : '-' }}</dd>
+                          </dl>
+                        </div>
                       </div>
                     </div>
                   </div>
-
-                  <div class="tab-pane fade" id="pb-dosen">
-                    <div class="row g-3">
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Homebase</dt><dd class="col-sm-7">{{ $pegawai->currentHomebase?->homebaseUnit?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">No. Sertifikasi</dt><dd class="col-sm-7">{{ $pegawai->no_sertifikasi ?: '-' }}</dd>
-                        </dl>
-                      </div>
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Tentang Dosen</dt><dd class="col-sm-7">{{ $pegawai->tentang_dosen ?: '-' }}</dd>
-                        </dl>
-                      </div>
+                @else
+                  {{-- PANEL TABEL DINAMIS MENGGANTIKAN TAB BIODATA --}}
+                  <div class="mt-3 border rounded bg-white">
+                    <div class="px-3 py-2 border-bottom bg-light d-flex justify-content-between align-items-center">
+                      <strong class="text-primary">{{ $panelTitle }}</strong>
+                      <a href="{{ route('portal.biodata') }}" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">Kembali ke Tab Biodata</a>
+                    </div>
+                    <div class="p-2 table-responsive">
+                      @if ($activeMenu === 'slip-gaji')
+                        <table class="table table-striped table-sm align-middle mb-0" style="font-size: 11px;">
+                          <thead class="table-light">
+                            <tr><th>Periode</th><th class="text-end">Gaji Pokok</th><th class="text-end">Bruto</th><th class="text-end">Potongan</th><th class="text-end">Take Home Pay</th><th class="text-center">Aksi</th></tr>
+                          </thead>
+                          <tbody>
+                            @forelse ($panelRows as $it)
+                              <tr>
+                                <td class="fw-semibold">{{ $it->periode?->nama ?: '-' }}</td>
+                                <td class="text-end">Rp {{ number_format($it->gaji_pokok, 0, ',', '.') }}</td>
+                                <td class="text-end">Rp {{ number_format($it->penghasilan_bruto, 0, ',', '.') }}</td>
+                                <td class="text-end text-danger">Rp {{ number_format($it->total_potongan, 0, ',', '.') }}</td>
+                                <td class="text-end fw-bold text-success">Rp {{ number_format($it->take_home_pay, 0, ',', '.') }}</td>
+                                <td class="text-center"><a href="{{ route('portal.slip-gaji.show', $it) }}" target="_blank" class="btn btn-info btn-sm text-white py-0 px-2"><i class="bi bi-printer me-1"></i>Slip</a></td>
+                              </tr>
+                            @empty
+                              <tr><td colspan="6" class="text-center text-muted py-3">Belum ada slip gaji.</td></tr>
+                            @endforelse
+                          </tbody>
+                        </table>
+                      @elseif ($activeMenu === 'presensi')
+                        <table class="table table-striped table-sm align-middle mb-0" style="font-size: 11px;">
+                          <thead class="table-light"><tr><th>Tanggal</th><th>Status</th><th>Jam Datang</th><th>Jam Pulang</th><th>Keterangan</th></tr></thead>
+                          <tbody>
+                            @forelse ($panelRows as $pr)
+                              <tr>
+                                <td>{{ $pr->tanggal?->format('d/m/Y') ?: '-' }}</td>
+                                <td><span class="badge bg-info-subtle text-info">{{ $pr->jenisKehadiran?->nama ?: 'Hadir' }}</span></td>
+                                <td>{{ $pr->jam_datang ?: '-' }}</td>
+                                <td>{{ $pr->jam_pulang ?: '-' }}</td>
+                                <td>{{ $pr->keterangan ?: '-' }}</td>
+                              </tr>
+                            @empty
+                              <tr><td colspan="5" class="text-center text-muted py-3">Belum ada riwayat presensi.</td></tr>
+                            @endforelse
+                          </tbody>
+                        </table>
+                      @elseif ($activeMenu === 'permohonan')
+                        <table class="table table-striped table-sm align-middle mb-0" style="font-size: 11px;">
+                          <thead class="table-light"><tr><th>Jenis Cuti</th><th>Tanggal</th><th>Alasan</th><th>Status</th></tr></thead>
+                          <tbody>
+                            @forelse ($panelRows as $ct)
+                              <tr>
+                                <td class="fw-semibold">{{ $ct->jenisCuti?->nama ?: '-' }}</td>
+                                <td>{{ $ct->tanggal_mulai?->format('d/m/Y') }} – {{ $ct->tanggal_selesai?->format('d/m/Y') }}</td>
+                                <td>{{ $ct->alasan ?: '-' }}</td>
+                                <td><span class="badge bg-primary-subtle text-primary">{{ ucfirst($ct->status) }}</span></td>
+                              </tr>
+                            @empty
+                              <tr><td colspan="4" class="text-center text-muted py-3">Belum ada permohonan cuti.</td></tr>
+                            @endforelse
+                          </tbody>
+                        </table>
+                      @else
+                        <table class="table table-striped table-sm align-middle mb-0" style="font-size: 11px;">
+                          <thead class="table-light"><tr><th>#</th><th>Uraian / Keterangan</th><th>Status</th><th>Tanggal</th></tr></thead>
+                          <tbody>
+                            @forelse ($panelRows as $idx => $row)
+                              <tr>
+                                <td>{{ $idx + 1 }}</td>
+                                <td>{{ $row->nama ?? $row->homebaseUnit?->nama ?? $row->nama_perguruan_tinggi ?? $row->nama_instansi ?? 'Data #'.$row->id }}</td>
+                                <td><span class="badge bg-info-subtle text-info">{{ ucfirst((string) ($row->status ?? 'tercatat')) }}</span></td>
+                                <td>{{ $row->created_at?->format('d/m/Y') ?: '-' }}</td>
+                              </tr>
+                            @empty
+                              <tr><td colspan="4" class="text-center text-muted py-3">Belum ada data pada bagian <strong>{{ $panelTitle }}</strong>.</td></tr>
+                            @endforelse
+                          </tbody>
+                        </table>
+                      @endif
                     </div>
                   </div>
-
-                  <div class="tab-pane fade" id="pb-alamat">
-                    <div class="row g-3">
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Provinsi</dt><dd class="col-sm-7">{{ $pegawai->alamatProvinsi?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Kota</dt><dd class="col-sm-7">{{ $pegawai->alamatKabupatenKota?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Kecamatan</dt><dd class="col-sm-7">{{ $pegawai->alamatKecamatan?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Alamat / Jalan</dt><dd class="col-sm-7">{{ $pegawai->alamat_jalan ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Kode Pos</dt><dd class="col-sm-7">{{ $pegawai->kode_pos ?: '-' }}</dd>
-                        </dl>
-                      </div>
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Jarak Rumah</dt><dd class="col-sm-7">{{ $pegawai->jarak_rumah_km !== null ? $pegawai->jarak_rumah_km.' KM' : '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">No. Telepon</dt><dd class="col-sm-7">{{ $pegawai->no_telepon ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">No. Telepon Kantor</dt><dd class="col-sm-7">{{ $pegawai->no_telepon_kantor ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">No. HP Utama</dt><dd class="col-sm-7">{{ $pegawai->no_hp_utama ?: '-' }}</dd>
-                        </dl>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="tab-pane fade" id="pb-kependudukan">
-                    <div class="row g-3">
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Email Pribadi</dt><dd class="col-sm-7">{{ $pegawai->email_pribadi ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">No. KTP</dt><dd class="col-sm-7">{{ $pegawai->no_ktp ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">No. KK</dt><dd class="col-sm-7">{{ $pegawai->no_kk ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Warga Negara</dt><dd class="col-sm-7">{{ $pegawai->negara?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Suku</dt><dd class="col-sm-7">{{ $pegawai->suku?->nama ?: '-' }}</dd>
-                        </dl>
-                      </div>
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Provinsi KTP</dt><dd class="col-sm-7">{{ $pegawai->ktpProvinsi?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Kota KTP</dt><dd class="col-sm-7">{{ $pegawai->ktpKabupatenKota?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Kecamatan KTP</dt><dd class="col-sm-7">{{ $pegawai->ktpKecamatan?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Alamat KTP</dt><dd class="col-sm-7">{{ $pegawai->alamat_ktp ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Kode Pos KTP</dt><dd class="col-sm-7">{{ $pegawai->kode_pos_ktp ?: '-' }}</dd>
-                        </dl>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="tab-pane fade" id="pb-rekening">
-                    <div class="row g-3">
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Nama Bank</dt><dd class="col-sm-7">{{ $pegawai->bank?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">No. Rekening</dt><dd class="col-sm-7">{{ $pegawai->no_rekening ?: '-' }}</dd>
-                        </dl>
-                      </div>
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Atas Nama</dt><dd class="col-sm-7">{{ $pegawai->atas_nama_rekening ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Cabang Bank</dt><dd class="col-sm-7">{{ $pegawai->cabang_bank ?: '-' }}</dd>
-                        </dl>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="tab-pane fade" id="pb-dokumen">
-                    <div class="row g-3">
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">KARPEG</dt><dd class="col-sm-7">{{ $pegawai->karpeg ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">NPWP</dt><dd class="col-sm-7">{{ $pegawai->npwp ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">No. BPJS</dt><dd class="col-sm-7">{{ $pegawai->no_bpjs ?: '-' }}</dd>
-                        </dl>
-                      </div>
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">BPJS Ketenagakerjaan</dt><dd class="col-sm-7">{{ $pegawai->no_bpjs_ketenagakerjaan ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">BPJS Pensiun</dt><dd class="col-sm-7">{{ $pegawai->no_bpjs_pensiun ?: '-' }}</dd>
-                        </dl>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="tab-pane fade" id="pb-lain">
-                    <div class="row g-3">
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Golongan Darah</dt><dd class="col-sm-7">{{ $pegawai->golonganDarah?->nama ?: '-' }}</dd>
-                          <dt class="col-sm-5 text-primary">Tinggi Badan</dt><dd class="col-sm-7">{{ $pegawai->tinggi_badan_cm ? $pegawai->tinggi_badan_cm.' cm' : '-' }}</dd>
-                        </dl>
-                      </div>
-                      <div class="col-12 col-md-6">
-                        <dl class="row portal-biodata-dl">
-                          <dt class="col-sm-5 text-primary">Berat Badan</dt><dd class="col-sm-7">{{ $pegawai->berat_badan_kg ? $pegawai->berat_badan_kg.' kg' : '-' }}</dd>
-                        </dl>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                @endif
               </div>
             </div>
           </div>
