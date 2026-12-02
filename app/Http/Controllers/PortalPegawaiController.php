@@ -312,10 +312,10 @@ class PortalPegawaiController extends Controller
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'alasan' => ['required', 'string', 'max:500'],
-            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
         ], [
             'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
-            'dokumen.max' => 'Ukuran dokumen PDF maksimal 5 MB.',
+            'dokumen.max' => 'Ukuran dokumen PDF maksimal 20 MB.',
         ]);
 
         $lamaHari = \Carbon\Carbon::parse($validated['tanggal_mulai'])->diffInDays(\Carbon\Carbon::parse($validated['tanggal_selesai'])) + 1;
@@ -395,10 +395,10 @@ class PortalPegawaiController extends Controller
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'alasan' => ['required', 'string', 'max:500'],
-            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
         ], [
             'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
-            'dokumen.max' => 'Ukuran dokumen PDF maksimal 5 MB.',
+            'dokumen.max' => 'Ukuran dokumen PDF maksimal 20 MB.',
         ]);
 
         $lamaHari = \Carbon\Carbon::parse($validated['tanggal_mulai'])->diffInDays(\Carbon\Carbon::parse($validated['tanggal_selesai'])) + 1;
