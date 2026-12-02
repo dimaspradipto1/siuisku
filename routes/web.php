@@ -462,7 +462,18 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::put('{jenisPinjaman}', 'jenisPinjamanUpdate')->middleware('permission:referensi.update')->name('update');
             Route::delete('{jenisPinjaman}', 'jenisPinjamanDestroy')->middleware('permission:referensi.delete')->name('destroy');
         });
+
+        Route::prefix('referensi/payroll/penandatangan-slip')->name('penandatangan-slip.')->group(function () {
+            Route::get('/', 'penandatanganIndex')->name('index');
+            Route::post('/', 'penandatanganStore')->middleware('permission:referensi.create')->name('store');
+            Route::put('{penandatangan}', 'penandatanganUpdate')->middleware('permission:referensi.update')->name('update');
+            Route::delete('{penandatangan}', 'penandatanganDestroy')->middleware('permission:referensi.delete')->name('destroy');
+        });
     });
+
+    // TTD Slip Gaji dapat diakses semua user login (untuk render Slip Gaji)
+    Route::get('payroll/penandatangan-slip/{penandatangan}/ttd', [PayrollMasterController::class, 'penandatanganTtd'])
+        ->name('penandatangan-slip.ttd');
 
     // Operasional Payroll (Fase 2 & 3)
     Route::middleware('permission:pegawai.view')->controller(PayrollProcessController::class)->group(function () {

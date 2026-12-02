@@ -1,6 +1,9 @@
 @php
   $param = \App\Models\ParameterPayroll::current();
-  $penandatangan = $param->penandatangan_slip ?: 'Maya Novitasari, S.KOM., MM';
+  $signer = \App\Models\PenandatanganPayroll::activeDefault();
+  $penandatangan = $signer?->nama ?: ($param->penandatangan_slip ?: 'Maya Novitasari, S.KOM., MM');
+  $jabatanPenandatangan = $signer?->jabatan;
+  $ttdUrl = $signer?->ttd_path ? route('penandatangan-slip.ttd', $signer) : null;
   $rupiah = static fn (int|float $v): string => 'Rp '.number_format((float) $v, 2, ',', '.');
   $tunjPasangan = $item->tunjangan_pasangan ?: $item->tunjangan_keluarga;
   $tunjAnak = $item->tunjangan_anak ?? 0;
@@ -272,7 +275,14 @@
     <div class="sign-block">
       <div class="sign-inner">
         <div>Batam, {{ $tanggalSlip }}</div>
-        <div class="sign-space"></div>
+        @if ($jabatanPenandatangan)
+          <div>{{ $jabatanPenandatangan }}</div>
+        @endif
+        <div class="sign-space d-flex align-items-center justify-content-center">
+          @if ($ttdUrl)
+            <img src="{{ $ttdUrl }}" alt="TTD {{ $penandatangan }}" style="max-height: 60px; max-width: 180px; object-fit: contain;">
+          @endif
+        </div>
         <div class="fw-bold">{{ $penandatangan }}</div>
       </div>
     </div>

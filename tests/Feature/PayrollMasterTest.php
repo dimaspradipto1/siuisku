@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Pegawai;
+use App\Models\PenandatanganPayroll;
 use App\Models\PeriodePayroll;
 use App\Models\SkalaGajiPokok;
 use App\Models\TarifTerBulanan;
 use App\Models\User;
 use Database\Seeders\PayrollMasterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PayrollMasterTest extends TestCase
@@ -97,6 +101,52 @@ class PayrollMasterTest extends TestCase
             ->assertRedirect(route('jenis-pinjaman.index'));
 
         $this->assertDatabaseHas('jenis_pinjamans', ['kode' => 'P-DARURAT']);
+    }
+
+    public function test_admin_can_manage_penandatangan_slip_from_pegawai_or_user_with_optional_ttd(): void
+    {
+        Storage::fake('local');
+        $admin = $this->createAdmin();
+        $pegawai = Pegawai::create([
+            'nip' => '7770123456',
+            'nama' => 'Maya Novitasari',
+            'gelar_belakang' => 'S.KOM., MM',
+        ]);
+
+        // 1. Create from Pegawai without TTD (nullable)
+        $this->actingAs($admin)
+            ->post(route('penandatangan-slip.store'), [
+                'pegawai_id' => $pegawai->id,
+                'jabatan' => 'Bendahara Yayasan',
+                'is_default' => 1,
+            ])
+            ->assertRedirect(route('penandatangan-slip.index'));
+
+        $signer1 = PenandatanganPayroll::query()->firstOrFail();
+        $this->assertSame('Maya Novitasari, S.KOM., MM', $signer1->nama);
+        $this->assertNull($signer1->ttd_path);
+        $this->assertTrue($signer1->is_default);
+
+        // 2. Create from User with uploaded TTD PNG and set as new default
+        $ttdFile = UploadedFile::fake()->image('ttd.png', 200, 80);
+        $this->actingAs($admin)
+            ->post(route('penandatangan-slip.store'), [
+                'user_id' => $admin->id,
+                'jabatan' => 'Kepala BAUK',
+                'ttd' => $ttdFile,
+                'is_default' => 1,
+            ])
+            ->assertRedirect(route('penandatangan-slip.index'));
+
+        $signer1->refresh();
+        $signer2 = PenandatanganPayroll::query()->where('id', '!=', $signer1->id)->firstOrFail();
+        $this->assertFalse($signer1->is_default);
+        $this->assertTrue($signer2->is_default);
+        $this->assertNotNull($signer2->ttd_path);
+        Storage::disk('local')->assertExists($signer2->ttd_path);
+
+        $this->actingAs($admin)->get(route('penandatangan-slip.ttd', $signer2))->assertOk();
+        $this->actingAs($admin)->get(route('penandatangan-slip.index'))->assertOk()->assertSee('Maya Novitasari, S.KOM., MM');
     }
 
     private function createAdmin(): User

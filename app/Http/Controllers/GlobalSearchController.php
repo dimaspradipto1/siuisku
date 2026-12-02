@@ -233,6 +233,7 @@ class GlobalSearchController extends Controller
             ['title' => 'MKG / Skala Gaji Pokok', 'category' => 'Referensi › Payroll', 'route' => 'skala-gaji.index', 'icon' => 'bi-table', 'permission' => 'referensi.view', 'keywords' => 'mkg masa kerja golongan gp bpjs umk'],
             ['title' => 'Potongan Rutin', 'category' => 'Referensi › Payroll', 'route' => 'potongan-rutin.index', 'icon' => 'bi-dash-circle', 'permission' => 'referensi.view', 'keywords' => 'pengajian infaq koperasi'],
             ['title' => 'Jenis Pinjaman', 'category' => 'Referensi › Payroll', 'route' => 'jenis-pinjaman.index', 'icon' => 'bi-cash-stack', 'permission' => 'referensi.view', 'keywords' => 'cicilan kasbon bank yayasan'],
+            ['title' => 'Penandatangan Slip Gaji', 'category' => 'Referensi › Payroll', 'route' => 'penandatangan-slip.index', 'icon' => 'bi-pen', 'permission' => 'referensi.view', 'keywords' => 'ttd tanda tangan slip gaji yayasan'],
 
             // Pengaturan
             ['title' => 'Pengaturan Modul', 'category' => 'Pengaturan', 'route' => 'pengaturan-modul.index', 'icon' => 'bi-grid', 'permission' => 'pengaturan-modul.view'],

@@ -6,6 +6,8 @@ use App\Models\JenisPinjaman;
 use App\Models\KomponenGaji;
 use App\Models\LevelTunjanganStruktural;
 use App\Models\ParameterPayroll;
+use App\Models\Pegawai;
+use App\Models\PenandatanganPayroll;
 use App\Models\PeriodePayroll;
 use App\Models\PotonganRutin;
 use App\Models\SkalaGajiPokok;
@@ -13,11 +15,14 @@ use App\Models\StatusPajak;
 use App\Models\SumberDana;
 use App\Models\TarifTerBulanan;
 use App\Models\TunjanganFungsionalDosen;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PayrollMasterController extends Controller
 {
@@ -578,5 +583,160 @@ class PayrollMasterController extends Controller
         $jenisPinjaman->delete();
 
         return redirect()->route('jenis-pinjaman.index')->with('success', 'Jenis pinjaman berhasil dihapus.');
+    }
+
+    // =========================================================================
+    // 8. PENANDATANGAN SLIP GAJI (PILIH PEGAWAI / PENGGUNA + UPLOAD TTD NULLABLE)
+    // =========================================================================
+    public function penandatanganIndex(Request $request): View
+    {
+        $items = PenandatanganPayroll::query()
+            ->with(['pegawai:id,nip,nama,gelar_depan,gelar_belakang', 'user:id,name,email'])
+            ->orderByDesc('is_default')
+            ->orderBy('nama')
+            ->get();
+
+        $pegawais = Pegawai::query()
+            ->orderBy('nama')
+            ->get(['id', 'nip', 'nama', 'gelar_depan', 'gelar_belakang']);
+        $users = User::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        return view('layouts.pages.referensi.payroll.penandatangan-slip', [
+            'items' => $items,
+            'pegawais' => $pegawais,
+            'users' => $users,
+            'canCreate' => $request->user()->hasPermission('referensi.create'),
+            'canUpdate' => $request->user()->hasPermission('referensi.update'),
+            'canDelete' => $request->user()->hasPermission('referensi.delete'),
+        ]);
+    }
+
+    public function penandatanganStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pegawai_id' => ['nullable', 'exists:pegawais,id'],
+            'user_id' => ['nullable', 'exists:users,id'],
+            'nama' => ['nullable', 'string', 'max:150'],
+            'jabatan' => ['nullable', 'string', 'max:150'],
+            'ttd' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+        ]);
+
+        $nama = $this->resolveSignerName($validated['nama'] ?? null, $validated['pegawai_id'] ?? null, $validated['user_id'] ?? null);
+        if ($nama === '') {
+            return back()->withErrors(['nama' => 'Pilih Pegawai / Pengguna atau isi Nama penandatangan.'])->withInput();
+        }
+
+        $ttdPath = $request->hasFile('ttd')
+            ? Storage::disk('local')->putFile('payroll/ttd', $request->file('ttd'))
+            : null;
+
+        $isDefault = $request->boolean('is_default') || ! PenandatanganPayroll::query()->where('is_default', true)->exists();
+        if ($isDefault) {
+            PenandatanganPayroll::query()->update(['is_default' => false]);
+        }
+
+        PenandatanganPayroll::create([
+            'pegawai_id' => $validated['pegawai_id'] ?? null,
+            'user_id' => $validated['user_id'] ?? null,
+            'nama' => $nama,
+            'jabatan' => $validated['jabatan'] ?? null,
+            'ttd_path' => $ttdPath,
+            'is_default' => $isDefault,
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('penandatangan-slip.index')->with('success', 'Penandatangan slip gaji berhasil ditambahkan.');
+    }
+
+    public function penandatanganUpdate(Request $request, PenandatanganPayroll $penandatangan): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pegawai_id' => ['nullable', 'exists:pegawais,id'],
+            'user_id' => ['nullable', 'exists:users,id'],
+            'nama' => ['nullable', 'string', 'max:150'],
+            'jabatan' => ['nullable', 'string', 'max:150'],
+            'ttd' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+        ]);
+
+        $nama = $this->resolveSignerName($validated['nama'] ?? null, $validated['pegawai_id'] ?? null, $validated['user_id'] ?? null);
+        if ($nama === '') {
+            return back()->withErrors(['nama' => 'Pilih Pegawai / Pengguna atau isi Nama penandatangan.'])->withInput();
+        }
+
+        $ttdPath = $penandatangan->ttd_path;
+        if ($request->boolean('hapus_ttd') && $ttdPath) {
+            Storage::disk('local')->delete($ttdPath);
+            $ttdPath = null;
+        }
+        if ($request->hasFile('ttd')) {
+            if ($ttdPath) {
+                Storage::disk('local')->delete($ttdPath);
+            }
+            $ttdPath = Storage::disk('local')->putFile('payroll/ttd', $request->file('ttd'));
+        }
+
+        $isDefault = $request->boolean('is_default');
+        if ($isDefault) {
+            PenandatanganPayroll::query()->where('id', '!=', $penandatangan->id)->update(['is_default' => false]);
+        }
+
+        $penandatangan->update([
+            'pegawai_id' => $validated['pegawai_id'] ?? null,
+            'user_id' => $validated['user_id'] ?? null,
+            'nama' => $nama,
+            'jabatan' => $validated['jabatan'] ?? null,
+            'ttd_path' => $ttdPath,
+            'is_default' => $isDefault,
+            'is_active' => $request->boolean('is_active', true),
+        ]);
+
+        return redirect()->route('penandatangan-slip.index')->with('success', 'Penandatangan slip gaji berhasil diperbarui.');
+    }
+
+    public function penandatanganDestroy(PenandatanganPayroll $penandatangan): RedirectResponse
+    {
+        if ($penandatangan->ttd_path) {
+            Storage::disk('local')->delete($penandatangan->ttd_path);
+        }
+
+        $penandatangan->delete();
+
+        return redirect()->route('penandatangan-slip.index')->with('success', 'Penandatangan slip gaji berhasil dihapus.');
+    }
+
+    public function penandatanganTtd(PenandatanganPayroll $penandatangan): BinaryFileResponse
+    {
+        $path = $penandatangan->ttd_path;
+        abort_unless(is_string($path) && Storage::disk('local')->exists($path), 404);
+
+        return response()->file(Storage::disk('local')->path($path), [
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    private function resolveSignerName(?string $manualName, mixed $pegawaiId, mixed $userId): string
+    {
+        $trimmed = trim((string) $manualName);
+        if ($trimmed !== '') {
+            return $trimmed;
+        }
+
+        if ($pegawaiId) {
+            $p = Pegawai::find($pegawaiId);
+            if ($p) {
+                return trim(($p->gelar_depan ? $p->gelar_depan.' ' : '').$p->nama.($p->gelar_belakang ? ', '.$p->gelar_belakang : ''));
+            }
+        }
+
+        if ($userId) {
+            $u = User::find($userId);
+            if ($u) {
+                return trim((string) $u->name);
+            }
+        }
+
+        return '';
     }
 }
