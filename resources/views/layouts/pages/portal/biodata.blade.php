@@ -510,17 +510,26 @@
                         </table>
                       @elseif ($activeMenu === 'permohonan')
                         <table class="table table-striped table-sm align-middle mb-0" style="font-size: 11px;">
-                          <thead class="table-light"><tr><th>Jenis Cuti</th><th>Tanggal</th><th>Alasan</th><th>Status</th></tr></thead>
+                          <thead class="table-light"><tr><th>Jenis Cuti</th><th>Tanggal</th><th>Alasan</th><th>Dokumen PDF</th><th>Status</th></tr></thead>
                           <tbody>
                             @forelse ($panelRows as $ct)
                               <tr>
                                 <td class="fw-semibold">{{ $ct->jenisCuti?->nama ?: '-' }}</td>
                                 <td>{{ $ct->tanggal_mulai?->format('d/m/Y') }} – {{ $ct->tanggal_selesai?->format('d/m/Y') }}</td>
-                                <td>{{ $ct->alasan ?: '-' }}</td>
+                                <td>{{ $ct->keperluan ?: '-' }}</td>
+                                <td>
+                                  @if ($ct->dokumen_path)
+                                    <a href="{{ route('portal.cuti.dokumen', $ct) }}" target="_blank" class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size: 11px;">
+                                      <i class="bi bi-file-earmark-pdf me-1"></i>Lihat PDF
+                                    </a>
+                                  @else
+                                    <span class="text-muted">-</span>
+                                  @endif
+                                </td>
                                 <td><span class="badge bg-primary-subtle text-primary">{{ ucfirst($ct->status) }}</span></td>
                               </tr>
                             @empty
-                              <tr><td colspan="4" class="text-center text-muted py-3">Belum ada permohonan cuti.</td></tr>
+                              <tr><td colspan="5" class="text-center text-muted py-3">Belum ada permohonan cuti.</td></tr>
                             @endforelse
                           </tbody>
                         </table>

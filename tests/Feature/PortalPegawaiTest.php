@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\JenisCuti;
 use App\Models\PayrollItem;
 use App\Models\Pegawai;
+use App\Models\PengajuanCuti;
 use App\Models\PeriodePayroll;
 use App\Models\User;
 use Database\Seeders\PayrollMasterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PortalPegawaiTest extends TestCase
@@ -130,5 +134,97 @@ class PortalPegawaiTest extends TestCase
             'tempat_lahir' => 'Batam',
             'no_hp_utama' => '081234567890',
         ]);
+    }
+
+    public function test_staff_can_submit_cuti_with_nullable_pdf_document_and_owner_can_view_it(): void
+    {
+        Storage::fake('local');
+
+        $staffA = User::create([
+            'name' => 'Dimas Pradipto',
+            'username' => 'dimas',
+            'email' => 'dimas@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password',
+        ]);
+        $staffB = User::create([
+            'name' => 'Pegawai Lain',
+            'username' => 'pegawailain',
+            'email' => 'lain@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password',
+        ]);
+
+        $pegawaiA = Pegawai::create([
+            'user_id' => $staffA->id,
+            'nip' => '7770824839',
+            'nama' => 'Dimas Pradipto',
+            'email_perguruan_tinggi' => 'dimas@uis.ac.id',
+        ]);
+        Pegawai::create([
+            'user_id' => $staffB->id,
+            'nip' => '7770824999',
+            'nama' => 'Pegawai Lain',
+            'email_perguruan_tinggi' => 'lain@uis.ac.id',
+        ]);
+
+        $jenisCuti = JenisCuti::create([
+            'kode' => 'CT-THN',
+            'nama' => 'Cuti Tahunan',
+            'standar_cuti_hari' => 12,
+        ]);
+
+        // 1. Submit cuti WITHOUT PDF (nullable)
+        $this->actingAs($staffA)
+            ->post(route('portal.cuti.store'), [
+                'jenis_cuti_id' => $jenisCuti->id,
+                'tanggal_mulai' => '2026-12-10',
+                'tanggal_selesai' => '2026-12-12',
+                'alasan' => 'Keperluan keluarga',
+            ])
+            ->assertRedirect();
+
+        $cutiTanpaPdf = PengajuanCuti::where('pegawai_id', $pegawaiA->id)->firstOrFail();
+        $this->assertNull($cutiTanpaPdf->dokumen_path);
+        $this->assertSame('Keperluan keluarga', $cutiTanpaPdf->keperluan);
+
+        // 2. Submit cuti WITH PDF
+        $pdf = UploadedFile::fake()->create('surat-cuti.pdf', 120, 'application/pdf');
+        $this->actingAs($staffA)
+            ->post(route('portal.cuti.store'), [
+                'jenis_cuti_id' => $jenisCuti->id,
+                'tanggal_mulai' => '2026-12-15',
+                'tanggal_selesai' => '2026-12-16',
+                'alasan' => 'Cuti dengan surat dokter',
+                'dokumen' => $pdf,
+            ])
+            ->assertRedirect();
+
+        $cutiDenganPdf = PengajuanCuti::where('pegawai_id', $pegawaiA->id)
+            ->whereNotNull('dokumen_path')
+            ->firstOrFail();
+
+        Storage::disk('local')->assertExists($cutiDenganPdf->dokumen_path);
+
+        // Owner can view PDF, other staff gets 403
+        $this->actingAs($staffA)
+            ->get(route('portal.cuti.dokumen', $cutiDenganPdf))
+            ->assertOk();
+
+        $this->actingAs($staffB)
+            ->get(route('portal.cuti.dokumen', $cutiDenganPdf))
+            ->assertForbidden();
+
+        // 3. Reject non-PDF file
+        $jpg = UploadedFile::fake()->create('foto.jpg', 50, 'image/jpeg');
+        $this->actingAs($staffA)
+            ->post(route('portal.cuti.store'), [
+                'jenis_cuti_id' => $jenisCuti->id,
+                'tanggal_mulai' => '2026-12-20',
+                'tanggal_selesai' => '2026-12-21',
+                'alasan' => 'Salah format',
+                'dokumen' => $jpg,
+            ])
+            ->assertSessionHasErrors('dokumen');
     }
 }

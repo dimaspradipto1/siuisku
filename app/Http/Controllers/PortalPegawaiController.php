@@ -322,9 +322,19 @@ class PortalPegawaiController extends Controller
         $dokumenPath = $request->hasFile('dokumen')
             ? Storage::disk('local')->putFile("cuti/{$pegawai->id}", $request->file('dokumen'))
             : null;
-        $periodeCutiId = Schema::hasTable('periode_cutis')
-            ? PeriodeCuti::query()->orderByDesc('id')->value('id')
-            : null;
+        $periodeCutiId = null;
+        if (Schema::hasTable('periode_cutis')) {
+            $periodeCutiId = PeriodeCuti::query()->orderByDesc('id')->value('id');
+            if ($periodeCutiId === null) {
+                $tahun = now()->year;
+                $periodeCutiId = PeriodeCuti::create([
+                    'kode' => 'PC-'.$tahun,
+                    'nama' => 'Periode Cuti '.$tahun,
+                    'tanggal_mulai' => "{$tahun}-01-01",
+                    'tanggal_selesai' => "{$tahun}-12-31",
+                ])->id;
+            }
+        }
 
         PengajuanCuti::create([
             'pegawai_id' => $pegawai->id,
@@ -395,9 +405,19 @@ class PortalPegawaiController extends Controller
         $dokumenPath = $request->hasFile('dokumen')
             ? Storage::disk('local')->putFile("izin/{$pegawai->id}", $request->file('dokumen'))
             : null;
-        $periodeCutiId = Schema::hasTable('periode_cutis')
-            ? PeriodeCuti::query()->orderByDesc('id')->value('id')
-            : null;
+        $periodeCutiId = null;
+        if (Schema::hasTable('periode_cutis')) {
+            $periodeCutiId = PeriodeCuti::query()->orderByDesc('id')->value('id');
+            if ($periodeCutiId === null) {
+                $tahun = now()->year;
+                $periodeCutiId = PeriodeCuti::create([
+                    'kode' => 'PC-'.$tahun,
+                    'nama' => 'Periode Cuti '.$tahun,
+                    'tanggal_mulai' => "{$tahun}-01-01",
+                    'tanggal_selesai' => "{$tahun}-12-31",
+                ])->id;
+            }
+        }
 
         PengajuanIzin::create([
             'pegawai_id' => $pegawai->id,
