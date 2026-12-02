@@ -1,5 +1,25 @@
 @extends('layouts.dashboard.template')
 
+@push('style')
+  <style>
+    .pegawai-table-wrap #pegawai-table {
+      font-size: 11px;
+    }
+
+    .pegawai-table-wrap #pegawai-table th,
+    .pegawai-table-wrap #pegawai-table td {
+      font-size: 11px;
+      padding: 0.35rem 0.45rem;
+      vertical-align: middle;
+    }
+
+    .pegawai-table-wrap #pegawai-table .btn-sm {
+      padding: 0.2rem 0.4rem;
+      font-size: 11px;
+    }
+  </style>
+@endpush
+
 @section('content')
   <main class="main">
     <div class="main-content">
