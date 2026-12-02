@@ -3,10 +3,16 @@
 namespace App\Services;
 
 use App\Models\Agama;
+use App\Models\Bank;
+use App\Models\GolonganDarah;
 use App\Models\HubunganKerja;
+use App\Models\JabatanFungsional;
+use App\Models\JabatanStruktural;
 use App\Models\KlasifikasiSdm;
 use App\Models\Pegawai;
 use App\Models\StatusAktif;
+use App\Models\StatusPernikahan;
+use App\Models\Suku;
 use App\Models\UnitKerja;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -29,18 +35,105 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PegawaiImportService
 {
+    /**
+     * Core headers (columns A-K) kept in exact order for template consistency.
+     *
+     * @var array<string, string>
+     */
     private const HEADERS = [
         'nip' => 'NIP',
         'nidn' => 'NIDN',
         'nuptk' => 'NUPTK',
         'nama' => 'Nama Pegawai',
-        'unit_kerja_kode' => 'Unit Kerja',
-        'status_aktif_kode' => 'Status',
+        'unit_kerja_ref' => 'Unit Kerja',
+        'status_aktif_ref' => 'Status',
         'jenis_kelamin' => 'Jenis Kelamin (L/P)',
-        'agama_kode' => 'Agama',
+        'agama_ref' => 'Agama',
         'tanggal_lahir' => 'Tanggal Lahir (YYYY-MM-DD)',
-        'hubungan_kerja_kode' => 'Hubungan Kerja',
-        'klasifikasi_sdm_kode' => 'Jabatan Akademik',
+        'hubungan_kerja_ref' => 'Hubungan Kerja',
+        'klasifikasi_sdm_ref' => 'Jabatan Akademik',
+    ];
+
+    /**
+     * Optional extended employee profile headers (columns L-AD).
+     *
+     * @var array<string, string>
+     */
+    private const OPTIONAL_HEADERS = [
+        'gelar_depan' => 'Gelar Depan',
+        'gelar_belakang' => 'Gelar Belakang',
+        'tempat_lahir' => 'Tempat Lahir',
+        'status_pernikahan_ref' => 'Status Pernikahan',
+        'jabatan_fungsional_ref' => 'Jabatan Fungsional',
+        'jabatan_struktural_ref' => 'Jabatan Struktural',
+        'email_perguruan_tinggi' => 'Email Perguruan Tinggi',
+        'no_akun_finger' => 'No. Akun Finger',
+        'no_hp_utama' => 'No. HP Utama',
+        'email_pribadi' => 'Email Pribadi',
+        'no_ktp' => 'No. KTP',
+        'no_kk' => 'No. KK',
+        'alamat_jalan' => 'Alamat Jalan',
+        'npwp' => 'NPWP',
+        'no_bpjs' => 'No. BPJS',
+        'bank_ref' => 'Bank',
+        'no_rekening' => 'No. Rekening',
+        'suku_ref' => 'Suku',
+        'golongan_darah_ref' => 'Golongan Darah',
+    ];
+
+    /**
+     * Header aliases so both Nama-based headers and legacy Kode-based templates are accepted.
+     *
+     * @var array<string, list<string>>
+     */
+    private const HEADER_ALIASES = [
+        'nip' => ['NIP'],
+        'nidn' => ['NIDN'],
+        'nuptk' => ['NUPTK'],
+        'nama' => ['Nama Pegawai', 'Nama'],
+        'unit_kerja_ref' => ['Unit Kerja', 'Nama Unit Kerja', 'Kode Unit Kerja'],
+        'status_aktif_ref' => ['Status', 'Status Aktif', 'Nama Status Aktif', 'Kode Status Aktif'],
+        'jenis_kelamin' => ['Jenis Kelamin (L/P)', 'Jenis Kelamin'],
+        'agama_ref' => ['Agama', 'Nama Agama', 'Kode Agama'],
+        'tanggal_lahir' => ['Tanggal Lahir (YYYY-MM-DD)', 'Tanggal Lahir'],
+        'hubungan_kerja_ref' => ['Hubungan Kerja', 'Nama Hubungan Kerja', 'Kode Hubungan Kerja'],
+        'klasifikasi_sdm_ref' => ['Jabatan Akademik', 'Nama Jabatan Akademik', 'Kode Jabatan Akademik', 'Klasifikasi SDM'],
+        'gelar_depan' => ['Gelar Depan'],
+        'gelar_belakang' => ['Gelar Belakang'],
+        'tempat_lahir' => ['Tempat Lahir'],
+        'status_pernikahan_ref' => ['Status Pernikahan', 'Nama Status Pernikahan', 'Kode Status Pernikahan'],
+        'jabatan_fungsional_ref' => ['Jabatan Fungsional', 'Nama Jabatan Fungsional', 'Kode Jabatan Fungsional'],
+        'jabatan_struktural_ref' => ['Jabatan Struktural', 'Nama Jabatan Struktural', 'Kode Jabatan Struktural'],
+        'email_perguruan_tinggi' => ['Email Perguruan Tinggi', 'Email PT'],
+        'no_akun_finger' => ['No. Akun Finger', 'No Akun Finger'],
+        'no_hp_utama' => ['No. HP Utama', 'No HP Utama', 'No HP', 'No. HP'],
+        'email_pribadi' => ['Email Pribadi', 'Email'],
+        'no_ktp' => ['No. KTP', 'No KTP', 'NIK'],
+        'no_kk' => ['No. KK', 'No KK'],
+        'alamat_jalan' => ['Alamat Jalan', 'Alamat'],
+        'npwp' => ['NPWP'],
+        'no_bpjs' => ['No. BPJS', 'No BPJS'],
+        'bank_ref' => ['Bank', 'Nama Bank', 'Kode Bank'],
+        'no_rekening' => ['No. Rekening', 'No Rekening'],
+        'suku_ref' => ['Suku', 'Nama Suku'],
+        'golongan_darah_ref' => ['Golongan Darah'],
+    ];
+
+    /**
+     * Required headers that must exist in any uploaded Excel file.
+     *
+     * @var list<string>
+     */
+    private const REQUIRED_HEADER_FIELDS = [
+        'nip',
+        'nama',
+        'unit_kerja_ref',
+        'status_aktif_ref',
+        'jenis_kelamin',
+        'agama_ref',
+        'tanggal_lahir',
+        'hubungan_kerja_ref',
+        'klasifikasi_sdm_ref',
     ];
 
     /**
@@ -53,34 +146,107 @@ class PegawaiImportService
     ];
 
     /**
-     * @var array<string, array{model: class-string<Model>, id_field: string, label: string}>
+     * @var array<string, array{model: class-string<Model>, id_field: string, label: string, required: bool, has_kode: bool}>
      */
     private const REFERENCE_FIELDS = [
-        'agama_kode' => [
+        'agama_ref' => [
             'model' => Agama::class,
             'id_field' => 'agama_id',
             'label' => 'Agama',
+            'required' => true,
+            'has_kode' => true,
         ],
-        'unit_kerja_kode' => [
+        'unit_kerja_ref' => [
             'model' => UnitKerja::class,
             'id_field' => 'unit_kerja_id',
             'label' => 'Unit Kerja',
+            'required' => true,
+            'has_kode' => true,
         ],
-        'status_aktif_kode' => [
+        'status_aktif_ref' => [
             'model' => StatusAktif::class,
             'id_field' => 'status_aktif_id',
             'label' => 'Status',
+            'required' => true,
+            'has_kode' => true,
         ],
-        'hubungan_kerja_kode' => [
+        'hubungan_kerja_ref' => [
             'model' => HubunganKerja::class,
             'id_field' => 'hubungan_kerja_id',
             'label' => 'Hubungan Kerja',
+            'required' => true,
+            'has_kode' => true,
         ],
-        'klasifikasi_sdm_kode' => [
+        'klasifikasi_sdm_ref' => [
             'model' => KlasifikasiSdm::class,
             'id_field' => 'klasifikasi_sdm_id',
             'label' => 'Jabatan Akademik',
+            'required' => true,
+            'has_kode' => true,
         ],
+        'status_pernikahan_ref' => [
+            'model' => StatusPernikahan::class,
+            'id_field' => 'status_pernikahan_id',
+            'label' => 'Status Pernikahan',
+            'required' => false,
+            'has_kode' => true,
+        ],
+        'jabatan_fungsional_ref' => [
+            'model' => JabatanFungsional::class,
+            'id_field' => 'jabatan_fungsional_id',
+            'label' => 'Jabatan Fungsional',
+            'required' => false,
+            'has_kode' => true,
+        ],
+        'jabatan_struktural_ref' => [
+            'model' => JabatanStruktural::class,
+            'id_field' => 'jabatan_struktural_id',
+            'label' => 'Jabatan Struktural',
+            'required' => false,
+            'has_kode' => true,
+        ],
+        'bank_ref' => [
+            'model' => Bank::class,
+            'id_field' => 'bank_id',
+            'label' => 'Bank',
+            'required' => false,
+            'has_kode' => true,
+        ],
+        'suku_ref' => [
+            'model' => Suku::class,
+            'id_field' => 'suku_id',
+            'label' => 'Suku',
+            'required' => false,
+            'has_kode' => false,
+        ],
+        'golongan_darah_ref' => [
+            'model' => GolonganDarah::class,
+            'id_field' => 'golongan_darah_id',
+            'label' => 'Golongan Darah',
+            'required' => false,
+            'has_kode' => false,
+        ],
+    ];
+
+    /**
+     * Optional plain-text profile fields with max lengths.
+     *
+     * @var array<string, array{max: int, label: string}>
+     */
+    private const OPTIONAL_TEXT_FIELDS = [
+        'gelar_depan' => ['max' => 50, 'label' => 'Gelar Depan'],
+        'gelar_belakang' => ['max' => 100, 'label' => 'Gelar Belakang'],
+        'tempat_lahir' => ['max' => 100, 'label' => 'Tempat Lahir'],
+        'email_perguruan_tinggi' => ['max' => 150, 'label' => 'Email Perguruan Tinggi'],
+        'no_akun_finger' => ['max' => 50, 'label' => 'No. Akun Finger'],
+        'no_hp_utama' => ['max' => 30, 'label' => 'No. HP Utama'],
+        'email_pribadi' => ['max' => 150, 'label' => 'Email Pribadi'],
+        'no_ktp' => ['max' => 30, 'label' => 'No. KTP'],
+        'no_kk' => ['max' => 30, 'label' => 'No. KK'],
+        'alamat_jalan' => ['max' => 255, 'label' => 'Alamat Jalan'],
+        'npwp' => ['max' => 30, 'label' => 'NPWP'],
+        'no_bpjs' => ['max' => 30, 'label' => 'No. BPJS'],
+        'no_rekening' => ['max' => 50, 'label' => 'No. Rekening'],
     ];
 
     private const MAX_DATA_ROWS = 10000;
@@ -198,89 +364,108 @@ class PegawaiImportService
         ];
     }
 
-    public function template(): StreamedResponse
+    public function buildTemplateSpreadsheet(): Spreadsheet
     {
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Format Isian');
-        $sheet->fromArray([array_values(self::HEADERS)], null, 'A1');
-        $sheet->getStyle('A1:K1')->getFont()->setBold(true);
-        $sheet->freezePane('A2');
-        $sheet->setAutoFilter('A1:K1');
-        $sheet->getStyle('A:C')->getNumberFormat()->setFormatCode('@');
 
-        foreach ([
-            'A' => 20,
-            'B' => 20,
-            'C' => 20,
-            'D' => 32,
-            'E' => 30,
-            'F' => 20,
-            'G' => 24,
-            'H' => 20,
-            'I' => 28,
-            'J' => 28,
-            'K' => 30,
-        ] as $column => $width) {
-            $sheet->getColumnDimension($column)->setWidth($width);
+        $allHeaders = array_values(array_merge(self::HEADERS, self::OPTIONAL_HEADERS));
+        $lastCol = Coordinate::stringFromColumnIndex(count($allHeaders));
+
+        $sheet->fromArray([$allHeaders], null, 'A1');
+        $sheet->getStyle("A1:{$lastCol}1")->getFont()->setBold(true);
+        $sheet->freezePane('A2');
+        $sheet->setAutoFilter("A1:{$lastCol}1");
+        $sheet->getStyle('A:C')->getNumberFormat()->setFormatCode('@');
+        $sheet->getStyle('S:Z')->getNumberFormat()->setFormatCode('@');
+
+        foreach ($allHeaders as $index => $header) {
+            $col = Coordinate::stringFromColumnIndex($index + 1);
+            $width = match ($header) {
+                'Nama Pegawai', 'Unit Kerja', 'Jabatan Akademik', 'Jabatan Fungsional', 'Jabatan Struktural', 'Alamat Jalan' => 32,
+                'Email Perguruan Tinggi', 'Email Pribadi', 'Tanggal Lahir (YYYY-MM-DD)', 'Hubungan Kerja' => 28,
+                default => 22,
+            };
+            $sheet->getColumnDimension($col)->setWidth($width);
         }
 
         $referenceLists = [
-            'Agama' => Agama::query()->orderBy('kode')->get(['kode', 'nama']),
-            'Unit Kerja' => UnitKerja::query()->orderBy('kode')->get(['kode', 'nama']),
-            'Status Aktif' => StatusAktif::query()->orderBy('kode')->get(['kode', 'nama']),
-            'Hubungan Kerja' => HubunganKerja::query()->orderBy('kode')->get(['kode', 'nama']),
-            'Jabatan Akademik' => KlasifikasiSdm::query()->orderBy('kode')->get(['kode', 'nama']),
+            'Agama' => Agama::query()->orderBy('nama')->get(['nama', 'kode']),
+            'Unit Kerja' => UnitKerja::query()->orderBy('urutan')->orderBy('nama')->get(['nama', 'kode']),
+            'Status Aktif' => StatusAktif::query()->orderBy('nama')->get(['nama', 'kode']),
+            'Hubungan Kerja' => HubunganKerja::query()->orderBy('nama')->get(['nama', 'kode']),
+            'Jabatan Akademik' => KlasifikasiSdm::query()->orderBy('nama')->get(['nama', 'kode']),
+            'Status Pernikahan' => StatusPernikahan::query()->orderBy('nama')->get(['nama', 'kode']),
+            'Jabatan Fungsional' => JabatanFungsional::query()->orderBy('nama')->get(['nama', 'kode']),
+            'Jabatan Struktural' => JabatanStruktural::query()->where('is_active', true)->orderBy('nama')->get(['nama', 'kode']),
+            'Bank' => Bank::query()->orderBy('nama')->get(['nama', 'kode']),
+            'Suku' => Suku::query()->orderBy('nama')->get(['nama']),
+            'Golongan Darah' => GolonganDarah::query()->orderBy('id')->get(['nama']),
         ];
 
         $referenceSheet = $spreadsheet->createSheet();
         $referenceSheet->setTitle('Referensi');
 
         $referenceHeaders = [];
-        foreach (array_keys($referenceLists) as $referenceName) {
-            $referenceHeaders[] = "{$referenceName} - Kode";
+        foreach ($referenceLists as $referenceName => $items) {
             $referenceHeaders[] = "{$referenceName} - Nama";
+            if (! in_array($referenceName, ['Suku', 'Golongan Darah'], true)) {
+                $referenceHeaders[] = "{$referenceName} - Kode";
+            }
         }
 
+        $lastRefCol = Coordinate::stringFromColumnIndex(count($referenceHeaders));
         $referenceSheet->fromArray([$referenceHeaders], null, 'A1');
-        $referenceSheet->getStyle('A1:J1')->getFont()->setBold(true);
+        $referenceSheet->getStyle("A1:{$lastRefCol}1")->getFont()->setBold(true);
         $referenceSheet->freezePane('A2');
-        $referenceSheet->setAutoFilter('A1:J1');
+        $referenceSheet->setAutoFilter("A1:{$lastRefCol}1");
 
-        $highestReferenceCount = max(array_map(
-            static fn ($references): int => $references->count(),
-            $referenceLists,
-        ));
+        $highestReferenceCount = max(
+            1,
+            ...array_values(array_map(static fn ($references): int => $references->count(), $referenceLists)),
+        );
 
         for ($rowOffset = 0; $rowOffset < $highestReferenceCount; $rowOffset++) {
             $rowNumber = $rowOffset + 2;
             $referenceColumn = 1;
 
-            foreach ($referenceLists as $references) {
+            foreach ($referenceLists as $referenceName => $references) {
+                $hasCode = ! in_array($referenceName, ['Suku', 'Golongan Darah'], true);
                 $reference = $references->get($rowOffset);
 
                 if ($reference !== null) {
                     $referenceSheet->setCellValueExplicit(
                         Coordinate::stringFromColumnIndex($referenceColumn).$rowNumber,
-                        (string) $reference->kode,
-                        DataType::TYPE_STRING,
-                    );
-                    $referenceSheet->setCellValueExplicit(
-                        Coordinate::stringFromColumnIndex($referenceColumn + 1).$rowNumber,
                         (string) $reference->nama,
                         DataType::TYPE_STRING,
                     );
+
+                    if ($hasCode) {
+                        $referenceSheet->setCellValueExplicit(
+                            Coordinate::stringFromColumnIndex($referenceColumn + 1).$rowNumber,
+                            (string) $reference->kode,
+                            DataType::TYPE_STRING,
+                        );
+                    }
                 }
 
-                $referenceColumn += 2;
+                $referenceColumn += $hasCode ? 2 : 1;
             }
         }
 
         for ($columnIndex = 1; $columnIndex <= count($referenceHeaders); $columnIndex++) {
             $column = Coordinate::stringFromColumnIndex($columnIndex);
-            $referenceSheet->getColumnDimension($column)->setWidth($columnIndex % 2 === 1 ? 22 : 36);
+            $headerText = $referenceHeaders[$columnIndex - 1];
+            $referenceSheet->getColumnDimension($column)->setWidth(str_ends_with($headerText, '- Kode') ? 18 : 34);
         }
 
+        return $spreadsheet;
+    }
+
+    public function template(): StreamedResponse
+    {
+        $spreadsheet = $this->buildTemplateSpreadsheet();
         $writer = new Xlsx($spreadsheet);
 
         return response()->streamDownload(
@@ -313,22 +498,31 @@ class PegawaiImportService
             }
         }
 
-        $requiredHeaders = array_map(
-            static fn (string $header): string => mb_strtolower($header),
-            array_values(self::HEADERS),
-        );
-        $missingHeaders = array_diff($requiredHeaders, array_keys($columns));
+        $mappedColumns = [];
+        $missingHeaders = [];
+
+        foreach (self::HEADER_ALIASES as $field => $aliases) {
+            $foundIndex = null;
+
+            foreach ($aliases as $alias) {
+                $normalized = mb_strtolower($alias);
+                if (isset($columns[$normalized])) {
+                    $foundIndex = $columns[$normalized];
+                    break;
+                }
+            }
+
+            if ($foundIndex !== null) {
+                $mappedColumns[$field] = $foundIndex;
+            } elseif (in_array($field, self::REQUIRED_HEADER_FIELDS, true)) {
+                $missingHeaders[] = self::HEADERS[$field] ?? $aliases[0];
+            }
+        }
 
         if ($missingHeaders !== []) {
             throw ValidationException::withMessages([
-                'file' => 'Header Excel tidak sesuai template. Kolom wajib: '.implode(', ', array_values(self::HEADERS)).'.',
+                'file' => 'Header Excel tidak sesuai template. Kolom wajib yang belum ditemukan: '.implode(', ', $missingHeaders).'.',
             ]);
-        }
-
-        $mappedColumns = [];
-
-        foreach (self::HEADERS as $field => $header) {
-            $mappedColumns[$field] = $columns[mb_strtolower($header)];
         }
 
         return $mappedColumns;
@@ -336,20 +530,7 @@ class PegawaiImportService
 
     /**
      * @param  array<string, int>  $columns
-     * @return array{
-     *     row_number: int,
-     *     nip: string,
-     *     nidn: ?string,
-     *     nuptk: ?string,
-     *     nama: string,
-     *     jenis_kelamin: string,
-     *     agama_kode: string,
-     *     tanggal_lahir: string,
-     *     unit_kerja_kode: string,
-     *     status_aktif_kode: string,
-     *     hubungan_kerja_kode: string,
-     *     klasifikasi_sdm_kode: string
-     * }|null
+     * @return array<string, mixed>|null
      */
     private function readRow(Worksheet $sheet, array $columns, int $rowNumber): ?array
     {
@@ -383,28 +564,36 @@ class PegawaiImportService
                 : trim((string) $cell->getFormattedValue());
         }
 
-        $nip = $this->requiredText($values['nip'], 30, 'NIP');
-        $nama = $this->requiredText($values['nama'], 150, 'Nama Pegawai');
-        $jenisKelamin = mb_strtoupper($this->requiredText($values['jenis_kelamin'], 1, 'Jenis Kelamin'));
+        $nip = $this->requiredText($values['nip'] ?? '', 30, 'NIP');
+        $nama = $this->requiredText($values['nama'] ?? '', 150, 'Nama Pegawai');
+        $jenisKelamin = mb_strtoupper($this->requiredText($values['jenis_kelamin'] ?? '', 1, 'Jenis Kelamin'));
 
         if (! in_array($jenisKelamin, ['L', 'P'], true)) {
             throw new InvalidArgumentException('Jenis Kelamin harus diisi L atau P.');
         }
 
-        return [
+        $row = [
             'row_number' => $rowNumber,
             'nip' => $nip,
-            'nidn' => $this->optionalText($values['nidn'], 30, 'NIDN'),
-            'nuptk' => $this->optionalText($values['nuptk'], 30, 'NUPTK'),
+            'nidn' => $this->optionalText($values['nidn'] ?? '', 30, 'NIDN'),
+            'nuptk' => $this->optionalText($values['nuptk'] ?? '', 30, 'NUPTK'),
             'nama' => $nama,
             'jenis_kelamin' => $jenisKelamin,
-            'agama_kode' => $this->requiredCode($values['agama_kode'], 'Agama'),
             'tanggal_lahir' => $values['tanggal_lahir'],
-            'unit_kerja_kode' => $this->requiredCode($values['unit_kerja_kode'], 'Unit Kerja'),
-            'status_aktif_kode' => $this->requiredCode($values['status_aktif_kode'], 'Status'),
-            'hubungan_kerja_kode' => $this->requiredCode($values['hubungan_kerja_kode'], 'Hubungan Kerja'),
-            'klasifikasi_sdm_kode' => $this->requiredCode($values['klasifikasi_sdm_kode'], 'Jabatan Akademik'),
         ];
+
+        foreach (self::REFERENCE_FIELDS as $field => $definition) {
+            $raw = $values[$field] ?? '';
+            $row[$field] = $definition['required']
+                ? $this->requiredCode($raw, $definition['label'])
+                : $this->optionalCode($raw, $definition['label']);
+        }
+
+        foreach (self::OPTIONAL_TEXT_FIELDS as $field => $meta) {
+            $row[$field] = $this->optionalText($values[$field] ?? '', $meta['max'], $meta['label']);
+        }
+
+        return $row;
     }
 
     private function readBirthDate(Cell $cell): string
@@ -474,51 +663,33 @@ class PegawaiImportService
 
     private function requiredCode(string $value, string $label): string
     {
-        return mb_strtoupper($this->requiredText($value, 50, $label));
+        return mb_strtoupper($this->requiredText($value, 150, $label));
+    }
+
+    private function optionalCode(string $value, string $label): ?string
+    {
+        $text = $this->optionalText($value, 150, $label);
+
+        return $text !== null ? mb_strtoupper($text) : null;
     }
 
     /**
-     * @param  list<array{
-     *     row_number: int,
-     *     nip: string,
-     *     nidn: ?string,
-     *     nuptk: ?string,
-     *     nama: string,
-     *     jenis_kelamin: string,
-     *     agama_kode: string,
-     *     tanggal_lahir: string,
-     *     unit_kerja_kode: string,
-     *     status_aktif_kode: string,
-     *     hubungan_kerja_kode: string,
-     *     klasifikasi_sdm_kode: string
-     * }>  $rows
-     * @return list<array{
-     *     row_number: int,
-     *     nip: string,
-     *     nidn: ?string,
-     *     nuptk: ?string,
-     *     nama: string,
-     *     jenis_kelamin: string,
-     *     agama_kode: string,
-     *     tanggal_lahir: string,
-     *     unit_kerja_kode: string,
-     *     status_aktif_kode: string,
-     *     hubungan_kerja_kode: string,
-     *     klasifikasi_sdm_kode: string,
-     *     agama_id?: int,
-     *     unit_kerja_id?: int,
-     *     status_aktif_id?: int,
-     *     hubungan_kerja_id?: int,
-     *     klasifikasi_sdm_id?: int
-     * }>
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
      */
     private function resolveReferenceCodes(array $rows): array
     {
         $referenceMaps = [];
 
         foreach (self::REFERENCE_FIELDS as $field => $definition) {
-            $values = array_values(array_unique(array_column($rows, $field)));
-            $referenceMaps[$field] = $this->idsByCodeOrName($definition['model'], $values);
+            $values = array_values(array_unique(array_filter(
+                array_column($rows, $field),
+                static fn ($value): bool => is_string($value) && $value !== '',
+            )));
+
+            $referenceMaps[$field] = $values !== []
+                ? $this->idsByCodeOrName($definition['model'], $values, $definition['has_kode'])
+                : [];
         }
 
         $resolvedRows = [];
@@ -554,11 +725,17 @@ class PegawaiImportService
             $hasMissingReference = false;
 
             foreach (self::REFERENCE_FIELDS as $field => $definition) {
-                $code = $row[$field];
-                $id = $referenceMaps[$field][mb_strtoupper($code)] ?? null;
+                $value = $row[$field];
+
+                if ($value === null) {
+                    $row[$definition['id_field']] = null;
+                    continue;
+                }
+
+                $id = $referenceMaps[$field][mb_strtoupper($value)] ?? null;
 
                 if ($id === null) {
-                    $errors[] = "Baris {$row['row_number']}: {$definition['label']} {$code} tidak ditemukan atau namanya tidak unik; gunakan kode pada sheet Referensi.";
+                    $errors[] = "Baris {$row['row_number']}: {$definition['label']} {$value} tidak ditemukan atau namanya tidak unik; periksa sheet Referensi.";
                     $hasMissingReference = true;
 
                     if (count($errors) >= self::MAX_ERRORS) {
@@ -592,7 +769,7 @@ class PegawaiImportService
      * @param  list<string>  $values
      * @return array<string, int>
      */
-    private function idsByCodeOrName(string $modelClass, array $values): array
+    private function idsByCodeOrName(string $modelClass, array $values, bool $hasKode): array
     {
         $requestedValues = array_fill_keys(array_map(
             static fn (string $value): string => mb_strtoupper($value),
@@ -602,13 +779,17 @@ class PegawaiImportService
         $idsByName = [];
         $ambiguousNames = [];
 
-        foreach ($modelClass::query()->get(['id', 'kode', 'nama']) as $reference) {
+        $selectColumns = $hasKode ? ['id', 'kode', 'nama'] : ['id', 'nama'];
+
+        foreach ($modelClass::query()->get($selectColumns) as $reference) {
             $id = (int) $reference->id;
-            $normalizedCode = mb_strtoupper((string) $reference->kode);
             $normalizedName = mb_strtoupper((string) $reference->nama);
 
-            if (isset($requestedValues[$normalizedCode])) {
-                $idsByCode[$normalizedCode] = $id;
+            if ($hasKode) {
+                $normalizedCode = mb_strtoupper((string) $reference->kode);
+                if (isset($requestedValues[$normalizedCode])) {
+                    $idsByCode[$normalizedCode] = $id;
+                }
             }
 
             if (! isset($requestedValues[$normalizedName]) || isset($ambiguousNames[$normalizedName])) {
@@ -652,25 +833,7 @@ class PegawaiImportService
     }
 
     /**
-     * @param  list<array{
-     *     row_number: int,
-     *     nip: string,
-     *     nidn: ?string,
-     *     nuptk: ?string,
-     *     nama: string,
-     *     jenis_kelamin: string,
-     *     agama_kode: string,
-     *     tanggal_lahir: string,
-     *     unit_kerja_kode: string,
-     *     status_aktif_kode: string,
-     *     hubungan_kerja_kode: string,
-     *     klasifikasi_sdm_kode: string,
-     *     agama_id: int,
-     *     unit_kerja_id: int,
-     *     status_aktif_id: int,
-     *     hubungan_kerja_id: int,
-     *     klasifikasi_sdm_id: int
-     * }>  $rows
+     * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
     private function recordsForInsert(array $rows): array
@@ -682,13 +845,32 @@ class PegawaiImportService
             'nidn' => $row['nidn'],
             'nuptk' => $row['nuptk'],
             'nama' => $row['nama'],
+            'gelar_depan' => $row['gelar_depan'],
+            'gelar_belakang' => $row['gelar_belakang'],
             'jenis_kelamin' => $row['jenis_kelamin'],
             'agama_id' => $row['agama_id'],
+            'tempat_lahir' => $row['tempat_lahir'],
             'tanggal_lahir' => $row['tanggal_lahir'],
+            'status_pernikahan_id' => $row['status_pernikahan_id'],
             'unit_kerja_id' => $row['unit_kerja_id'],
             'status_aktif_id' => $row['status_aktif_id'],
             'hubungan_kerja_id' => $row['hubungan_kerja_id'],
             'klasifikasi_sdm_id' => $row['klasifikasi_sdm_id'],
+            'jabatan_fungsional_id' => $row['jabatan_fungsional_id'],
+            'jabatan_struktural_id' => $row['jabatan_struktural_id'],
+            'email_perguruan_tinggi' => $row['email_perguruan_tinggi'],
+            'no_akun_finger' => $row['no_akun_finger'],
+            'no_hp_utama' => $row['no_hp_utama'],
+            'email_pribadi' => $row['email_pribadi'],
+            'no_ktp' => $row['no_ktp'],
+            'no_kk' => $row['no_kk'],
+            'alamat_jalan' => $row['alamat_jalan'],
+            'npwp' => $row['npwp'],
+            'no_bpjs' => $row['no_bpjs'],
+            'bank_id' => $row['bank_id'],
+            'no_rekening' => $row['no_rekening'],
+            'suku_id' => $row['suku_id'],
+            'golongan_darah_id' => $row['golongan_darah_id'],
             'created_at' => $timestamp,
             'updated_at' => $timestamp,
         ], $rows);

@@ -122,6 +122,104 @@ class PegawaiTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_import_pegawai_with_full_profile_fields_and_nama_references(): void
+    {
+        $admin = $this->createAdmin();
+        $references = $this->createReferences();
+        $statusNikah = \App\Models\StatusPernikahan::create(['kode' => 'M', 'nama' => 'Menikah']);
+        $bank = \App\Models\Bank::create(['kode' => 'B01', 'nama' => 'BNI']);
+        $suku = \App\Models\Suku::create(['nama' => 'Melayu']);
+        $golDarah = \App\Models\GolonganDarah::create(['nama' => 'O']);
+
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Format Isian');
+        $sheet->fromArray([[
+            'NIP',
+            'NIDN',
+            'NUPTK',
+            'Nama Pegawai',
+            'Unit Kerja',
+            'Status',
+            'Jenis Kelamin (L/P)',
+            'Agama',
+            'Tanggal Lahir (YYYY-MM-DD)',
+            'Hubungan Kerja',
+            'Jabatan Akademik',
+            'Gelar Depan',
+            'Gelar Belakang',
+            'Tempat Lahir',
+            'Status Pernikahan',
+            'Email Perguruan Tinggi',
+            'No. HP Utama',
+            'No. KTP',
+            'NPWP',
+            'Bank',
+            'No. Rekening',
+            'Suku',
+            'Golongan Darah',
+        ]], null, 'A1');
+        $sheet->fromArray([[
+            '1000000099',
+            'NIDN-1099',
+            'NUPTK-1099',
+            'Budi Santoso',
+            'Universitas Ibnu Sina',
+            'Aktif',
+            'L',
+            'Islam',
+            '1988-06-20',
+            'Tetap Yayasan',
+            'Dosen',
+            'Dr.',
+            'M.Kom.',
+            'Batam',
+            'Menikah',
+            'budi@uis.ac.id',
+            '081234567890',
+            '2171012006880001',
+            '12.345.678.9-215.000',
+            'BNI',
+            '0123456789',
+            'Melayu',
+            'O',
+        ]], null, 'A2');
+
+        $file = UploadedFile::fake()->create(
+            'pegawai-lengkap.xlsx',
+            1,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        );
+
+        try {
+            (new Xlsx($spreadsheet))->save($file->getPathname());
+        } finally {
+            $spreadsheet->disconnectWorksheets();
+        }
+
+        $this->actingAs($admin)
+            ->post(route('pegawai.import'), ['file' => $file])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHas('success', 'Import berhasil: 1 data pegawai ditambahkan.');
+
+        $this->assertDatabaseHas('pegawais', [
+            'nip' => '1000000099',
+            'nama' => 'Budi Santoso',
+            'gelar_depan' => 'Dr.',
+            'gelar_belakang' => 'M.Kom.',
+            'tempat_lahir' => 'Batam',
+            'status_pernikahan_id' => $statusNikah->id,
+            'email_perguruan_tinggi' => 'budi@uis.ac.id',
+            'no_hp_utama' => '081234567890',
+            'no_ktp' => '2171012006880001',
+            'npwp' => '12.345.678.9-215.000',
+            'bank_id' => $bank->id,
+            'no_rekening' => '0123456789',
+            'suku_id' => $suku->id,
+            'golongan_darah_id' => $golDarah->id,
+        ]);
+    }
+
     public function test_pegawai_import_rejects_duplicate_nips_without_importing_any_rows(): void
     {
         $admin = $this->createAdmin();

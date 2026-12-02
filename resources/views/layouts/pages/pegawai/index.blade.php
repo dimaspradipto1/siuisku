@@ -235,7 +235,7 @@
                 <small class="text-muted">Format .xlsx, maksimal 10 MB. NIP, nama, jenis kelamin, agama, tanggal lahir, unit kerja, status, hubungan kerja, dan jabatan akademik wajib diisi.</small>
               </div>
               <p class="text-muted mb-2">
-                Gunakan kode atau nama relasi pada sheet Referensi. Jenis kelamin diisi L atau P. NIDN dan NUPTK boleh dikosongkan. Jika NIP, NIDN, atau NUPTK duplikat atau ada baris tidak valid, seluruh import dibatalkan.
+                Gunakan <strong>Nama</strong> (atau kode) relasi pada sheet Referensi (contoh: <code>Islam</code>, <code>Aktif</code>, <code>Tetap Yayasan</code>). Jenis kelamin diisi <code>L</code> atau <code>P</code>. Kolom tambahan profil pegawai (gelar, tempat lahir, kontak, KTP, NPWP, bank, dll.) bersifat opsional. Jika NIP, NIDN, atau NUPTK duplikat atau ada baris tidak valid, seluruh import dibatalkan.
               </p>
               <a href="{{ route('pegawai.import-template') }}" class="btn btn-info btn-sm text-white">
                 <i class="fa-solid fa-download me-1" aria-hidden="true"></i>Download Template
