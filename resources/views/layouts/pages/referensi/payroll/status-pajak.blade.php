@@ -55,7 +55,7 @@
                         <button type="button" class="btn btn-warning btn-sm text-white" data-bs-toggle="modal" data-bs-target="#editStatusPajak{{ $item->id }}"><i class="fa-solid fa-pen"></i></button>
                       @endif
                       @if ($canDelete)
-                        <form action="{{ route('status-pajak.destroy', $item) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus status pajak {{ $item->kode }}?')">
+                        <form action="{{ route('status-pajak.destroy', $item) }}" method="POST" class="d-inline" data-confirm="Hapus status pajak {{ $item->kode }}?" data-confirm-title="Hapus Status Pajak?" data-confirm-btn="Ya, Hapus">
                           @csrf @method('DELETE')
                           <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash-can"></i></button>
                         </form>

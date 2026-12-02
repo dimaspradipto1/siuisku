@@ -42,7 +42,7 @@
                     <td class="text-end fw-semibold text-danger">Rp {{ number_format($item->sisa_pinjaman, 0, ',', '.') }}</td>
                     <td><span class="badge {{ $item->status === 'lunas' ? 'bg-success-subtle text-success' : ($item->status === 'aktif' ? 'bg-warning-subtle text-warning' : 'bg-secondary-subtle text-secondary') }}">{{ ucfirst($item->status) }}</span></td>
                     <td class="text-center">
-                      <form action="{{ route('pinjaman-pegawai.destroy', $item) }}" method="POST" onsubmit="return confirm('Hapus pinjaman ini?')">
+                      <form action="{{ route('pinjaman-pegawai.destroy', $item) }}" method="POST" data-confirm="Hapus data pinjaman pegawai ini?" data-confirm-title="Hapus Pinjaman?" data-confirm-btn="Ya, Hapus">
                         @csrf @method('DELETE')
                         <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash-can"></i></button>
                       </form>

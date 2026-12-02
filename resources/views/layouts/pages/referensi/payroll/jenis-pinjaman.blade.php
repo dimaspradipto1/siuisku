@@ -41,7 +41,7 @@
                     <td class="text-center text-nowrap">
                       @if ($canUpdate)<button type="button" class="btn btn-warning btn-sm text-white" data-bs-toggle="modal" data-bs-target="#editJP{{ $item->id }}"><i class="fa-solid fa-pen"></i></button>@endif
                       @if ($canDelete)
-                        <form action="{{ route('jenis-pinjaman.destroy', $item) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus jenis pinjaman {{ $item->nama }}?')">
+                        <form action="{{ route('jenis-pinjaman.destroy', $item) }}" method="POST" class="d-inline" data-confirm="Hapus jenis pinjaman {{ $item->nama }}?" data-confirm-title="Hapus Data?" data-confirm-btn="Ya, Hapus">
                           @csrf @method('DELETE')
                           <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash-can"></i></button>
                         </form>

@@ -164,6 +164,7 @@
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdn.datatables.net/2.1.8/js/dataTables.js"></script>
     <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
         window.initSelect2 = function (context) {
@@ -632,6 +633,43 @@
                     event.preventDefault();
                     searchInput?.focus();
                     searchInput?.select();
+                }
+            });
+
+            // 3. Global SweetAlert2 Confirmation for forms with data-confirm
+            document.addEventListener('submit', function (event) {
+                const form = event.target;
+                if (!(form instanceof HTMLFormElement)) return;
+                const message = form.dataset.confirm;
+                if (!message || form.dataset.confirmed === 'true') return;
+
+                event.preventDefault();
+                const title = form.dataset.confirmTitle || 'Konfirmasi';
+                const confirmText = form.dataset.confirmBtn || 'Ya, Lanjutkan';
+                const isDanger = (form.dataset.confirmType || 'danger') === 'danger';
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: title,
+                        text: message,
+                        icon: isDanger ? 'warning' : 'question',
+                        showCancelButton: true,
+                        confirmButtonColor: isDanger ? '#dc3545' : '#0f766e',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: confirmText,
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true,
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            form.dataset.confirmed = 'true';
+                            form.submit();
+                        }
+                    });
+                } else {
+                    if (window.confirm(message)) {
+                        form.dataset.confirmed = 'true';
+                        form.submit();
+                    }
                 }
             });
         });

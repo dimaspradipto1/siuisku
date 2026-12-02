@@ -16,12 +16,12 @@
         @if ($selectedPeriode)
           <div class="d-flex flex-wrap gap-2">
             @if (! $selectedPeriode->isLocked())
-              <form action="{{ route('proses-payroll.generate', $selectedPeriode) }}" method="POST" onsubmit="return confirm('Hitung / generate ulang payroll untuk seluruh pegawai aktif pada {{ $selectedPeriode->nama }}?')">
+              <form action="{{ route('proses-payroll.generate', $selectedPeriode) }}" method="POST" data-confirm="Hitung / generate ulang payroll untuk seluruh pegawai aktif pada {{ $selectedPeriode->nama }}?" data-confirm-title="Generate Payroll?" data-confirm-btn="Ya, Hitung Sekarang" data-confirm-type="primary">
                 @csrf
                 <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-calculator me-1"></i>Generate / Hitung Ulang</button>
               </form>
               @if ($summary['count'] > 0)
-                <form action="{{ route('proses-payroll.finalize', $selectedPeriode) }}" method="POST" onsubmit="return confirm('Kunci (Final) {{ $selectedPeriode->nama }}? Cicilan pinjaman aktif akan langsung dipotong dan angka tidak bisa diubah lagi.')">
+                <form action="{{ route('proses-payroll.finalize', $selectedPeriode) }}" method="POST" data-confirm="Kunci (Final) {{ $selectedPeriode->nama }}? Cicilan pinjaman aktif akan langsung dipotong dan angka tidak bisa diubah lagi." data-confirm-title="Finalisasi & Kunci Periode?" data-confirm-btn="Ya, Kunci Final" data-confirm-type="danger">
                   @csrf
                   <button type="submit" class="btn btn-warning btn-sm text-white"><i class="bi bi-lock-fill me-1"></i>Finalisasi &amp; Kunci</button>
                 </form>

@@ -108,7 +108,7 @@
                             <button type="button" class="btn btn-warning btn-sm text-white" data-bs-toggle="modal" data-bs-target="#editLvl{{ $lvl->id }}" title="Edit"><i class="fa-solid fa-pen"></i></button>
                           @endif
                           @if ($canDelete)
-                            <form action="{{ route('skala-gaji.level-struktural.destroy', $lvl) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus Level {{ $lvl->level }} ({{ $lvl->nama }})?')">
+                            <form action="{{ route('skala-gaji.level-struktural.destroy', $lvl) }}" method="POST" class="d-inline" data-confirm="Hapus Level {{ $lvl->level }} ({{ $lvl->nama }})?" data-confirm-title="Hapus Level?" data-confirm-btn="Ya, Hapus">
                               @csrf @method('DELETE')
                               <button type="submit" class="btn btn-danger btn-sm" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>
                             </form>
@@ -149,7 +149,7 @@
                             <button type="button" class="btn btn-warning btn-sm text-white" data-bs-toggle="modal" data-bs-target="#editFung{{ $f->id }}" title="Edit"><i class="fa-solid fa-pen"></i></button>
                           @endif
                           @if ($canDelete)
-                            <form action="{{ route('skala-gaji.tunjangan-fungsional.destroy', $f) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus jabatan {{ $f->nama }}?')">
+                            <form action="{{ route('skala-gaji.tunjangan-fungsional.destroy', $f) }}" method="POST" class="d-inline" data-confirm="Hapus jabatan {{ $f->nama }}?" data-confirm-title="Hapus Jabatan?" data-confirm-btn="Ya, Hapus">
                               @csrf @method('DELETE')
                               <button type="submit" class="btn btn-danger btn-sm" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>
                             </form>

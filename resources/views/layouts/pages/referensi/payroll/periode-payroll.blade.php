@@ -46,7 +46,7 @@
                         <button type="button" class="btn btn-warning btn-sm text-white" data-bs-toggle="modal" data-bs-target="#editPeriode{{ $item->id }}"><i class="fa-solid fa-pen"></i></button>
                       @endif
                       @if ($canDelete && ! $item->isLocked())
-                        <form action="{{ route('periode-payroll.destroy', $item) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus periode {{ $item->nama }}?')">
+                        <form action="{{ route('periode-payroll.destroy', $item) }}" method="POST" class="d-inline" data-confirm="Hapus periode {{ $item->nama }}?" data-confirm-title="Hapus Periode?" data-confirm-btn="Ya, Hapus">
                           @csrf @method('DELETE')
                           <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash-can"></i></button>
                         </form>
