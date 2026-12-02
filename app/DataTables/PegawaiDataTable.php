@@ -33,6 +33,9 @@ class PegawaiDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
             ->addColumn('select', fn (Pegawai $pegawai) => '<input type="checkbox" class="form-check-input pegawai-row-select" value="'.$pegawai->id.'" aria-label="Pilih '.e($pegawai->nama).'">')
+            ->editColumn('nip', fn (Pegawai $pegawai) => filled($pegawai->nip) ? $pegawai->nip : '-')
+            ->editColumn('nidn', fn (Pegawai $pegawai) => filled($pegawai->nidn) ? $pegawai->nidn : '-')
+            ->editColumn('nuptk', fn (Pegawai $pegawai) => filled($pegawai->nuptk) ? $pegawai->nuptk : '-')
             ->addColumn('nama_pegawai', fn (Pegawai $pegawai) => trim(
                 ($pegawai->gelar_depan ? $pegawai->gelar_depan.' ' : '')
                 .$pegawai->nama

@@ -282,6 +282,64 @@ class PegawaiTest extends TestCase
             ->assertJsonPath('data.1.status', 'Aktif');
     }
 
+    public function test_admin_can_import_multiple_pegawai_with_empty_nip_and_table_defaults_to_dash(): void
+    {
+        $admin = $this->createAdmin();
+
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Format Isian');
+        $sheet->fromArray([[
+            'NIP',
+            'Nama Pegawai',
+            'Jenis Kelamin (L/P)',
+        ]], null, 'A1');
+        $sheet->fromArray([
+            ['', 'Pegawai Tanpa NIP 1', 'L'],
+            ['-', 'Pegawai Tanpa NIP 2', ''],
+        ], null, 'A2');
+
+        $file = UploadedFile::fake()->create(
+            'pegawai-tanpa-nip.xlsx',
+            1,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        );
+
+        try {
+            (new Xlsx($spreadsheet))->save($file->getPathname());
+        } finally {
+            $spreadsheet->disconnectWorksheets();
+        }
+
+        $this->actingAs($admin)
+            ->post(route('pegawai.import'), ['file' => $file])
+            ->assertRedirect(route('pegawai.index'))
+            ->assertSessionHas('success', 'Import berhasil: 2 data pegawai ditambahkan.');
+
+        $this->assertDatabaseHas('pegawais', [
+            'nama' => 'Pegawai Tanpa NIP 1',
+            'nip' => null,
+            'jenis_kelamin' => 'L',
+        ]);
+        $this->assertDatabaseHas('pegawais', [
+            'nama' => 'Pegawai Tanpa NIP 2',
+            'nip' => null,
+            'jenis_kelamin' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('pegawai.index', ['draw' => 1]))
+            ->assertOk()
+            ->assertJsonPath('data.0.nip', '-')
+            ->assertJsonPath('data.0.nidn', '-')
+            ->assertJsonPath('data.0.nuptk', '-')
+            ->assertJsonPath('data.0.unit_kerja', '-')
+            ->assertJsonPath('data.0.status', '-')
+            ->assertJsonPath('data.1.nip', '-')
+            ->assertJsonPath('data.1.jenis_kelamin_label', '-');
+    }
+
     public function test_pegawai_import_rejects_duplicate_nips_without_importing_any_rows(): void
     {
         $admin = $this->createAdmin();

@@ -232,7 +232,7 @@
               <div class="mb-3">
                 <label for="pegawaiImportFile" class="form-label fw-semibold text-primary">File Excel</label>
                 <input type="file" id="pegawaiImportFile" name="file" class="form-control" accept=".xlsx" required>
-                <small class="text-muted">Format .xlsx, maksimal 10 MB. Kolom wajib hanya NIP/NUP dan Nama Pegawai; kolom Jenis Kelamin (L/P) serta kolom profil lainnya dapat diisi bertahap.</small>
+                <small class="text-muted">Format .xlsx, maksimal 10 MB. Kolom wajib hanya Nama Pegawai; kolom lain (NIP, NIDN, NUPTK, Jenis Kelamin, dll.) yang kosong otomatis ditampilkan tanda <code>-</code>.</small>
               </div>
               <p class="text-muted mb-2">
                 Gunakan <strong>Nama</strong> (atau kode) relasi pada sheet Referensi (contoh: <code>Islam</code>, <code>Aktif</code>, <code>Tetap Yayasan</code>). Jenis kelamin diisi <code>L</code> atau <code>P</code>. Kolom tambahan profil pegawai (gelar, tempat lahir, kontak, KTP, NPWP, bank, dll.) bersifat opsional. Jika NIP, NIDN, atau NUPTK duplikat atau ada baris tidak valid, seluruh import dibatalkan.

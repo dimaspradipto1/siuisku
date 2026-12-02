@@ -125,7 +125,6 @@ class PegawaiImportService
      * @var list<string>
      */
     private const REQUIRED_HEADER_FIELDS = [
-        'nip',
         'nama',
     ];
 
@@ -557,12 +556,12 @@ class PegawaiImportService
                 : trim((string) $cell->getFormattedValue());
         }
 
-        $nip = $this->requiredText($values['nip'] ?? '', 30, 'NIP');
+        $nip = $this->optionalIdentifier($values['nip'] ?? '', 30, 'NIP');
         $nama = $this->requiredText($values['nama'] ?? '', 150, 'Nama Pegawai');
         $rawGender = trim((string) ($values['jenis_kelamin'] ?? ''));
         $jenisKelamin = null;
 
-        if ($rawGender !== '') {
+        if ($rawGender !== '' && $rawGender !== '-') {
             $normalizedGender = mb_strtoupper($rawGender);
             $jenisKelamin = match ($normalizedGender) {
                 'L', 'LAKI-LAKI', 'LAKI LAKI', 'PRIA' => 'L',
@@ -574,8 +573,8 @@ class PegawaiImportService
         $row = [
             'row_number' => $rowNumber,
             'nip' => $nip,
-            'nidn' => $this->optionalText($values['nidn'] ?? '', 30, 'NIDN'),
-            'nuptk' => $this->optionalText($values['nuptk'] ?? '', 30, 'NUPTK'),
+            'nidn' => $this->optionalIdentifier($values['nidn'] ?? '', 30, 'NIDN'),
+            'nuptk' => $this->optionalIdentifier($values['nuptk'] ?? '', 30, 'NUPTK'),
             'nama' => $nama,
             'jenis_kelamin' => $jenisKelamin,
             'tanggal_lahir' => $values['tanggal_lahir'] ?? null,
@@ -599,7 +598,7 @@ class PegawaiImportService
     {
         $rawValue = $cell->getValue();
 
-        if ($rawValue === null || trim((string) $rawValue) === '') {
+        if ($rawValue === null || in_array(trim((string) $rawValue), ['', '-'], true)) {
             return null;
         }
 
@@ -647,9 +646,20 @@ class PegawaiImportService
         return $value;
     }
 
+    private function optionalIdentifier(string $value, int $maximumLength, string $label): ?string
+    {
+        $trimmed = trim($value);
+
+        if ($trimmed === '' || $trimmed === '-') {
+            return null;
+        }
+
+        return $this->optionalText($trimmed, $maximumLength, $label);
+    }
+
     private function optionalText(string $value, int $maximumLength, string $label): ?string
     {
-        if ($value === '') {
+        if ($value === '' || $value === '-') {
             return null;
         }
 
