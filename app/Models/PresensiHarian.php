@@ -20,6 +20,14 @@ class PresensiHarian extends Model
         'tipe_absensi',
         'jabatan',
         'kantor',
+        'foto_masuk_path',
+        'foto_pulang_path',
+        'rencana_pekerjaan',
+        'realisasi_pekerjaan',
+        'berkas_path',
+        'lokasi_nama',
+        'latitude',
+        'longitude',
     ];
 
     protected function casts(): array

@@ -289,8 +289,21 @@ class PortalPegawaiController extends Controller
         $pegawai = $this->resolvePegawai($request);
         abort_unless($pegawai !== null, 403, 'Akun Anda belum tertaut ke data pegawai.');
 
-        $today = now()->toDateString();
-        $nowTime = now()->format('H:i:s');
+        $validated = $request->validate([
+            'foto_base64' => ['nullable', 'string'],
+            'rencana_pekerjaan' => ['nullable', 'string', 'max:2000'],
+            'berkas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx,ppt,pptx,xls,xlsx', 'max:20480'],
+            'lokasi_nama' => ['nullable', 'string', 'max:180'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+        ], [
+            'berkas.mimes' => 'Format berkas yang diizinkan: pdf, jpg, jpeg, png, doc, docx, ppt, pptx, xls, xlsx.',
+            'berkas.max' => 'Ukuran berkas maksimal 20 MB.',
+        ]);
+
+        $nowWib = now('Asia/Jakarta');
+        $today = $nowWib->toDateString();
+        $nowTime = $nowWib->format('H:i:s');
         $presensi = PresensiHarian::query()
             ->where('pegawai_id', $pegawai->id)
             ->whereDate('tanggal', $today)
@@ -299,6 +312,26 @@ class PortalPegawaiController extends Controller
         if ($presensi && filled($presensi->jam_datang) && filled($presensi->jam_pulang)) {
             return redirect()->back()->with('success', 'Anda sudah menyelesaikan absen masuk dan pulang hari ini.');
         }
+
+        // Optional selfie photo from webcam (base64 data URI)
+        $savedPhotoPath = null;
+        if (filled($validated['foto_base64'] ?? null) && preg_match('/^data:image\/(jpeg|jpg|png);base64,(.+)$/', $validated['foto_base64'], $m)) {
+            $binary = base64_decode($m[2], true);
+            if ($binary !== false && strlen($binary) <= 5 * 1024 * 1024) {
+                $ext = $m[1] === 'png' ? 'png' : 'jpg';
+                $savedPhotoPath = "presensi/{$pegawai->id}/{$today}-".uniqid().'.'.$ext;
+                Storage::disk('local')->put($savedPhotoPath, $binary);
+            }
+        }
+
+        // Optional supporting file
+        $savedBerkasPath = $request->hasFile('berkas')
+            ? Storage::disk('local')->putFile("presensi/{$pegawai->id}", $request->file('berkas'))
+            : null;
+
+        $lokasiNama = filled($validated['lokasi_nama'] ?? null)
+            ? trim((string) $validated['lokasi_nama'])
+            : 'Universitas Ibnu Sina';
 
         $jenisHadirId = null;
         if (Schema::hasTable('jenis_kehadirans')) {
@@ -324,29 +357,49 @@ class PortalPegawaiController extends Controller
                 'tanggal' => $today,
                 'jenis_kehadiran_id' => $jenisHadirId,
                 'jam_datang' => $nowTime,
-                'keterangan' => 'Absen masuk via Portal Pegawai',
+                'keterangan' => filled($validated['rencana_pekerjaan'] ?? null)
+                    ? str(trim((string) $validated['rencana_pekerjaan']))->limit(250)->toString()
+                    : 'Absen masuk via Portal Pegawai',
                 'verifikasi' => 'Web',
                 'tipe_absensi' => 'Online Portal',
-                'kantor' => $pegawai->unitKerja?->nama,
+                'kantor' => $pegawai->unitKerja?->nama ?: 'Universitas Ibnu Sina',
+                'foto_masuk_path' => $savedPhotoPath,
+                'rencana_pekerjaan' => $validated['rencana_pekerjaan'] ?? null,
+                'berkas_path' => $savedBerkasPath,
+                'lokasi_nama' => $lokasiNama,
+                'latitude' => $validated['latitude'] ?? null,
+                'longitude' => $validated['longitude'] ?? null,
             ]);
 
-            return redirect()->back()->with('success', 'Absen masuk berhasil dicatat pukul '.substr($nowTime, 0, 5).'.');
+            return redirect()->back()->with('success', 'Absen masuk berhasil dicatat pukul '.substr($nowTime, 0, 5).' WIB.');
         }
 
         if (blank($presensi->jam_datang)) {
             $presensi->update([
                 'jenis_kehadiran_id' => $presensi->jenis_kehadiran_id ?: $jenisHadirId,
                 'jam_datang' => $nowTime,
+                'foto_masuk_path' => $savedPhotoPath ?: $presensi->foto_masuk_path,
+                'rencana_pekerjaan' => $validated['rencana_pekerjaan'] ?? $presensi->rencana_pekerjaan,
+                'berkas_path' => $savedBerkasPath ?: $presensi->berkas_path,
+                'lokasi_nama' => $lokasiNama,
+                'latitude' => $validated['latitude'] ?? $presensi->latitude,
+                'longitude' => $validated['longitude'] ?? $presensi->longitude,
             ]);
 
-            return redirect()->back()->with('success', 'Absen masuk berhasil dicatat pukul '.substr($nowTime, 0, 5).'.');
+            return redirect()->back()->with('success', 'Absen masuk berhasil dicatat pukul '.substr($nowTime, 0, 5).' WIB.');
         }
 
         $presensi->update([
             'jam_pulang' => $nowTime,
+            'foto_pulang_path' => $savedPhotoPath ?: $presensi->foto_pulang_path,
+            'realisasi_pekerjaan' => $validated['rencana_pekerjaan'] ?? $presensi->realisasi_pekerjaan,
+            'berkas_path' => $savedBerkasPath ?: $presensi->berkas_path,
+            'lokasi_nama' => $lokasiNama,
+            'latitude' => $validated['latitude'] ?? $presensi->latitude,
+            'longitude' => $validated['longitude'] ?? $presensi->longitude,
         ]);
 
-        return redirect()->back()->with('success', 'Absen pulang berhasil dicatat pukul '.substr($nowTime, 0, 5).'.');
+        return redirect()->back()->with('success', 'Absen pulang berhasil dicatat pukul '.substr($nowTime, 0, 5).' WIB.');
     }
 
     public function cuti(Request $request): View

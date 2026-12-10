@@ -15,6 +15,7 @@ use App\Models\PengajuanIzin;
 use App\Models\PeriodePayroll;
 use App\Models\PinjamanPegawai;
 use App\Models\PresensiHarian;
+use App\Models\PresensiMesin;
 use App\Models\RiwayatDiklat;
 use App\Models\RiwayatPangkat;
 use App\Models\RiwayatPegawai;
@@ -259,7 +260,8 @@ class DashboardController extends Controller
         $attendanceChart = [
             'hadir' => 0,
             'cuti_izin' => 0,
-            'sakit_alpa' => 0,
+            'sakit' => 0,
+            'alpa' => 0,
             'libur' => 0,
         ];
         $dokumens = Schema::hasTable('dokumen_internals')
@@ -274,33 +276,101 @@ class DashboardController extends Controller
                 ->all()
             : [];
 
+        $workingDatesInRange = [];
         $totalLiburRange = 0;
-        $totalHariKerjaRange = 0;
         for ($cursor = $startDate->copy(); $cursor->lte($endDate); $cursor->addDay()) {
-            if ($cursor->isWeekend() || in_array($cursor->toDateString(), $holidayDates, true)) {
+            $dateStr = $cursor->toDateString();
+            if ($cursor->isWeekend() || in_array($dateStr, $holidayDates, true)) {
                 $totalLiburRange++;
             } else {
-                $totalHariKerjaRange++;
+                $workingDatesInRange[] = $dateStr;
             }
         }
         $attendanceChart['libur'] = $totalLiburRange;
 
+        // Authoritative dates that have imported Excel / Mesin Finger data
+        $importedMachineDates = Schema::hasTable('presensi_mesins')
+            ? PresensiMesin::whereBetween('tanggal_absensi', [$startDate->toDateString(), $endDate->toDateString()])
+                ->distinct()
+                ->pluck('tanggal_absensi')
+                ->map(fn ($d) => Carbon::parse($d)->toDateString())
+                ->flip()
+                ->all()
+            : [];
+
         if ($pegawai) {
-            if (Schema::hasTable('presensi_harians')) {
-                $hadirBulanIni = PresensiHarian::where('pegawai_id', $pegawai->id)
-                    ->whereYear('tanggal', now()->year)
-                    ->whereMonth('tanggal', now()->month)
-                    ->count();
+            $hadirDates = [];
+            $izinCutiDates = [];
+            $sakitDates = [];
+            $alpaDates = [];
 
-                $presensiHariIni = PresensiHarian::where('pegawai_id', $pegawai->id)
-                    ->whereDate('tanggal', now()->toDateString())
-                    ->first();
+            // 1. Primary authoritative source: Import Excel / Mesin Finger (presensi_mesins)
+            if (Schema::hasTable('presensi_mesins')) {
+                $mesinMonthDates = PresensiMesin::where('pegawai_id', $pegawai->id)
+                    ->whereYear('tanggal_absensi', now('Asia/Jakarta')->year)
+                    ->whereMonth('tanggal_absensi', now('Asia/Jakarta')->month)
+                    ->distinct()
+                    ->pluck('tanggal_absensi')
+                    ->map(fn ($d) => Carbon::parse($d)->toDateString())
+                    ->all();
 
-                $attendanceChart['hadir'] = PresensiHarian::where('pegawai_id', $pegawai->id)
-                    ->whereBetween('tanggal', [$startDate->toDateString(), $endDate->toDateString()])
-                    ->count();
+                $mesinRangeDates = PresensiMesin::where('pegawai_id', $pegawai->id)
+                    ->whereBetween('tanggal_absensi', [$startDate->toDateString(), $endDate->toDateString()])
+                    ->distinct()
+                    ->pluck('tanggal_absensi')
+                    ->map(fn ($d) => Carbon::parse($d)->toDateString())
+                    ->all();
+
+                foreach ($mesinRangeDates as $d) {
+                    $hadirDates[$d] = true;
+                }
+
+                $hadirBulanIni = count($mesinMonthDates);
             }
 
+            // 2. Secondary / optional source: Manual or Online Portal (presensi_harians)
+            if (Schema::hasTable('presensi_harians')) {
+                $harianMonthDates = PresensiHarian::where('pegawai_id', $pegawai->id)
+                    ->whereYear('tanggal', now('Asia/Jakarta')->year)
+                    ->whereMonth('tanggal', now('Asia/Jakarta')->month)
+                    ->pluck('tanggal')
+                    ->map(fn ($d) => Carbon::parse($d)->toDateString())
+                    ->all();
+
+                $hadirBulanIni = count(array_unique(array_merge(
+                    isset($mesinMonthDates) ? $mesinMonthDates : [],
+                    $harianMonthDates
+                )));
+
+                $presensiHariIni = PresensiHarian::where('pegawai_id', $pegawai->id)
+                    ->whereDate('tanggal', now('Asia/Jakarta')->toDateString())
+                    ->first();
+
+                $harianRange = PresensiHarian::with('jenisKehadiran:id,kode,nama')
+                    ->where('pegawai_id', $pegawai->id)
+                    ->whereBetween('tanggal', [$startDate->toDateString(), $endDate->toDateString()])
+                    ->get();
+
+                foreach ($harianRange as $ph) {
+                    $d = $ph->tanggal?->toDateString();
+                    if (! $d || isset($hadirDates[$d])) {
+                        continue; // Import Excel / Mesin Finger takes priority
+                    }
+                    $kode = strtoupper((string) ($ph->jenisKehadiran?->kode ?? ''));
+                    $nama = strtolower((string) ($ph->jenisKehadiran?->nama ?? ''));
+                    if ($kode === 'S' || str_contains($nama, 'sakit')) {
+                        $sakitDates[$d] = true;
+                    } elseif ($kode === 'A' || str_contains($nama, 'alpa') || str_contains($nama, 'alpha')) {
+                        $alpaDates[$d] = true;
+                    } elseif (in_array($kode, ['I', 'C', 'CT', 'DL'], true) || str_contains($nama, 'izin') || str_contains($nama, 'cuti')) {
+                        $izinCutiDates[$d] = true;
+                    } else {
+                        $hadirDates[$d] = true;
+                    }
+                }
+            }
+
+            // 3. Approved Cuti & Izin
             if (Schema::hasTable('pengajuan_cutis')) {
                 $cutiAktif = PengajuanCuti::where('pegawai_id', $pegawai->id)->count();
                 $recentCuti = PengajuanCuti::with('jenisCuti:id,nama')
@@ -312,15 +382,23 @@ class DashboardController extends Controller
 
                 $cutiDiambil = (int) PengajuanCuti::where('pegawai_id', $pegawai->id)
                     ->where('status', PengajuanCuti::STATUS_DISETUJUI)
-                    ->whereYear('tanggal_mulai', now()->year)
+                    ->whereYear('tanggal_mulai', now('Asia/Jakarta')->year)
                     ->sum('lama_cuti');
 
-                $cutiRangeDays = (int) PengajuanCuti::where('pegawai_id', $pegawai->id)
+                $approvedCutis = PengajuanCuti::where('pegawai_id', $pegawai->id)
                     ->where('status', PengajuanCuti::STATUS_DISETUJUI)
                     ->whereDate('tanggal_mulai', '<=', $endDate->toDateString())
                     ->whereDate('tanggal_selesai', '>=', $startDate->toDateString())
-                    ->sum('lama_cuti');
-                $attendanceChart['cuti_izin'] += $cutiRangeDays;
+                    ->get(['tanggal_mulai', 'tanggal_selesai']);
+
+                foreach ($approvedCutis as $c) {
+                    for ($dc = $c->tanggal_mulai->copy(); $dc->lte($c->tanggal_selesai); $dc->addDay()) {
+                        $ds = $dc->toDateString();
+                        if ($ds >= $startDate->toDateString() && $ds <= $endDate->toDateString() && ! isset($hadirDates[$ds])) {
+                            $izinCutiDates[$ds] = true;
+                        }
+                    }
+                }
             }
 
             if (Schema::hasTable('jatah_cutis')) {
@@ -332,15 +410,38 @@ class DashboardController extends Controller
 
             if (Schema::hasTable('pengajuan_izins')) {
                 $izinAktif = PengajuanIzin::where('pegawai_id', $pegawai->id)->count();
-                $izinRangeDays = (int) PengajuanIzin::where('pegawai_id', $pegawai->id)
+                $approvedIzins = PengajuanIzin::where('pegawai_id', $pegawai->id)
                     ->where('status', PengajuanIzin::STATUS_DISETUJUI)
                     ->whereDate('tanggal_mulai', '<=', $endDate->toDateString())
                     ->whereDate('tanggal_selesai', '>=', $startDate->toDateString())
-                    ->sum('lama_izin');
-                $attendanceChart['cuti_izin'] += $izinRangeDays;
+                    ->get(['tanggal_mulai', 'tanggal_selesai']);
+
+                foreach ($approvedIzins as $iz) {
+                    for ($dc = $iz->tanggal_mulai->copy(); $dc->lte($iz->tanggal_selesai); $dc->addDay()) {
+                        $ds = $dc->toDateString();
+                        if ($ds >= $startDate->toDateString() && $ds <= $endDate->toDateString() && ! isset($hadirDates[$ds])) {
+                            $izinCutiDates[$ds] = true;
+                        }
+                    }
+                }
             }
 
-            $attendanceChart['sakit_alpa'] = max(0, $totalHariKerjaRange - $attendanceChart['hadir'] - $attendanceChart['cuti_izin']);
+            // Only count unrecorded working days as Alpa if Excel/Machine data was actually imported for that date
+            foreach ($workingDatesInRange as $wd) {
+                if (
+                    isset($importedMachineDates[$wd])
+                    && ! isset($hadirDates[$wd])
+                    && ! isset($izinCutiDates[$wd])
+                    && ! isset($sakitDates[$wd])
+                ) {
+                    $alpaDates[$wd] = true;
+                }
+            }
+
+            $attendanceChart['hadir'] = count($hadirDates);
+            $attendanceChart['cuti_izin'] = count($izinCutiDates);
+            $attendanceChart['sakit'] = count($sakitDates);
+            $attendanceChart['alpa'] = count($alpaDates);
 
             // Compute profile & riwayat completeness percentage
             $checks = [
