@@ -18,42 +18,42 @@
           $ringDash = round(($riwayatPct / 100) * 163.36, 2);
         @endphp
 
-        <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <div>
-            <h1 class="page-title">{{ $greeting }}, {{ $pegawai?->nama ?: auth()->user()->name }}</h1>
-            <div class="small text-muted">
-              <i class="bi bi-calendar3 me-1"></i><span id="staffLiveDateTime">{{ now()->translatedFormat('l, d F Y, H:i:s') }}</span>
+        <div class="uis-hero p-3 p-md-4 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div class="position-relative" style="z-index: 1;">
+            <h1 class="uis-hero-title fs-4 mb-1">{{ $greeting }}, {{ $pegawai?->nama ?: auth()->user()->name }}</h1>
+            <div class="uis-hero-meta small d-flex flex-wrap align-items-center gap-2">
+              <span><i class="bi bi-calendar3 me-1"></i><span id="staffLiveDateTime">{{ now()->translatedFormat('l, d F Y, H:i:s') }}</span></span>
               @if ($pegawai?->unitKerja?->nama)
-                • <span class="fw-semibold text-primary">{{ $pegawai->unitKerja->nama }}</span>
+                <span class="uis-unit-pill">{{ $pegawai->unitKerja->nama }}</span>
               @endif
             </div>
           </div>
-          <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="d-flex flex-wrap align-items-center gap-2 position-relative" style="z-index: 1;">
             @if ($pegawai)
               @if (! $presensiToday || blank($presensiToday->jam_datang))
                 <form action="{{ route('portal.kehadiran.absen') }}" method="POST" class="d-inline" data-confirm="Catat Absen Masuk sekarang?" data-confirm-title="Konfirmasi Absen Masuk" data-confirm-btn="Ya, Absen Masuk" data-confirm-type="primary">
                   @csrf
-                  <button type="submit" class="btn btn-sm text-white" style="background-color: #0b4a81;">
+                  <button type="submit" class="btn btn-uis-gold btn-sm">
                     <i class="bi bi-clock me-1"></i>Absen Masuk
                   </button>
                 </form>
               @elseif (blank($presensiToday->jam_pulang))
                 <form action="{{ route('portal.kehadiran.absen') }}" method="POST" class="d-inline" data-confirm="Catat Absen Pulang sekarang?" data-confirm-title="Konfirmasi Absen Pulang" data-confirm-btn="Ya, Absen Pulang" data-confirm-type="primary">
                   @csrf
-                  <button type="submit" class="btn btn-warning btn-sm text-white">
+                  <button type="submit" class="btn btn-uis-gold btn-sm">
                     <i class="bi bi-box-arrow-right me-1"></i>Absen Pulang
                   </button>
                 </form>
               @else
-                <span class="btn btn-success btn-sm disabled">
+                <span class="btn btn-sm disabled" style="background: rgba(254,216,2,0.22); color: #FED802; border: 1px solid rgba(254,216,2,0.4);">
                   <i class="bi bi-check-circle me-1"></i>Sudah Absen ({{ substr($presensiToday->jam_datang, 0, 5) }}–{{ substr($presensiToday->jam_pulang, 0, 5) }})
                 </span>
               @endif
             @endif
-            <a href="{{ route('portal.kehadiran') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-list-check me-1"></i>Riwayat Hadir</a>
-            <a href="{{ route('portal.biodata') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-vcard me-1"></i>Biodata Saya</a>
-            <a href="{{ route('portal.slip-gaji') }}" class="btn btn-success btn-sm"><i class="bi bi-receipt me-1"></i>Slip Gaji Saya</a>
-            <a href="{{ route('portal.cuti') }}" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Ajukan Cuti</a>
+            <a href="{{ route('portal.kehadiran') }}" class="btn btn-sm" style="background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.24);"><i class="bi bi-list-check me-1"></i>Riwayat Hadir</a>
+            <a href="{{ route('portal.biodata') }}" class="btn btn-sm" style="background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.24);"><i class="bi bi-person-vcard me-1"></i>Biodata Saya</a>
+            <a href="{{ route('portal.slip-gaji') }}" class="btn btn-sm" style="background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.24);"><i class="bi bi-receipt me-1"></i>Slip Gaji Saya</a>
+            <a href="{{ route('portal.cuti') }}" class="btn btn-sm" style="background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.24);"><i class="bi bi-calendar-plus me-1"></i>Ajukan Cuti</a>
           </div>
         </div>
 
@@ -67,37 +67,57 @@
         {{-- Row 1: 4 KPI Cards --}}
         <div class="row g-3 mb-3">
           <div class="col-6 col-xl-3">
-            <div class="card card-body py-3 h-100 border-top border-primary">
-              <div class="small text-muted">Status Kepegawaian</div>
-              <div class="fs-6 fw-bold mt-1">{{ $pegawai?->statusAktif?->nama ?: 'Aktif' }}</div>
-              <div class="small text-muted">{{ $pegawai?->hubunganKerja?->nama ?: ($pegawai?->klasifikasiSdm?->nama ?: 'Pegawai UIS') }}</div>
-            </div>
-          </div>
-          <div class="col-6 col-xl-3">
-            <div class="card card-body py-3 h-100 border-top border-info">
-              <div class="small text-muted">Kehadiran Bulan Ini</div>
-              <div class="fs-4 fw-bold text-info mt-1">{{ $portalData['hadir_bulan_ini'] }} <span class="fs-6 fw-normal text-muted">hari</span></div>
-              <a href="{{ route('portal.kehadiran') }}" class="small text-decoration-none">Lihat riwayat presensi →</a>
-            </div>
-          </div>
-          <div class="col-6 col-xl-3">
-            <div class="card card-body py-3 h-100 border-top border-warning">
-              <div class="small text-muted">Pengajuan Cuti &amp; Izin</div>
-              <div class="fs-4 fw-bold text-warning mt-1">{{ $portalData['total_pengajuan'] }}</div>
-              <a href="{{ route('portal.cuti') }}" class="small text-decoration-none">Kelola pengajuan →</a>
-            </div>
-          </div>
-          <div class="col-6 col-xl-3">
-            <div class="card card-body py-3 h-100 border-top border-success">
-              <div class="small text-muted">Gaji Bersih Terakhir ({{ $latestSlip?->periode?->nama ?: '-' }})</div>
-              <div class="fs-5 fw-bold text-success mt-1">
-                {{ $latestSlip ? 'Rp '.number_format($latestSlip->take_home_pay, 0, ',', '.') : '-' }}
+            <div class="card card-body py-3 h-100 uis-kpi-card">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="small text-muted">Status Kepegawaian</div>
+                  <div class="fs-5 fw-bold mt-1">{{ $pegawai?->statusAktif?->nama ?: 'Aktif' }}</div>
+                  <div class="small text-muted">{{ $pegawai?->hubunganKerja?->nama ?: ($pegawai?->klasifikasiSdm?->nama ?: 'Pegawai UIS') }}</div>
+                </div>
+                <span class="uis-kpi-icon green"><i class="bi bi-person-badge"></i></span>
               </div>
-              @if ($latestSlip)
-                <a href="{{ route('portal.slip-gaji.show', $latestSlip) }}" target="_blank" class="small text-decoration-none">Cetak slip gaji →</a>
-              @else
-                <span class="small text-muted">Belum ada slip diterbitkan</span>
-              @endif
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 uis-kpi-card">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="small text-muted">Kehadiran Bulan Ini</div>
+                  <div class="fs-4 fw-bold mt-1">{{ $portalData['hadir_bulan_ini'] }} <span class="fs-6 fw-normal text-muted">hari</span></div>
+                  <a href="{{ route('portal.kehadiran') }}" class="small text-decoration-none">Lihat riwayat presensi →</a>
+                </div>
+                <span class="uis-kpi-icon blue"><i class="bi bi-calendar-check"></i></span>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 uis-kpi-card">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="small text-muted">Pengajuan Cuti &amp; Izin</div>
+                  <div class="fs-4 fw-bold mt-1">{{ $portalData['total_pengajuan'] }}</div>
+                  <a href="{{ route('portal.cuti') }}" class="small text-decoration-none">Kelola pengajuan →</a>
+                </div>
+                <span class="uis-kpi-icon gold"><i class="bi bi-calendar2-week"></i></span>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="card card-body py-3 h-100 uis-kpi-card">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="small text-muted">Gaji Bersih Terakhir ({{ $latestSlip?->periode?->nama ?: '-' }})</div>
+                  <div class="fs-5 fw-bold text-success mt-1">
+                    {{ $latestSlip ? 'Rp '.number_format($latestSlip->take_home_pay, 0, ',', '.') : '-' }}
+                  </div>
+                  @if ($latestSlip)
+                    <a href="{{ route('portal.slip-gaji.show', $latestSlip) }}" target="_blank" class="small text-decoration-none">Cetak slip gaji →</a>
+                  @else
+                    <span class="small text-muted">Belum ada slip diterbitkan</span>
+                  @endif
+                </div>
+                <span class="uis-kpi-icon teal"><i class="bi bi-wallet2"></i></span>
+              </div>
             </div>
           </div>
         </div>
@@ -307,91 +327,122 @@
           $paySum = $adminData['payroll_summary'];
         @endphp
 
-        <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <div>
-            <h1 class="page-title">
+        <div class="uis-hero p-3 p-md-4 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div class="position-relative" style="z-index: 1;">
+            <h1 class="uis-hero-title fs-4 mb-1">
               @if ($isSuperAdmin)
                 Dashboard Super Admin
-              @elseif ($isUnitLeader)
-                Dashboard {{ $adminData['role_name'] }}
               @else
                 Dashboard {{ $adminData['role_name'] }}
               @endif
             </h1>
-            <div class="small text-muted">
-              {{ $greeting }}, <strong>{{ auth()->user()->name }}</strong> • {{ now()->translatedFormat('l, d F Y') }}
+            <div class="uis-hero-meta small d-flex flex-wrap align-items-center gap-2">
+              <span>{{ $greeting }}, <strong>{{ auth()->user()->name }}</strong> • {{ now()->translatedFormat('l, d F Y') }}</span>
               @if ($isUnitLeader && ! empty($adminData['scoped_unit_names']))
-                • <span class="fw-semibold text-primary">{{ $adminData['scoped_unit_names'] }}</span>
+                <span class="uis-unit-pill">{{ $adminData['scoped_unit_names'] }}</span>
               @endif
             </div>
           </div>
-          <div class="d-flex flex-wrap gap-2">
+          <div class="d-flex flex-wrap gap-2 position-relative" style="z-index: 1;">
             @if (auth()->user()->hasPermission('pegawai.view'))
-              <a href="{{ route('pegawai.index') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people me-1"></i>{{ $isUnitLeader ? 'Staff Unit Saya' : 'Data Pegawai' }}</a>
+              <a href="{{ route('pegawai.index') }}" class="btn btn-sm" style="background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.24);"><i class="bi bi-people me-1"></i>{{ $isUnitLeader ? 'Staff Unit Saya' : 'Data Pegawai' }}</a>
             @endif
             @if ($canViewPayroll)
-              <a href="{{ route('proses-payroll.index') }}" class="btn btn-success btn-sm"><i class="bi bi-wallet2 me-1"></i>Proses Payroll</a>
+              <a href="{{ route('proses-payroll.index') }}" class="btn btn-uis-gold btn-sm"><i class="bi bi-wallet2 me-1"></i>Proses Payroll</a>
             @endif
             @if ($isUnitLeader && auth()->user()->pegawai)
-              <a href="{{ route('portal.slip-gaji') }}" class="btn btn-success btn-sm"><i class="bi bi-receipt me-1"></i>Slip Gaji Saya</a>
-              <a href="{{ route('portal.cuti') }}" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Ajukan Cuti</a>
+              <a href="{{ route('portal.slip-gaji') }}" class="btn btn-uis-gold btn-sm"><i class="bi bi-receipt me-1"></i>Slip Gaji Saya</a>
+              <a href="{{ route('portal.cuti') }}" class="btn btn-sm" style="background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.24);"><i class="bi bi-calendar-plus me-1"></i>Ajukan Cuti</a>
             @endif
             @if ($isSuperAdmin)
-              <a href="{{ route('users.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-person-gear me-1"></i>Users</a>
-              <a href="{{ route('hak-akses.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-shield-lock me-1"></i>Hak Akses</a>
+              <a href="{{ route('users.index') }}" class="btn btn-sm" style="background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.24);"><i class="bi bi-person-gear me-1"></i>Users</a>
+              <a href="{{ route('hak-akses.index') }}" class="btn btn-sm" style="background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.24);"><i class="bi bi-shield-lock me-1"></i>Hak Akses</a>
             @endif
           </div>
         </div>
 
         <div class="row g-3 mb-3">
           <div class="col-6 col-xl-3">
-            <div class="card card-body py-3 h-100 border-top border-primary">
-              <div class="small text-muted">{{ $isUnitLeader ? 'Total Staff di Unit Anda' : 'Total Pegawai Terdaftar' }}</div>
-              <div class="fs-3 fw-bold text-primary mt-1">{{ number_format($adminData['total_pegawai']) }}</div>
-              <div class="small text-muted">L: {{ $adminData['gender']['L'] }} • P: {{ $adminData['gender']['P'] }} • {{ $adminData['total_unit_kerja'] }} Unit Kerja</div>
+            <div class="card card-body py-3 h-100 uis-kpi-card">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="small text-muted">{{ $isUnitLeader ? 'Total Staff di Unit Anda' : 'Total Pegawai Terdaftar' }}</div>
+                  <div class="fs-3 fw-bold mt-1">{{ number_format($adminData['total_pegawai']) }}</div>
+                  <div class="small text-muted">L: {{ $adminData['gender']['L'] }} • P: {{ $adminData['gender']['P'] }} • {{ $adminData['total_unit_kerja'] }} Unit</div>
+                </div>
+                <span class="uis-kpi-icon green"><i class="bi bi-people-fill"></i></span>
+              </div>
             </div>
           </div>
           <div class="col-6 col-xl-3">
-            <div class="card card-body py-3 h-100 border-top border-warning">
-              <div class="small text-muted">{{ $isUnitLeader ? 'Menunggu Persetujuan Unit' : 'Menunggu Persetujuan' }}</div>
-              <div class="fs-3 fw-bold text-warning mt-1">{{ number_format($adminData['total_pending']) }}</div>
-              <div class="small text-muted">Cuti: {{ $adminData['pending_cuti'] }} • Izin: {{ $adminData['pending_izin'] }} • Validasi: {{ $adminData['pending_validasi'] }}</div>
+            <div class="card card-body py-3 h-100 uis-kpi-card">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="small text-muted">{{ $isUnitLeader ? 'Menunggu Persetujuan Unit' : 'Menunggu Persetujuan' }}</div>
+                  <div class="fs-3 fw-bold mt-1">{{ number_format($adminData['total_pending']) }}</div>
+                  <div class="small text-muted">Cuti: {{ $adminData['pending_cuti'] }} • Izin: {{ $adminData['pending_izin'] }} • Validasi: {{ $adminData['pending_validasi'] }}</div>
+                </div>
+                <span class="uis-kpi-icon gold"><i class="bi bi-hourglass-split"></i></span>
+              </div>
             </div>
           </div>
           @if ($canViewPayroll)
             <div class="col-6 col-xl-3">
-              <div class="card card-body py-3 h-100 border-top border-success">
-                <div class="small text-muted">Total THP ({{ $latestPeriode?->nama ?: 'Payroll' }})</div>
-                <div class="fs-5 fw-bold text-success mt-1">Rp {{ number_format($paySum['thp'], 0, ',', '.') }}</div>
-                <div class="small text-muted">{{ $paySum['count'] }} pegawai • Bruto Rp {{ number_format($paySum['bruto'], 0, ',', '.') }}</div>
+              <div class="card card-body py-3 h-100 uis-kpi-card">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <div class="small text-muted">Total THP ({{ $latestPeriode?->nama ?: 'Payroll' }})</div>
+                    <div class="fs-5 fw-bold text-success mt-1">Rp {{ number_format($paySum['thp'], 0, ',', '.') }}</div>
+                    <div class="small text-muted">{{ $paySum['count'] }} pegawai • Bruto Rp {{ number_format($paySum['bruto'], 0, ',', '.') }}</div>
+                  </div>
+                  <span class="uis-kpi-icon teal"><i class="bi bi-cash-coin"></i></span>
+                </div>
               </div>
             </div>
             <div class="col-6 col-xl-3">
-              <div class="card card-body py-3 h-100 border-top border-info">
-                @if ($isSuperAdmin)
-                  <div class="small text-muted">Akun Pengguna &amp; Modul</div>
-                  <div class="fs-3 fw-bold text-info mt-1">{{ number_format($adminData['total_users']) }}</div>
-                  <div class="small text-muted">{{ $adminData['total_moduls'] }} modul aktif di SIUISKU</div>
-                @else
-                  <div class="small text-muted">Status Payroll Terakhir</div>
-                  <div class="fs-5 fw-bold text-info mt-1">{{ $latestPeriode ? (\App\Models\PeriodePayroll::STATUS_LABELS[$latestPeriode->status] ?? $latestPeriode->status) : '-' }}</div>
-                  <div class="small text-muted">Potongan: Rp {{ number_format($paySum['potongan'], 0, ',', '.') }}</div>
-                @endif
+              <div class="card card-body py-3 h-100 uis-kpi-card">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  @if ($isSuperAdmin)
+                    <div>
+                      <div class="small text-muted">Akun Pengguna &amp; Modul</div>
+                      <div class="fs-3 fw-bold mt-1">{{ number_format($adminData['total_users']) }}</div>
+                      <div class="small text-muted">{{ $adminData['total_moduls'] }} modul aktif di SIUISKU</div>
+                    </div>
+                    <span class="uis-kpi-icon blue"><i class="bi bi-shield-check"></i></span>
+                  @else
+                    <div>
+                      <div class="small text-muted">Status Payroll Terakhir</div>
+                      <div class="fs-5 fw-bold mt-1">{{ $latestPeriode ? (\App\Models\PeriodePayroll::STATUS_LABELS[$latestPeriode->status] ?? $latestPeriode->status) : '-' }}</div>
+                      <div class="small text-muted">Potongan: Rp {{ number_format($paySum['potongan'], 0, ',', '.') }}</div>
+                    </div>
+                    <span class="uis-kpi-icon blue"><i class="bi bi-clipboard2-check"></i></span>
+                  @endif
+                </div>
               </div>
             </div>
           @else
             <div class="col-6 col-xl-3">
-              <div class="card card-body py-3 h-100 border-top border-success">
-                <div class="small text-muted">Staff Hadir Hari Ini</div>
-                <div class="fs-3 fw-bold text-success mt-1">{{ number_format($adminData['hadir_unit_hari_ini'] ?? 0) }}</div>
-                <a href="{{ route('monitoring-kegiatan.index') }}" class="small text-decoration-none">Lihat kehadiran unit →</a>
+              <div class="card card-body py-3 h-100 uis-kpi-card">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <div class="small text-muted">Staff Hadir Hari Ini</div>
+                    <div class="fs-3 fw-bold text-success mt-1">{{ number_format($adminData['hadir_unit_hari_ini'] ?? 0) }}</div>
+                    <a href="{{ route('monitoring-kegiatan.index') }}" class="small text-decoration-none">Lihat kehadiran unit →</a>
+                  </div>
+                  <span class="uis-kpi-icon teal"><i class="bi bi-calendar-check-fill"></i></span>
+                </div>
               </div>
             </div>
             <div class="col-6 col-xl-3">
-              <div class="card card-body py-3 h-100 border-top border-info">
-                <div class="small text-muted">Permohonan Cuti &amp; Izin Unit</div>
-                <div class="fs-3 fw-bold text-info mt-1">{{ number_format($adminData['pending_cuti'] + $adminData['pending_izin']) }}</div>
-                <a href="{{ route('pengajuan-cuti.index') }}" class="small text-decoration-none">Proses persetujuan →</a>
+              <div class="card card-body py-3 h-100 uis-kpi-card">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <div class="small text-muted">Permohonan Cuti &amp; Izin Unit</div>
+                    <div class="fs-3 fw-bold mt-1">{{ number_format($adminData['pending_cuti'] + $adminData['pending_izin']) }}</div>
+                    <a href="{{ route('pengajuan-cuti.index') }}" class="small text-decoration-none">Proses persetujuan →</a>
+                  </div>
+                  <span class="uis-kpi-icon blue"><i class="bi bi-journal-check"></i></span>
+                </div>
               </div>
             </div>
           @endif
@@ -513,7 +564,7 @@
           new ApexCharts(unitEl, {
             series: [{ name: 'Jumlah Pegawai', data: @json($adminData['unit_chart_counts']) }],
             chart: { type: 'bar', height: 265, toolbar: { show: false }, fontFamily: 'inherit' },
-            colors: ['#0f766e'],
+            colors: ['#046B26'],
             plotOptions: { bar: { borderRadius: 4, columnWidth: '50%' } },
             dataLabels: { enabled: true },
             xaxis: { categories: @json($adminData['unit_chart_labels']) },
@@ -527,7 +578,7 @@
             series: [@json($adminData['gender']['L']), @json($adminData['gender']['P']), @json($adminData['gender']['other'])],
             labels: ['Laki-laki', 'Perempuan', 'Belum diisi'],
             chart: { type: 'donut', height: 265, fontFamily: 'inherit' },
-            colors: ['#0d6efd', '#198754', '#adb5bd'],
+            colors: ['#046B26', '#EAB308', '#94A3B8'],
             legend: { position: 'bottom' },
             noData: { text: 'Belum ada data pegawai' }
           }).render();
