@@ -507,6 +507,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::get('biodata/photo', 'photo')->name('biodata.photo');
         Route::post('biodata/photo', 'updatePhoto')->name('biodata.photo.update');
         Route::get('kehadiran', 'kehadiran')->name('kehadiran');
+        Route::post('kehadiran/absen', 'absen')->name('kehadiran.absen');
         Route::get('cuti', 'cuti')->name('cuti');
         Route::post('cuti', 'cutiStore')->name('cuti.store');
         Route::get('cuti/{pengajuanCuti}/dokumen', 'cutiDokumen')->name('cuti.dokumen');

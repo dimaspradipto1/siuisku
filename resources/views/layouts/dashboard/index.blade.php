@@ -28,13 +28,41 @@
               @endif
             </div>
           </div>
-          <div class="d-flex flex-wrap gap-2">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            @if ($pegawai)
+              @if (! $presensiToday || blank($presensiToday->jam_datang))
+                <form action="{{ route('portal.kehadiran.absen') }}" method="POST" class="d-inline" data-confirm="Catat Absen Masuk sekarang?" data-confirm-title="Konfirmasi Absen Masuk" data-confirm-btn="Ya, Absen Masuk" data-confirm-type="primary">
+                  @csrf
+                  <button type="submit" class="btn btn-sm text-white" style="background-color: #0b4a81;">
+                    <i class="bi bi-clock me-1"></i>Absen Masuk
+                  </button>
+                </form>
+              @elseif (blank($presensiToday->jam_pulang))
+                <form action="{{ route('portal.kehadiran.absen') }}" method="POST" class="d-inline" data-confirm="Catat Absen Pulang sekarang?" data-confirm-title="Konfirmasi Absen Pulang" data-confirm-btn="Ya, Absen Pulang" data-confirm-type="primary">
+                  @csrf
+                  <button type="submit" class="btn btn-warning btn-sm text-white">
+                    <i class="bi bi-box-arrow-right me-1"></i>Absen Pulang
+                  </button>
+                </form>
+              @else
+                <span class="btn btn-success btn-sm disabled">
+                  <i class="bi bi-check-circle me-1"></i>Sudah Absen ({{ substr($presensiToday->jam_datang, 0, 5) }}–{{ substr($presensiToday->jam_pulang, 0, 5) }})
+                </span>
+              @endif
+            @endif
             <a href="{{ route('portal.kehadiran') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-list-check me-1"></i>Riwayat Hadir</a>
             <a href="{{ route('portal.biodata') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-vcard me-1"></i>Biodata Saya</a>
             <a href="{{ route('portal.slip-gaji') }}" class="btn btn-success btn-sm"><i class="bi bi-receipt me-1"></i>Slip Gaji Saya</a>
             <a href="{{ route('portal.cuti') }}" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Ajukan Cuti</a>
           </div>
         </div>
+
+        @if (session('success'))
+          <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
+            <i class="bi bi-check-circle-fill me-1"></i>{{ session('success') }}
+            <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Tutup"></button>
+          </div>
+        @endif
 
         {{-- Row 1: 4 KPI Cards --}}
         <div class="row g-3 mb-3">

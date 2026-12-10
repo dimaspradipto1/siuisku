@@ -8,6 +8,7 @@ use App\Models\DokumenInternal;
 use App\Models\GolonganDarah;
 use App\Models\JenisCuti;
 use App\Models\JenisIzin;
+use App\Models\JenisKehadiran;
 use App\Models\KeluargaPegawai;
 use App\Models\PayrollItem;
 use App\Models\Pegawai;
@@ -281,6 +282,71 @@ class PortalPegawaiController extends Controller
             'tahun' => $tahun,
             'mode' => $request->query('mode', 'riwayat'),
         ]);
+    }
+
+    public function absen(Request $request): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        abort_unless($pegawai !== null, 403, 'Akun Anda belum tertaut ke data pegawai.');
+
+        $today = now()->toDateString();
+        $nowTime = now()->format('H:i:s');
+        $presensi = PresensiHarian::query()
+            ->where('pegawai_id', $pegawai->id)
+            ->whereDate('tanggal', $today)
+            ->first();
+
+        if ($presensi && filled($presensi->jam_datang) && filled($presensi->jam_pulang)) {
+            return redirect()->back()->with('success', 'Anda sudah menyelesaikan absen masuk dan pulang hari ini.');
+        }
+
+        $jenisHadirId = null;
+        if (Schema::hasTable('jenis_kehadirans')) {
+            $jenisHadirId = JenisKehadiran::query()
+                ->whereIn('kode', ['H', 'HDR', 'HADIR'])
+                ->orWhere('nama', 'like', '%Hadir%')
+                ->value('id');
+
+            if ($jenisHadirId === null) {
+                $jenisHadirId = JenisKehadiran::create([
+                    'kode' => 'H',
+                    'nama' => 'Hadir',
+                    'warna' => '#198754',
+                ])->id;
+            }
+        }
+
+        if (! $presensi) {
+            PresensiHarian::create([
+                'pegawai_id' => $pegawai->id,
+                'nip' => $pegawai->nip,
+                'nama_pegawai' => $pegawai->nama,
+                'tanggal' => $today,
+                'jenis_kehadiran_id' => $jenisHadirId,
+                'jam_datang' => $nowTime,
+                'keterangan' => 'Absen masuk via Portal Pegawai',
+                'verifikasi' => 'Web',
+                'tipe_absensi' => 'Online Portal',
+                'kantor' => $pegawai->unitKerja?->nama,
+            ]);
+
+            return redirect()->back()->with('success', 'Absen masuk berhasil dicatat pukul '.substr($nowTime, 0, 5).'.');
+        }
+
+        if (blank($presensi->jam_datang)) {
+            $presensi->update([
+                'jenis_kehadiran_id' => $presensi->jenis_kehadiran_id ?: $jenisHadirId,
+                'jam_datang' => $nowTime,
+            ]);
+
+            return redirect()->back()->with('success', 'Absen masuk berhasil dicatat pukul '.substr($nowTime, 0, 5).'.');
+        }
+
+        $presensi->update([
+            'jam_pulang' => $nowTime,
+        ]);
+
+        return redirect()->back()->with('success', 'Absen pulang berhasil dicatat pukul '.substr($nowTime, 0, 5).'.');
     }
 
     public function cuti(Request $request): View

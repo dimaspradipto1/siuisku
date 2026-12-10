@@ -226,5 +226,15 @@ class PortalPegawaiTest extends TestCase
                 'dokumen' => $jpg,
             ])
             ->assertSessionHasErrors('dokumen');
+
+        // 4. Absen Masuk then Absen Pulang
+        $this->actingAs($staffA)->post(route('portal.kehadiran.absen'))->assertRedirect();
+        $presensi = \App\Models\PresensiHarian::where('pegawai_id', $pegawaiA->id)->firstOrFail();
+        $this->assertNotNull($presensi->jam_datang);
+        $this->assertNull($presensi->jam_pulang);
+
+        $this->actingAs($staffA)->post(route('portal.kehadiran.absen'))->assertRedirect();
+        $presensi->refresh();
+        $this->assertNotNull($presensi->jam_pulang);
     }
 }
