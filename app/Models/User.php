@@ -159,7 +159,7 @@ class User extends Authenticatable
 
         $activeRoleId = session('active_role_id');
         $assignments = $this->userRoles()
-            ->with('role')
+            ->with(['role', 'unitKerja:id,jenis', 'jenisJabatanStruktural:id,kode'])
             ->when($activeRoleId, fn ($q) => $q->where('role_id', $activeRoleId))
             ->get();
 
@@ -172,8 +172,12 @@ class User extends Authenticatable
             return [];
         }
 
-        // Any universitas-scoped role grants unrestricted university-wide visibility
-        if ($assignments->contains(fn (UserRole $ur) => $ur->role?->scope === 'universitas' || $ur->role?->kode === 'super_admin')) {
+        // Any universitas-scoped role, SDM/Kepegawaian OTK position, or root Universitas unit assignment grants university-wide visibility
+        $sdmJabatanCodes = ['KBSDMU', 'OPSDM', 'STKEP'];
+        if ($assignments->contains(fn (UserRole $ur) => $ur->role?->scope === 'universitas'
+            || $ur->role?->kode === 'super_admin'
+            || $ur->unitKerja?->jenis === 'universitas'
+            || in_array(strtoupper((string) $ur->jenisJabatanStruktural?->kode), $sdmJabatanCodes, true))) {
             return null;
         }
 
