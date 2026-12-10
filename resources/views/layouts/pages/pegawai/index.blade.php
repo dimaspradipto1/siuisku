@@ -95,13 +95,12 @@
             <div id="pegawaiToolbar" class="card-body d-flex flex-wrap align-items-center gap-2 py-2">
               <button
                 type="button"
+                id="btnTogglePegawaiFilter"
                 class="btn btn-warning btn-sm flex-shrink-0"
-                data-bs-toggle="collapse"
-                data-bs-target="#pegawaiFiltersBody"
                 aria-expanded="true"
-                aria-controls="pegawaiFiltersBody"
+                aria-controls="pegawaiFilterCol"
                 aria-label="Buka atau tutup filter"
-                title="Filter"
+                title="Tampilkan / Sembunyikan Filter"
               >
                 <i class="fa-solid fa-filter" aria-hidden="true"></i>
               </button>
@@ -155,7 +154,7 @@
           </div>
         </div>
 
-        <div class="col-12 col-xl-3">
+        <div class="col-12 col-xl-3" id="pegawaiFilterCol">
           <div class="card border-top border-warning">
             <div class="card-header">
               <h5 class="card-title mb-0"><i class="fa-solid fa-filter me-2"></i>Filter Pegawai</h5>
@@ -244,7 +243,7 @@
           </div>
         </div>
 
-        <div class="col-12 col-xl-9">
+        <div class="col-12 col-xl-9" id="pegawaiTableCol">
           <div class="card border-top border-success">
             <div class="card-header">
               <h5 class="card-title mb-0">Data Pegawai</h5>
@@ -326,6 +325,23 @@
   @endif
 
   <script>
+    const btnTogglePegawaiFilter = document.getElementById('btnTogglePegawaiFilter');
+    const pegawaiFilterCol = document.getElementById('pegawaiFilterCol');
+    const pegawaiTableCol = document.getElementById('pegawaiTableCol');
+
+    btnTogglePegawaiFilter?.addEventListener('click', function () {
+      if (!pegawaiFilterCol || !pegawaiTableCol) return;
+      const isHidden = pegawaiFilterCol.classList.toggle('d-none');
+      pegawaiTableCol.classList.toggle('col-xl-9', !isHidden);
+      pegawaiTableCol.classList.toggle('col-xl-12', isHidden);
+      this.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+      setTimeout(function () {
+        if (window.LaravelDataTables?.['pegawai-table']) {
+          window.LaravelDataTables['pegawai-table'].columns.adjust();
+        }
+      }, 60);
+    });
+
     const pegawaiTable = $('#pegawai-table');
     const selectedPegawaiIds = new Set();
     const pegawaiRowCheckboxes = () => Array.from(document.querySelectorAll('#pegawai-table .pegawai-row-select'));
