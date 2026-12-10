@@ -37,11 +37,11 @@ class DashboardController extends Controller
             ? 'super_admin'
             : ($user->isAdminPortal() ? 'admin' : 'pegawai');
 
-        $hour = (int) now()->format('H');
+        $hour = (int) now('Asia/Jakarta')->format('H');
         $greeting = match (true) {
-            $hour < 11 => 'Selamat Pagi',
-            $hour < 15 => 'Selamat Siang',
-            $hour < 18 => 'Selamat Sore',
+            $hour >= 4 && $hour < 11 => 'Selamat Pagi',
+            $hour >= 11 && $hour < 15 => 'Selamat Siang',
+            $hour >= 15 && $hour < 18 => 'Selamat Sore',
             default => 'Selamat Malam',
         };
 
@@ -80,9 +80,28 @@ class DashboardController extends Controller
             ? ($isUnitLeader ? count($scopedUnitIds) : UnitKerja::count())
             : 0;
 
-        $scopedUnitNames = ($isUnitLeader && Schema::hasTable('unit_kerjas') && $scopedUnitIds !== [])
-            ? UnitKerja::whereIn('id', $scopedUnitIds)->orderBy('urutan')->pluck('nama')->implode(', ')
-            : null;
+        $scopedUnitNames = null;
+        if ($isUnitLeader && Schema::hasTable('unit_kerjas') && $scopedUnitIds !== []) {
+            $activeRoleId = session('active_role_id');
+            $rootIds = $user->userRoles()
+                ->when($activeRoleId, fn ($q) => $q->where('role_id', $activeRoleId))
+                ->pluck('unit_kerja_id')
+                ->filter()
+                ->unique()
+                ->values();
+
+            if ($rootIds->isEmpty() && $user->pegawai?->unit_kerja_id) {
+                $rootIds = collect([$user->pegawai->unit_kerja_id]);
+            }
+
+            $rootNames = $rootIds->isNotEmpty()
+                ? UnitKerja::whereIn('id', $rootIds)->orderBy('urutan')->pluck('nama')
+                : UnitKerja::whereIn('id', $scopedUnitIds)->orderBy('urutan')->limit(1)->pluck('nama');
+
+            $extraCount = max(0, count($scopedUnitIds) - $rootNames->count());
+            $scopedUnitNames = $rootNames->take(2)->implode(', ')
+                .($extraCount > 0 ? " (+{$extraCount} sub-unit)" : '');
+        }
 
         $lakiCount = Schema::hasTable('pegawais') ? $pegawaiQuery()->where('jenis_kelamin', 'L')->count() : 0;
         $perempuanCount = Schema::hasTable('pegawais') ? $pegawaiQuery()->where('jenis_kelamin', 'P')->count() : 0;

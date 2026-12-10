@@ -20,7 +20,7 @@
 
         <div class="uis-hero p-3 p-md-4 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
           <div class="position-relative" style="z-index: 1;">
-            <h1 class="uis-hero-title fs-4 mb-1">{{ $greeting }}, {{ $pegawai?->nama ?: auth()->user()->name }}</h1>
+            <h1 class="uis-hero-title fs-4 mb-1"><span class="js-local-greeting">{{ $greeting }}</span>, {{ $pegawai?->nama ?: auth()->user()->name }}</h1>
             <div class="uis-hero-meta small d-flex flex-wrap align-items-center gap-2">
               <span><i class="bi bi-calendar3 me-1"></i><span id="staffLiveDateTime">{{ now()->translatedFormat('l, d F Y, H:i:s') }}</span></span>
               @if ($pegawai?->unitKerja?->nama)
@@ -337,7 +337,7 @@
               @endif
             </h1>
             <div class="uis-hero-meta small d-flex flex-wrap align-items-center gap-2">
-              <span>{{ $greeting }}, <strong>{{ auth()->user()->name }}</strong> • {{ now()->translatedFormat('l, d F Y') }}</span>
+              <span><span class="js-local-greeting">{{ $greeting }}</span>, <strong>{{ auth()->user()->name }}</strong> • <span class="js-local-date">{{ now('Asia/Jakarta')->translatedFormat('l, d F Y') }}</span></span>
               @if ($isUnitLeader && ! empty($adminData['scoped_unit_names']))
                 <span class="uis-unit-pill">{{ $adminData['scoped_unit_names'] }}</span>
               @endif
@@ -516,6 +516,32 @@
     </div>
   </main>
 @endsection
+
+@push('scripts')
+  <script>
+    (function () {
+      function resolveLocalGreeting(hour) {
+        if (hour >= 4 && hour < 11) return 'Selamat Pagi';
+        if (hour >= 11 && hour < 15) return 'Selamat Siang';
+        if (hour >= 15 && hour < 18) return 'Selamat Sore';
+        return 'Selamat Malam';
+      }
+
+      function syncLocalGreeting() {
+        const now = new Date();
+        const text = resolveLocalGreeting(now.getHours());
+        document.querySelectorAll('.js-local-greeting').forEach(function (el) {
+          el.textContent = text;
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        syncLocalGreeting();
+        setInterval(syncLocalGreeting, 60000);
+      });
+    })();
+  </script>
+@endpush
 
 @if ($roleTier === 'pegawai')
   @push('scripts')
