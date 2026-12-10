@@ -51,6 +51,12 @@ class HakAksesSeeder extends Seeder
                 'deskripsi' => 'Ka. LPTI, Ka. LPPM, Ka. LPMI, Ka. Biro — mengelola & memvalidasi staf unitnya.',
             ],
             [
+                'kode' => 'kepala_bidang',
+                'nama' => 'Kepala Bidang',
+                'scope' => 'unit',
+                'deskripsi' => 'Kabid pada BAAK, BAUK, Biro III, LPPM, dan LPMI — monitoring & validasi staf pada bidang/unitnya.',
+            ],
+            [
                 'kode' => 'pimpinan_prodi',
                 'nama' => 'Pimpinan Prodi',
                 'scope' => 'unit',
@@ -137,6 +143,7 @@ class HakAksesSeeder extends Seeder
         $roles['pimpinan_universitas']->permissions()->sync($pimpinanPerms);
         $roles['pimpinan_fakultas']->permissions()->sync($pimpinanPerms);
         $roles['kepala_lembaga']->permissions()->sync($pimpinanPerms);
+        $roles['kepala_bidang']->permissions()->sync($pimpinanPerms);
         $roles['pimpinan_prodi']->permissions()->sync($pimpinanPerms);
 
         $roles['staff']->permissions()->sync(
