@@ -50,7 +50,7 @@
                         <span class="text-muted">-</span>
                       @endif
                     </td>
-                    <td><span class="badge bg-primary-subtle text-primary">{{ ucfirst($item->status) }}</span></td>
+                    <td><span class="badge {{ $item->statusBadgeClass() }}">{{ $item->statusLabel() }}</span></td>
                   </tr>
                 @empty
                   <tr><td colspan="5" class="text-center text-muted py-4">Belum ada pengajuan {{ $tipe }}.</td></tr>

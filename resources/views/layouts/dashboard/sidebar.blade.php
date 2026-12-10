@@ -156,6 +156,23 @@
               </li>
               @endif
 
+              @if (Auth::user()?->pegawai)
+              <li class="nav-item has-submenu {{ request()->routeIs('portal.*') ? 'active open' : '' }}">
+                  <a class="nav-link {{ request()->routeIs('portal.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('portal.*') ? 'true' : 'false' }}">
+                      <span class="nav-icon"><i class="ph-light ph-user-circle"></i></span>
+                      <span class="nav-text">Portal Saya</span>
+                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
+                  </a>
+                  <ul class="nav-submenu {{ request()->routeIs('portal.*') ? 'show' : '' }}">
+                      <li><a class="nav-link {{ request()->routeIs('portal.biodata') ? 'active' : '' }}" href="{{ route('portal.biodata') }}"><span class="nav-dot"></span>Biodata Saya</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.cuti*') ? 'active' : '' }}" href="{{ route('portal.cuti') }}"><span class="nav-dot"></span>Pengajuan Cuti Saya</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.izin*') ? 'active' : '' }}" href="{{ route('portal.izin') }}"><span class="nav-dot"></span>Pengajuan Izin Saya</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.slip-gaji*') ? 'active' : '' }}" href="{{ route('portal.slip-gaji') }}"><span class="nav-dot"></span>Slip Gaji Saya</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.pinjaman*') ? 'active' : '' }}" href="{{ route('portal.pinjaman') }}"><span class="nav-dot"></span>Pinjaman Saya</a></li>
+                  </ul>
+              </li>
+              @endif
+
               <!-- Dashboards Submenu -->
               {{-- <li class="nav-item has-submenu ">
           <a class="nav-link" href="#" aria-expanded="false">
@@ -240,7 +257,7 @@
                   </ul>
               </li>
 
-              @if (auth()->user()->hasPermission('pegawai.view'))
+              @if (auth()->user()->hasPermission('payroll.view'))
               <li class="nav-item has-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'active open' : '' }}">
                   <a class="nav-link {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="bi bi-wallet2"></i></span>

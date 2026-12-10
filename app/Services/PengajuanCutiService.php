@@ -16,8 +16,12 @@ use Illuminate\Validation\ValidationException;
 
 class PengajuanCutiService
 {
+    public function __construct(
+        private readonly ApprovalWorkflowService $workflow = new ApprovalWorkflowService,
+    ) {}
+
     /**
-     * @param  array{periode_cuti_id: int|string, jenis_cuti_id: int|string, tanggal_mulai: string, tanggal_selesai: string, keperluan: string}  $attributes
+     * @param  array{periode_cuti_id: int|string, jenis_cuti_id: int|string, tanggal_mulai: string, tanggal_selesai: string, keperluan: string, dokumen_path?: ?string}  $attributes
      */
     public function submit(Pegawai $pegawai, array $attributes): PengajuanCuti
     {
@@ -100,6 +104,8 @@ class PengajuanCutiService
                 }
             }
 
+            $stepMeta = $this->workflow->initialStepMeta(ApprovalWorkflowService::KODE_CUTI);
+
             return PengajuanCuti::create([
                 'pegawai_id' => $pegawai->id,
                 'periode_cuti_id' => $periodeCuti->id,
@@ -108,7 +114,10 @@ class PengajuanCutiService
                 'tanggal_selesai' => $tanggalSelesai->toDateString(),
                 'lama_cuti' => $lamaCuti,
                 'keperluan' => trim($attributes['keperluan']),
+                'dokumen_path' => $attributes['dokumen_path'] ?? null,
                 'status' => PengajuanCuti::STATUS_DIAJUKAN,
+                'current_step' => $stepMeta['current_step'],
+                'total_steps' => $stepMeta['total_steps'],
             ]);
         }, 3);
     }
@@ -144,14 +153,14 @@ class PengajuanCutiService
                 }
             }
 
-            $validatedAt = now();
             foreach ($pengajuans as $pengajuan) {
-                $pengajuan->update([
-                    'status' => $action,
-                    'catatan_validasi' => $note,
-                    'validated_by' => $validator->id,
-                    'validated_at' => $validatedAt,
-                ]);
+                $this->workflow->processDecision(
+                    $pengajuan,
+                    ApprovalWorkflowService::KODE_CUTI,
+                    $action,
+                    $note,
+                    $validator,
+                );
             }
 
             return $pengajuans->count();

@@ -26,10 +26,17 @@ class PengajuanIzinController extends Controller
         $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
         $canReview = $user->hasPermission('cuti.approve');
         $canCreate = $user->hasPermission('cuti.create');
+        $scopedUnitIds = $canReview ? $user->scopedUnitKerjaIds() : null;
         $pegawaiOptions = $canReview
-            ? Pegawai::query()->orderBy('nama')->get(['id', 'nip', 'nama'])
+            ? Pegawai::query()
+                ->when(is_array($scopedUnitIds), fn ($q) => $q->whereIn('unit_kerja_id', $scopedUnitIds ?: [-1]))
+                ->orderBy('nama')
+                ->get(['id', 'nip', 'nama'])
             : collect();
-        $unitKerjas = UnitKerja::query()->orderBy('nama')->get(['id', 'kode', 'nama']);
+        $unitKerjas = UnitKerja::query()
+            ->when(is_array($scopedUnitIds), fn ($q) => $q->whereIn('id', $scopedUnitIds ?: [-1]))
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama']);
         $jenisIzins = JenisIzin::query()->orderBy('nama')->get([
             'id',
             'kode',

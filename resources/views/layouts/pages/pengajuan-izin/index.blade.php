@@ -233,14 +233,14 @@
   @endif
 
   <div class="modal fade" id="pengajuanIzinDetailModal" tabindex="-1" aria-labelledby="pengajuanIzinDetailTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="pengajuanIzinDetailTitle">Rincian Pengajuan Izin</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
         </div>
         <div class="modal-body">
-          <dl class="row mb-0">
+          <dl class="row mb-3">
             <dt class="col-sm-4">NIP</dt>
             <dd class="col-sm-8" data-detail="nip">-</dd>
             <dt class="col-sm-4">Nama Pegawai</dt>
@@ -260,6 +260,21 @@
             <dt class="col-sm-4">Keterangan</dt>
             <dd class="col-sm-8 text-break" data-detail="keterangan">-</dd>
           </dl>
+
+          <div id="izinDetailDokumenWrap" class="border rounded bg-light p-2 mb-3 d-none">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <strong class="small"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Dokumen Pendukung (PDF)</strong>
+              <a id="izinDetailDokumenLink" href="#" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
+                <i class="bi bi-box-arrow-up-right me-1"></i>Buka di Tab Baru
+              </a>
+            </div>
+            <iframe id="izinDetailDokumenFrame" title="Preview Dokumen Izin" class="w-100 border rounded bg-white" style="height: 360px;"></iframe>
+          </div>
+
+          <div class="border-top pt-2">
+            <h6 class="small fw-bold text-uppercase text-muted mb-2">Riwayat Persetujuan Berjenjang</h6>
+            <div id="izinDetailApprovalLogs" class="small text-muted">Belum ada riwayat persetujuan.</div>
+          </div>
         </div>
       </div>
     </div>
@@ -365,6 +380,43 @@
         const key = field.getAttribute('data-detail');
         field.textContent = button.getAttribute('data-' + key) || '-';
       });
+
+      const docUrl = button.getAttribute('data-dokumen-url') || '';
+      const docWrap = document.getElementById('izinDetailDokumenWrap');
+      const docFrame = document.getElementById('izinDetailDokumenFrame');
+      const docLink = document.getElementById('izinDetailDokumenLink');
+      if (docUrl && docWrap && docFrame && docLink) {
+        docFrame.src = docUrl;
+        docLink.href = docUrl;
+        docWrap.classList.remove('d-none');
+      } else if (docWrap && docFrame) {
+        docFrame.src = 'about:blank';
+        docWrap.classList.add('d-none');
+      }
+
+      const logsWrap = document.getElementById('izinDetailApprovalLogs');
+      if (logsWrap) {
+        try {
+          const logs = JSON.parse(button.getAttribute('data-approval-logs') || '[]');
+          if (!Array.isArray(logs) || logs.length === 0) {
+            logsWrap.innerHTML = '<span class="text-muted">Belum ada riwayat persetujuan.</span>';
+          } else {
+            logsWrap.innerHTML = '<ul class="list-group list-group-flush">' + logs.map(function (l) {
+              return '<li class="list-group-item px-0 py-1 d-flex justify-content-between align-items-start gap-2">'
+                + '<div><strong>Tahap ' + l.step + ': ' + l.step_name + '</strong><br><span class="text-muted">' + l.approver + ' • ' + l.catatan + '</span></div>'
+                + '<div class="text-end text-nowrap"><span class="badge bg-info-subtle text-info">' + l.action + '</span><br><small class="text-muted">' + l.acted_at + '</small></div>'
+                + '</li>';
+            }).join('') + '</ul>';
+          }
+        } catch (e) {
+          logsWrap.innerHTML = '<span class="text-muted">Belum ada riwayat persetujuan.</span>';
+        }
+      }
+    });
+
+    document.getElementById('pengajuanIzinDetailModal')?.addEventListener('hidden.bs.modal', function () {
+      const docFrame = document.getElementById('izinDetailDokumenFrame');
+      if (docFrame) docFrame.src = 'about:blank';
     });
 
     function updateIzinDuration() {

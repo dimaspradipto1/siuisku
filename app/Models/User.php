@@ -121,7 +121,98 @@ class User extends Authenticatable
         return $this->hasPermission('pegawai.view')
             || $this->hasPermission('referensi.view')
             || $this->hasPermission('users.view')
-            || $this->hasPermission('hak_akses.view');
+            || $this->hasPermission('hak_akses.view')
+            || $this->hasPermission('payroll.view');
+    }
+
+    public function activeRole(): ?Role
+    {
+        $activeRoleId = session('active_role_id');
+        if ($activeRoleId) {
+            return Role::with('permissions')->find($activeRoleId);
+        }
+
+        return $this->userRoles()->with('role.permissions')->first()?->role;
+    }
+
+    public function hasRoleId(int $roleId): bool
+    {
+        $activeRoleId = session('active_role_id');
+        if ($activeRoleId) {
+            return (int) $activeRoleId === $roleId;
+        }
+
+        return $this->userRoles()->where('role_id', $roleId)->exists();
+    }
+
+    /**
+     * Returns null when unrestricted (universitas scope / super admin),
+     * or an array of allowed unit_kerja_id (including OTK child units) for unit-scoped leaders.
+     *
+     * @return array<int, int>|null
+     */
+    public function scopedUnitKerjaIds(): ?array
+    {
+        if ($this->isSuperAdmin()) {
+            return null;
+        }
+
+        $activeRoleId = session('active_role_id');
+        $assignments = $this->userRoles()
+            ->with('role')
+            ->when($activeRoleId, fn ($q) => $q->where('role_id', $activeRoleId))
+            ->get();
+
+        if ($assignments->isEmpty()) {
+            // Legacy users without user_roles plotting: admin/superadmin unrestricted
+            if (in_array(strtolower((string) $this->roles), ['super admin', 'superadmin', 'admin'], true)) {
+                return null;
+            }
+
+            return [];
+        }
+
+        // Any universitas-scoped role grants unrestricted university-wide visibility
+        if ($assignments->contains(fn (UserRole $ur) => $ur->role?->scope === 'universitas' || $ur->role?->kode === 'super_admin')) {
+            return null;
+        }
+
+        $unitAssignments = $assignments->filter(fn (UserRole $ur) => $ur->role?->scope === 'unit');
+        if ($unitAssignments->isEmpty()) {
+            return [];
+        }
+
+        $rootUnitIds = $unitAssignments
+            ->pluck('unit_kerja_id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        if ($rootUnitIds->isEmpty() && $this->pegawai?->unit_kerja_id) {
+            $rootUnitIds = collect([(int) $this->pegawai->unit_kerja_id]);
+        }
+
+        if ($rootUnitIds->isEmpty()) {
+            return [];
+        }
+
+        // Expand descendant unit_kerjas via parent_id (OTK hierarchy)
+        $allUnits = UnitKerja::query()->get(['id', 'parent_id']);
+        $allowed = $rootUnitIds->all();
+        $queue = $allowed;
+
+        while ($queue !== []) {
+            $currentId = array_shift($queue);
+            foreach ($allUnits as $unit) {
+                if ((int) $unit->parent_id === $currentId && ! in_array((int) $unit->id, $allowed, true)) {
+                    $allowed[] = (int) $unit->id;
+                    $queue[] = (int) $unit->id;
+                }
+            }
+        }
+
+        return array_values(array_unique($allowed));
     }
 
     /**

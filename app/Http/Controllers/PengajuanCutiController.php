@@ -25,11 +25,18 @@ class PengajuanCutiController extends Controller
         $user = Auth::user();
         $canReview = $user->hasPermission('cuti.approve');
         $canCreate = $user->hasPermission('cuti.create');
+        $scopedUnitIds = $canReview ? $user->scopedUnitKerjaIds() : null;
         $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
         $pegawaiOptions = $canReview
-            ? Pegawai::query()->orderBy('nama')->get(['id', 'nip', 'nama'])
+            ? Pegawai::query()
+                ->when(is_array($scopedUnitIds), fn ($q) => $q->whereIn('unit_kerja_id', $scopedUnitIds ?: [-1]))
+                ->orderBy('nama')
+                ->get(['id', 'nip', 'nama'])
             : collect();
-        $unitKerjas = UnitKerja::query()->orderBy('nama')->get(['id', 'kode', 'nama']);
+        $unitKerjas = UnitKerja::query()
+            ->when(is_array($scopedUnitIds), fn ($q) => $q->whereIn('id', $scopedUnitIds ?: [-1]))
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama']);
         $periodeCutis = PeriodeCuti::query()
             ->orderByDesc('tanggal_mulai')
             ->orderByDesc('id')

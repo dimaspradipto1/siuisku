@@ -16,8 +16,12 @@ use Illuminate\Validation\ValidationException;
 
 class PengajuanIzinService
 {
+    public function __construct(
+        private readonly ApprovalWorkflowService $workflow = new ApprovalWorkflowService,
+    ) {}
+
     /**
-     * @param  array{jenis_izin_id: int|string, tanggal_mulai: string, tanggal_selesai: string, keterangan: string}  $attributes
+     * @param  array{jenis_izin_id: int|string, tanggal_mulai: string, tanggal_selesai: string, keterangan: string, dokumen_path?: ?string}  $attributes
      */
     public function submit(Pegawai $pegawai, array $attributes): PengajuanIzin
     {
@@ -100,6 +104,8 @@ class PengajuanIzinService
                 }
             }
 
+            $stepMeta = $this->workflow->initialStepMeta(ApprovalWorkflowService::KODE_IZIN);
+
             return PengajuanIzin::create([
                 'pegawai_id' => $pegawai->id,
                 'jenis_izin_id' => $jenisIzin->id,
@@ -108,8 +114,11 @@ class PengajuanIzinService
                 'tanggal_selesai' => $tanggalSelesai->toDateString(),
                 'lama_izin' => $lamaIzin,
                 'keterangan' => trim($attributes['keterangan']),
+                'dokumen_path' => $attributes['dokumen_path'] ?? null,
                 'potong_cuti' => $jenisIzin->potong_cuti,
                 'status' => PengajuanIzin::STATUS_DIAJUKAN,
+                'current_step' => $stepMeta['current_step'],
+                'total_steps' => $stepMeta['total_steps'],
             ]);
         }, 3);
     }
@@ -145,14 +154,14 @@ class PengajuanIzinService
                 }
             }
 
-            $validatedAt = now();
             foreach ($pengajuans as $pengajuan) {
-                $pengajuan->update([
-                    'status' => $action,
-                    'catatan_validasi' => $note,
-                    'validated_by' => $validator->id,
-                    'validated_at' => $validatedAt,
-                ]);
+                $this->workflow->processDecision(
+                    $pengajuan,
+                    ApprovalWorkflowService::KODE_IZIN,
+                    $action,
+                    $note,
+                    $validator,
+                );
             }
 
             return $pengajuans->count();

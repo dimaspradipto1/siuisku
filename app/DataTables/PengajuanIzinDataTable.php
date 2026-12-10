@@ -40,6 +40,15 @@ class PengajuanIzinDataTable extends DataTable
                 return '<input type="checkbox" class="form-check-input pengajuan-izin-select" value="'.e((string) $pengajuan->id).'" aria-label="Pilih permohonan izin '.$pengajuan->id.'">';
             })
             ->addColumn('action', function (PengajuanIzin $pengajuan): string {
+                $logs = $pengajuan->approvalLogs->map(fn ($log) => [
+                    'step' => $log->step_order,
+                    'step_name' => $log->step_name,
+                    'approver' => $log->approver?->name ?? '-',
+                    'action' => ucfirst((string) $log->action),
+                    'catatan' => $log->catatan ?: '-',
+                    'acted_at' => $log->acted_at?->format('d M Y H:i') ?? '-',
+                ])->values()->all();
+
                 $details = [
                     'data-nip' => $pengajuan->nip,
                     'data-nama' => $pengajuan->nama_pegawai,
@@ -51,6 +60,8 @@ class PengajuanIzinDataTable extends DataTable
                     'data-keterangan' => $pengajuan->keterangan,
                     'data-status' => $pengajuan->statusLabel(),
                     'data-potong' => $pengajuan->potong_cuti ? 'Ya' : 'Tidak',
+                    'data-dokumen-url' => $pengajuan->dokumen_path ? route('portal.izin.dokumen', $pengajuan) : '',
+                    'data-approval-logs' => json_encode($logs, JSON_UNESCAPED_UNICODE),
                 ];
                 $attributes = '';
 
@@ -58,9 +69,17 @@ class PengajuanIzinDataTable extends DataTable
                     $attributes .= ' '.$attribute.'="'.e((string) ($value ?? '-')).'"';
                 }
 
-                return '<button type="button" class="btn btn-sm btn-info text-white btn-action-icon" title="Lihat rincian"'
+                $buttons = '<div class="d-inline-flex align-items-center justify-content-center gap-1">';
+                $buttons .= '<button type="button" class="btn btn-sm btn-info text-white btn-action-icon" title="Lihat rincian"'
                     .' data-bs-toggle="modal" data-bs-target="#pengajuanIzinDetailModal"'.$attributes.'>'
                     .'<i class="fa-solid fa-eye"></i></button>';
+                if ($pengajuan->dokumen_path) {
+                    $buttons .= '<a href="'.e(route('portal.izin.dokumen', $pengajuan)).'" target="_blank" class="btn btn-sm btn-outline-danger btn-action-icon" title="Lihat Dokumen PDF">'
+                        .'<i class="bi bi-file-earmark-pdf"></i></a>';
+                }
+                $buttons .= '</div>';
+
+                return $buttons;
             })
             ->rawColumns(['select', 'status', 'action'])
             ->setRowId('id');
@@ -68,12 +87,15 @@ class PengajuanIzinDataTable extends DataTable
 
     public function query(PengajuanIzin $model): QueryBuilder
     {
-        $canReview = request()->user()?->hasPermission('cuti.approve') ?? false;
+        $user = request()->user();
+        $canReview = $user?->hasPermission('cuti.approve') ?? false;
+        $scopedUnitIds = $canReview ? $user?->scopedUnitKerjaIds() : null;
         $pegawaiId = $canReview
             ? null
-            : Pegawai::query()->where('user_id', request()->user()?->id)->value('id');
+            : Pegawai::query()->where('user_id', $user?->id)->value('id');
 
         return $model->newQuery()
+            ->with('approvalLogs.approver:id,name')
             ->join('pegawais', 'pegawais.id', '=', 'pengajuan_izins.pegawai_id')
             ->leftJoin('unit_kerjas', 'unit_kerjas.id', '=', 'pegawais.unit_kerja_id')
             ->join('jenis_izins', 'jenis_izins.id', '=', 'pengajuan_izins.jenis_izin_id')
@@ -93,6 +115,15 @@ class PengajuanIzinDataTable extends DataTable
                 }
 
                 $query->where('pengajuan_izins.pegawai_id', $pegawaiId);
+            })
+            ->when($canReview && is_array($scopedUnitIds), function (QueryBuilder $query) use ($scopedUnitIds): void {
+                if ($scopedUnitIds === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $query->whereIn('pegawais.unit_kerja_id', $scopedUnitIds);
             })
             ->when(request()->integer('unit_kerja_id') > 0, fn (QueryBuilder $query) => $query
                 ->where('pegawais.unit_kerja_id', request()->integer('unit_kerja_id')))
@@ -155,7 +186,7 @@ class PengajuanIzinDataTable extends DataTable
             Column::make('lama_izin')->title('Lama Izin')->searchable(false)->width(95)->addClass('text-center'),
             Column::make('status')->title('Status')->searchable(false)->width(95)->addClass('text-center'),
             Column::make('created_at')->title('Tgl. Diajukan')->searchable(false)->width(105)->addClass('text-center text-nowrap'),
-            Column::computed('action')->title('Aksi')->exportable(false)->printable(false)->searchable(false)->orderable(false)->width(55)->addClass('text-center'),
+            Column::computed('action')->title('Aksi')->exportable(false)->printable(false)->searchable(false)->orderable(false)->width(80)->addClass('text-center text-nowrap'),
         ];
     }
 
