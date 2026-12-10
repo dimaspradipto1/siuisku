@@ -75,7 +75,18 @@ class PegawaiDataTable extends DataTable
      */
     public function query(Pegawai $model): QueryBuilder
     {
+        $scopedUnitIds = request()->user()?->scopedUnitKerjaIds();
+
         return $model->newQuery()
+            ->when(is_array($scopedUnitIds), function (QueryBuilder $query) use ($scopedUnitIds): void {
+                if ($scopedUnitIds === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $query->whereIn('unit_kerja_id', $scopedUnitIds);
+            })
             ->select([
                 'id',
                 'nip',

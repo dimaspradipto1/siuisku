@@ -110,8 +110,19 @@ class MonitoringKegiatanDataTable extends DataTable
 
         $hadirId = JenisKehadiran::query()->where('kode', 'H')->value('id');
 
+        $scopedUnitIds = request()->user()?->scopedUnitKerjaIds();
+
         /** @var QueryBuilder<Pegawai> $query */
         $query = $model->newQuery()
+            ->when(is_array($scopedUnitIds), function (QueryBuilder $q) use ($scopedUnitIds): void {
+                if ($scopedUnitIds === []) {
+                    $q->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $q->whereIn('pegawais.unit_kerja_id', $scopedUnitIds);
+            })
             ->leftJoin('unit_kerjas', 'unit_kerjas.id', '=', 'pegawais.unit_kerja_id')
             ->leftJoinSub($manualPresensis, 'manual', fn ($join) => $join->on('manual.pegawai_id', '=', 'pegawais.id'))
             ->leftJoin('jenis_kehadirans as status_manual', 'status_manual.id', '=', 'manual.jenis_kehadiran_id')

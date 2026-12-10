@@ -172,5 +172,24 @@ class MultiStageApprovalAndRoleScopeTest extends TestCase
         $pengajuan->refresh();
         $this->assertSame(PengajuanCuti::STATUS_DISETUJUI, $pengajuan->status);
         $this->assertSame(2, PengajuanApprovalLog::where('approvable_id', $pengajuan->id)->count());
+
+        // 7. Unit leader Dashboard & Data Pegawai strict unit scoping (no university payroll, no other unit staff)
+        $pegawaiB = Pegawai::create([
+            'unit_kerja_id' => $unitB->id,
+            'nip' => '222002',
+            'nama' => 'Staff Unit B',
+        ]);
+
+        $this->actingAs($leaderA)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Dashboard Kepala Lembaga')
+            ->assertSee('Total Staff di Unit Anda')
+            ->assertDontSee('Dashboard Admin Kepegawaian')
+            ->assertDontSee('Proses Payroll')
+            ->assertDontSee('Total THP');
+
+        $this->actingAs($leaderA)->get(route('pegawai.show', $pegawaiA))->assertOk();
+        $this->actingAs($leaderA)->get(route('pegawai.show', $pegawaiB))->assertForbidden();
     }
 }

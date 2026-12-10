@@ -65,29 +65,61 @@ class DashboardController extends Controller
      */
     private function buildAdminDashboard(User $user, bool $isSuperAdmin): array
     {
-        $totalPegawai = Schema::hasTable('pegawais') ? Pegawai::count() : 0;
-        $totalUsers = Schema::hasTable('users') ? User::count() : 0;
-        $totalModuls = Schema::hasTable('moduls') ? Modul::where('is_active', true)->count() : 0;
-        $totalUnitKerja = Schema::hasTable('unit_kerjas') ? UnitKerja::count() : 0;
+        $scopedUnitIds = $user->scopedUnitKerjaIds();
+        $isUnitLeader = is_array($scopedUnitIds);
+        $canViewPayroll = $user->hasPermission('payroll.view');
+        $effectiveUnitIds = $isUnitLeader ? ($scopedUnitIds ?: [-1]) : null;
 
-        $lakiCount = Schema::hasTable('pegawais') ? Pegawai::where('jenis_kelamin', 'L')->count() : 0;
-        $perempuanCount = Schema::hasTable('pegawais') ? Pegawai::where('jenis_kelamin', 'P')->count() : 0;
+        $pegawaiQuery = fn () => Pegawai::query()
+            ->when($isUnitLeader, fn ($q) => $q->whereIn('unit_kerja_id', $effectiveUnitIds));
+
+        $totalPegawai = Schema::hasTable('pegawais') ? $pegawaiQuery()->count() : 0;
+        $totalUsers = Schema::hasTable('users') && ! $isUnitLeader ? User::count() : 0;
+        $totalModuls = Schema::hasTable('moduls') ? Modul::where('is_active', true)->count() : 0;
+        $totalUnitKerja = Schema::hasTable('unit_kerjas')
+            ? ($isUnitLeader ? count($scopedUnitIds) : UnitKerja::count())
+            : 0;
+
+        $scopedUnitNames = ($isUnitLeader && Schema::hasTable('unit_kerjas') && $scopedUnitIds !== [])
+            ? UnitKerja::whereIn('id', $scopedUnitIds)->orderBy('urutan')->pluck('nama')->implode(', ')
+            : null;
+
+        $lakiCount = Schema::hasTable('pegawais') ? $pegawaiQuery()->where('jenis_kelamin', 'L')->count() : 0;
+        $perempuanCount = Schema::hasTable('pegawais') ? $pegawaiQuery()->where('jenis_kelamin', 'P')->count() : 0;
         $lainGenderCount = max(0, $totalPegawai - $lakiCount - $perempuanCount);
 
+        $hadirUnitHariIni = (Schema::hasTable('presensi_harians') && Schema::hasTable('pegawais'))
+            ? PresensiHarian::whereDate('tanggal', now()->toDateString())
+                ->when($isUnitLeader, fn ($q) => $q->whereHas('pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $effectiveUnitIds)))
+                ->count()
+            : 0;
+
         $pendingCuti = Schema::hasTable('pengajuan_cutis')
-            ? PengajuanCuti::where('status', PengajuanCuti::STATUS_DIAJUKAN)->count()
+            ? PengajuanCuti::where('status', PengajuanCuti::STATUS_DIAJUKAN)
+                ->when($isUnitLeader, fn ($q) => $q->whereHas('pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $effectiveUnitIds)))
+                ->count()
             : 0;
         $pendingIzin = Schema::hasTable('pengajuan_izins')
-            ? PengajuanIzin::where('status', PengajuanIzin::STATUS_DIAJUKAN)->count()
+            ? PengajuanIzin::where('status', PengajuanIzin::STATUS_DIAJUKAN)
+                ->when($isUnitLeader, fn ($q) => $q->whereHas('pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $effectiveUnitIds)))
+                ->count()
             : 0;
-        $pendingValidasi = (Schema::hasTable('riwayat_pegawais') ? RiwayatPegawai::where('status', 'diajukan')->count() : 0)
-            + (Schema::hasTable('keluarga_pegawais') ? KeluargaPegawai::where('status', 'diajukan')->count() : 0);
+        $pendingValidasi = (Schema::hasTable('riwayat_pegawais')
+                ? RiwayatPegawai::where('status', 'diajukan')
+                    ->when($isUnitLeader, fn ($q) => $q->whereHas('pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $effectiveUnitIds)))
+                    ->count()
+                : 0)
+            + (Schema::hasTable('keluarga_pegawais')
+                ? KeluargaPegawai::where('status', 'diajukan')
+                    ->when($isUnitLeader, fn ($q) => $q->whereHas('pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $effectiveUnitIds)))
+                    ->count()
+                : 0);
 
-        // Top unit kerja distribution for chart
+        // Top unit kerja distribution for chart (scoped for unit leaders)
         $unitChartLabels = [];
         $unitChartCounts = [];
         if (Schema::hasTable('pegawais') && Schema::hasTable('unit_kerjas')) {
-            $unitRows = Pegawai::query()
+            $unitRows = $pegawaiQuery()
                 ->select('unit_kerja_id', DB::raw('COUNT(*) as total'))
                 ->whereNotNull('unit_kerja_id')
                 ->groupBy('unit_kerja_id')
@@ -102,10 +134,10 @@ class DashboardController extends Controller
             }
         }
 
-        // Latest payroll period summary
+        // Latest payroll period summary (ONLY for users with payroll.view)
         $latestPeriode = null;
         $payrollSummary = ['count' => 0, 'bruto' => 0, 'potongan' => 0, 'thp' => 0];
-        if (Schema::hasTable('periode_payrolls') && Schema::hasTable('payroll_items')) {
+        if ($canViewPayroll && Schema::hasTable('periode_payrolls') && Schema::hasTable('payroll_items')) {
             $latestPeriode = PeriodePayroll::query()
                 ->withCount('items')
                 ->orderByDesc('tahun')
@@ -126,8 +158,9 @@ class DashboardController extends Controller
         }
 
         $recentCuti = Schema::hasTable('pengajuan_cutis')
-            ? PengajuanCuti::with(['pegawai:id,nama', 'jenisCuti:id,nama'])
+            ? PengajuanCuti::with(['pegawai:id,nama,unit_kerja_id', 'jenisCuti:id,nama'])
                 ->where('status', PengajuanCuti::STATUS_DIAJUKAN)
+                ->when($isUnitLeader, fn ($q) => $q->whereHas('pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $effectiveUnitIds)))
                 ->latest('created_at')
                 ->limit(5)
                 ->get()
@@ -141,7 +174,14 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
+        $activeRoleName = $user->activeRole()?->nama ?: ($isSuperAdmin ? 'Super Admin' : 'Admin Kepegawaian');
+
         return [
+            'is_unit_leader' => $isUnitLeader,
+            'can_view_payroll' => $canViewPayroll,
+            'role_name' => $activeRoleName,
+            'scoped_unit_names' => $scopedUnitNames,
+            'hadir_unit_hari_ini' => $hadirUnitHariIni,
             'total_pegawai' => $totalPegawai,
             'total_users' => $totalUsers,
             'total_moduls' => $totalModuls,

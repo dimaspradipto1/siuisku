@@ -78,8 +78,13 @@ class PegawaiController extends Controller
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama']);
 
+        $scopedUnitIds = $request->user()?->scopedUnitKerjaIds();
+        $unitOptions = is_array($scopedUnitIds)
+            ? UnitKerja::query()->whereIn('id', $scopedUnitIds ?: [-1])->orderBy('nama')->pluck('nama', 'id')
+            : $this->unitKerjaOptions();
+
         return $dataTable->render('layouts.pages.pegawai.index', [
-            'unitKerjaOptions' => $this->unitKerjaOptions(),
+            'unitKerjaOptions' => $unitOptions,
             'homebaseOptions' => $this->unitKerjaOptions(),
             'hubunganKerjaOptions' => HubunganKerja::query()->orderBy('nama')->pluck('nama', 'id'),
             'statusAktifOptions' => $statusAktif->pluck('nama', 'id'),
@@ -165,6 +170,11 @@ class PegawaiController extends Controller
             'bank',
             'golonganDarah',
         ]);
+
+        $scopedUnitIds = request()->user()?->scopedUnitKerjaIds();
+        if (is_array($scopedUnitIds) && ! in_array((int) $pegawai->unit_kerja_id, $scopedUnitIds, true)) {
+            abort(403, 'Anda hanya dapat melihat data pegawai di unit kerja Anda.');
+        }
 
         return view('layouts.pages.pegawai.show', [
             'pegawai' => $pegawai,

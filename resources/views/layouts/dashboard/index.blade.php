@@ -301,6 +301,8 @@
              ============================================================ --}}
         @php
           $isSuperAdmin = $roleTier === 'super_admin';
+          $isUnitLeader = (bool) ($adminData['is_unit_leader'] ?? false);
+          $canViewPayroll = (bool) ($adminData['can_view_payroll'] ?? false);
           $latestPeriode = $adminData['latest_periode'];
           $paySum = $adminData['payroll_summary'];
         @endphp
@@ -308,16 +310,31 @@
         <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
             <h1 class="page-title">
-              {{ $isSuperAdmin ? 'Dashboard Super Admin' : 'Dashboard Admin Kepegawaian' }}
+              @if ($isSuperAdmin)
+                Dashboard Super Admin
+              @elseif ($isUnitLeader)
+                Dashboard {{ $adminData['role_name'] }}
+              @else
+                Dashboard {{ $adminData['role_name'] }}
+              @endif
             </h1>
             <div class="small text-muted">
               {{ $greeting }}, <strong>{{ auth()->user()->name }}</strong> • {{ now()->translatedFormat('l, d F Y') }}
+              @if ($isUnitLeader && ! empty($adminData['scoped_unit_names']))
+                • <span class="fw-semibold text-primary">{{ $adminData['scoped_unit_names'] }}</span>
+              @endif
             </div>
           </div>
           <div class="d-flex flex-wrap gap-2">
             @if (auth()->user()->hasPermission('pegawai.view'))
-              <a href="{{ route('pegawai.index') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people me-1"></i>Data Pegawai</a>
+              <a href="{{ route('pegawai.index') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people me-1"></i>{{ $isUnitLeader ? 'Staff Unit Saya' : 'Data Pegawai' }}</a>
+            @endif
+            @if ($canViewPayroll)
               <a href="{{ route('proses-payroll.index') }}" class="btn btn-success btn-sm"><i class="bi bi-wallet2 me-1"></i>Proses Payroll</a>
+            @endif
+            @if ($isUnitLeader && auth()->user()->pegawai)
+              <a href="{{ route('portal.slip-gaji') }}" class="btn btn-success btn-sm"><i class="bi bi-receipt me-1"></i>Slip Gaji Saya</a>
+              <a href="{{ route('portal.cuti') }}" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Ajukan Cuti</a>
             @endif
             @if ($isSuperAdmin)
               <a href="{{ route('users.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-person-gear me-1"></i>Users</a>
@@ -329,38 +346,55 @@
         <div class="row g-3 mb-3">
           <div class="col-6 col-xl-3">
             <div class="card card-body py-3 h-100 border-top border-primary">
-              <div class="small text-muted">Total Pegawai Terdaftar</div>
+              <div class="small text-muted">{{ $isUnitLeader ? 'Total Staff di Unit Anda' : 'Total Pegawai Terdaftar' }}</div>
               <div class="fs-3 fw-bold text-primary mt-1">{{ number_format($adminData['total_pegawai']) }}</div>
               <div class="small text-muted">L: {{ $adminData['gender']['L'] }} • P: {{ $adminData['gender']['P'] }} • {{ $adminData['total_unit_kerja'] }} Unit Kerja</div>
             </div>
           </div>
           <div class="col-6 col-xl-3">
             <div class="card card-body py-3 h-100 border-top border-warning">
-              <div class="small text-muted">Menunggu Persetujuan</div>
+              <div class="small text-muted">{{ $isUnitLeader ? 'Menunggu Persetujuan Unit' : 'Menunggu Persetujuan' }}</div>
               <div class="fs-3 fw-bold text-warning mt-1">{{ number_format($adminData['total_pending']) }}</div>
               <div class="small text-muted">Cuti: {{ $adminData['pending_cuti'] }} • Izin: {{ $adminData['pending_izin'] }} • Validasi: {{ $adminData['pending_validasi'] }}</div>
             </div>
           </div>
-          <div class="col-6 col-xl-3">
-            <div class="card card-body py-3 h-100 border-top border-success">
-              <div class="small text-muted">Total THP ({{ $latestPeriode?->nama ?: 'Payroll' }})</div>
-              <div class="fs-5 fw-bold text-success mt-1">Rp {{ number_format($paySum['thp'], 0, ',', '.') }}</div>
-              <div class="small text-muted">{{ $paySum['count'] }} pegawai • Bruto Rp {{ number_format($paySum['bruto'], 0, ',', '.') }}</div>
+          @if ($canViewPayroll)
+            <div class="col-6 col-xl-3">
+              <div class="card card-body py-3 h-100 border-top border-success">
+                <div class="small text-muted">Total THP ({{ $latestPeriode?->nama ?: 'Payroll' }})</div>
+                <div class="fs-5 fw-bold text-success mt-1">Rp {{ number_format($paySum['thp'], 0, ',', '.') }}</div>
+                <div class="small text-muted">{{ $paySum['count'] }} pegawai • Bruto Rp {{ number_format($paySum['bruto'], 0, ',', '.') }}</div>
+              </div>
             </div>
-          </div>
-          <div class="col-6 col-xl-3">
-            <div class="card card-body py-3 h-100 border-top border-info">
-              @if ($isSuperAdmin)
-                <div class="small text-muted">Akun Pengguna &amp; Modul</div>
-                <div class="fs-3 fw-bold text-info mt-1">{{ number_format($adminData['total_users']) }}</div>
-                <div class="small text-muted">{{ $adminData['total_moduls'] }} modul aktif di SIUISKU</div>
-              @else
-                <div class="small text-muted">Status Payroll Terakhir</div>
-                <div class="fs-5 fw-bold text-info mt-1">{{ $latestPeriode ? (\App\Models\PeriodePayroll::STATUS_LABELS[$latestPeriode->status] ?? $latestPeriode->status) : '-' }}</div>
-                <div class="small text-muted">Potongan: Rp {{ number_format($paySum['potongan'], 0, ',', '.') }}</div>
-              @endif
+            <div class="col-6 col-xl-3">
+              <div class="card card-body py-3 h-100 border-top border-info">
+                @if ($isSuperAdmin)
+                  <div class="small text-muted">Akun Pengguna &amp; Modul</div>
+                  <div class="fs-3 fw-bold text-info mt-1">{{ number_format($adminData['total_users']) }}</div>
+                  <div class="small text-muted">{{ $adminData['total_moduls'] }} modul aktif di SIUISKU</div>
+                @else
+                  <div class="small text-muted">Status Payroll Terakhir</div>
+                  <div class="fs-5 fw-bold text-info mt-1">{{ $latestPeriode ? (\App\Models\PeriodePayroll::STATUS_LABELS[$latestPeriode->status] ?? $latestPeriode->status) : '-' }}</div>
+                  <div class="small text-muted">Potongan: Rp {{ number_format($paySum['potongan'], 0, ',', '.') }}</div>
+                @endif
+              </div>
             </div>
-          </div>
+          @else
+            <div class="col-6 col-xl-3">
+              <div class="card card-body py-3 h-100 border-top border-success">
+                <div class="small text-muted">Staff Hadir Hari Ini</div>
+                <div class="fs-3 fw-bold text-success mt-1">{{ number_format($adminData['hadir_unit_hari_ini'] ?? 0) }}</div>
+                <a href="{{ route('monitoring-kegiatan.index') }}" class="small text-decoration-none">Lihat kehadiran unit →</a>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="card card-body py-3 h-100 border-top border-info">
+                <div class="small text-muted">Permohonan Cuti &amp; Izin Unit</div>
+                <div class="fs-3 fw-bold text-info mt-1">{{ number_format($adminData['pending_cuti'] + $adminData['pending_izin']) }}</div>
+                <a href="{{ route('pengajuan-cuti.index') }}" class="small text-decoration-none">Proses persetujuan →</a>
+              </div>
+            </div>
+          @endif
         </div>
 
         <div class="row g-3 mb-3">
