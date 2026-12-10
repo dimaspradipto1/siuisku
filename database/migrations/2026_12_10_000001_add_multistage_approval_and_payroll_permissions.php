@@ -80,7 +80,7 @@ return new class extends Migration
             if (! $keuanganRoleId) {
                 $keuanganRoleId = DB::table('roles')->insertGetId([
                     'kode' => 'keuangan_bauk',
-                    'nama' => 'Keuangan / BAUK',
+                    'nama' => 'Keuangan',
                     'scope' => 'universitas',
                     'deskripsi' => 'Mengelola referensi payroll, profil gaji, pinjaman, proses hitung gaji, dan cetak slip gaji.',
                     'created_at' => $now,

@@ -74,7 +74,7 @@
                       <option value="">Pilih role...</option>
                       @foreach ($roles as $r)
                         <option value="{{ $r->id }}" {{ (string) old('role_assignments.0.role_id') === (string) $r->id ? 'selected' : '' }}>
-                          {{ $r->nama }} ({{ $r->scopeLabel() }})
+                          {{ $r->nama }}
                         </option>
                       @endforeach
                     </select>
