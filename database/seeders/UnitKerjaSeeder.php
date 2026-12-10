@@ -19,16 +19,19 @@ class UnitKerjaSeeder extends Seeder
             'urutan' => 1,
         ]);
 
-        // Level 2: Rektorat, Lembaga, Biro, Fakultas di bawah Universitas
+        // Level 2: Rektorat, Biro, Lembaga, UPT, Fakultas di bawah Universitas (sesuai OTK 2024-2029)
         $level2 = [
             ['kode' => 'REK', 'old' => null, 'nama' => 'Rektorat Universitas Ibnu Sina', 'jenis' => 'unit', 'urutan' => 2],
-            ['kode' => 'LPTI', 'old' => null, 'nama' => 'Lembaga Pengembangan Teknologi Informasi (LPTI)', 'jenis' => 'lembaga', 'urutan' => 3],
-            ['kode' => 'LPPM', 'old' => null, 'nama' => 'Lembaga Penelitian dan Pengabdian kepada Masyarakat (LPPM)', 'jenis' => 'lembaga', 'urutan' => 4],
-            ['kode' => 'LPMI', 'old' => null, 'nama' => 'Lembaga Penjaminan Mutu Internal (LPMI)', 'jenis' => 'lembaga', 'urutan' => 5],
-            ['kode' => 'BKAKP', 'old' => null, 'nama' => 'Biro Kemahasiswaan, Alumni, Kerjasama, Perencanaan & Pengembangan', 'jenis' => 'biro', 'urutan' => 6],
-            ['kode' => 'FEB', 'old' => null, 'nama' => 'Fakultas Ekonomi dan Bisnis', 'jenis' => 'fakultas', 'urutan' => 7],
-            ['kode' => 'FST', 'old' => 'FT', 'nama' => 'Fakultas Sains dan Teknologi', 'jenis' => 'fakultas', 'urutan' => 8],
-            ['kode' => 'FIK', 'old' => null, 'nama' => 'Fakultas Ilmu Kesehatan', 'jenis' => 'fakultas', 'urutan' => 9],
+            ['kode' => 'BAAK', 'old' => null, 'nama' => 'Biro Administrasi Akademik Kemahasiswaan (BAAK)', 'jenis' => 'biro', 'urutan' => 3],
+            ['kode' => 'PERPUS', 'old' => null, 'nama' => 'Perpustakaan', 'jenis' => 'unit', 'urutan' => 4],
+            ['kode' => 'BAUK', 'old' => null, 'nama' => 'Biro Administrasi Umum dan Keuangan (BAUK)', 'jenis' => 'biro', 'urutan' => 5],
+            ['kode' => 'LPTI', 'old' => null, 'nama' => 'UPT Teknik Informasi dan Komunikasi (LPTI / ICT)', 'jenis' => 'lembaga', 'urutan' => 6],
+            ['kode' => 'BKAKP', 'old' => null, 'nama' => 'Biro Kemahasiswaan, Alumni, Kerjasama, Perencanaan & Pengembangan', 'jenis' => 'biro', 'urutan' => 7],
+            ['kode' => 'LPPM', 'old' => null, 'nama' => 'Lembaga Penelitian dan Pengabdian kepada Masyarakat (LPPM)', 'jenis' => 'lembaga', 'urutan' => 8],
+            ['kode' => 'LPMI', 'old' => null, 'nama' => 'Lembaga Penjaminan Mutu Internal (LPMI)', 'jenis' => 'lembaga', 'urutan' => 9],
+            ['kode' => 'FEB', 'old' => null, 'nama' => 'Fakultas Ekonomi dan Bisnis', 'jenis' => 'fakultas', 'urutan' => 10],
+            ['kode' => 'FST', 'old' => 'FT', 'nama' => 'Fakultas Teknik', 'jenis' => 'fakultas', 'urutan' => 11],
+            ['kode' => 'FIK', 'old' => null, 'nama' => 'Fakultas Ilmu Kesehatan', 'jenis' => 'fakultas', 'urutan' => 12],
         ];
 
         $parents = [];

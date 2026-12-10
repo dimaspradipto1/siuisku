@@ -12,7 +12,7 @@ class JenisJabatanStrukturalSeeder extends Seeder
      */
     public function run(): void
     {
-        // Urut dari jabatan tertinggi (Rektor) ke bawah sesuai hierarki OTK UIS
+        // Urut dari jabatan tertinggi (Rektor) ke bawah sesuai OTK Universitas Ibnu Sina Tahun 2024 - 2029
         $items = [
             // 1. Pimpinan Universitas
             ['kode' => 'R', 'nama' => 'Rektor'],
@@ -25,11 +25,14 @@ class JenisJabatanStrukturalSeeder extends Seeder
             ['kode' => 'DFT', 'nama' => 'Dekan Fakultas Teknik'],
             ['kode' => 'DFK', 'nama' => 'Dekan Fakultas Ilmu Kesehatan'],
 
-            // 3. Kepala Lembaga & Biro
-            ['kode' => 'KLPTI', 'nama' => 'Kepala LPTI'],
+            // 3. Kepala Biro, Lembaga & UPT (terpisah sesuai OTK 2024-2029)
+            ['kode' => 'KBBAAK', 'nama' => 'Ka. Biro Administrasi Akademik Kemahasiswaan (BAAK)'],
+            ['kode' => 'KBBAUK', 'nama' => 'Ka. Biro Administrasi Umum dan Keuangan (BAUK)'],
+            ['kode' => 'KBKAPP', 'nama' => 'Ka. Biro Kemahasiswaan, Alumni, Kerjasama, Perencanaan dan Pengembangan'],
+            ['kode' => 'KPERP', 'nama' => 'Kepala Perpustakaan'],
+            ['kode' => 'KLPTI', 'nama' => 'Kepala ICT / LPTI'],
             ['kode' => 'KLPPM', 'nama' => 'Ka. LPPM'],
             ['kode' => 'KLPMI', 'nama' => 'Ka. LPMI'],
-            ['kode' => 'KBKAPP', 'nama' => 'Ka. Biro Kemahasiswaan, Alumni, Kerjasama, Perencanaan dan Pengembangan'],
 
             // 4. Wakil Dekan I & II
             ['kode' => 'WFB1', 'nama' => 'Wakil Dekan I Fakultas Ekonomi dan Bisnis'],
@@ -59,26 +62,36 @@ class JenisJabatanStrukturalSeeder extends Seeder
             ['kode' => 'SPK3', 'nama' => 'Sekretaris Prodi K3'],
             ['kode' => 'SPKESL', 'nama' => 'Sekretaris Prodi Kesling'],
 
-            // 7. Kepala Bidang, Divisi & Unit Penunjang
+            // 7. Kepala Bidang (Kabid) — Lengkap sesuai OTK 2024-2029
+            // 7a. BAAK (WR I)
+            ['kode' => 'KBAKAD', 'nama' => 'Kabid. Akademik'],
+            ['kode' => 'KBALK', 'nama' => 'Kabid. Administrasi dan Layanan Kemahasiswaan'],
+            // 7b. BAUK (WR II)
+            ['kode' => 'KBKEU', 'nama' => 'Kabid. Keuangan'],
+            ['kode' => 'KBSDMU', 'nama' => 'Kabid. SDM dan Umum'],
+            ['kode' => 'KBSARP', 'nama' => 'Kabid. Sarana dan Prasarana'],
+            // 7c. Biro Kemahasiswaan, Alumni, Kerjasama, Perencanaan & Pengembangan (WR III)
             ['kode' => 'KBHP', 'nama' => 'Kabid. Humas dan Publikasi'],
             ['kode' => 'KBKJS', 'nama' => 'Kabid. Kerjasama'],
             ['kode' => 'KBKMH', 'nama' => 'Kabid. Kemahasiswaan'],
             ['kode' => 'KBPKAK', 'nama' => 'Kabid. Pusat Karir, Alumni dan Kewirausahaan'],
             ['kode' => 'KBPP', 'nama' => 'Kabid. Perencanaan dan Pengembangan'],
+            // 7d. LPPM
             ['kode' => 'KBPEN', 'nama' => 'Kabid. Penelitian'],
             ['kode' => 'KBPKM', 'nama' => 'Kabid. Pengabdian Kepada Masyarakat'],
             ['kode' => 'KBHKI', 'nama' => 'Kabid. HAKI dan Publikasi'],
+            // 7e. LPMI
             ['kode' => 'KBSPMI', 'nama' => 'Kabid. Pengembangan SPMI dan SDM SPMI'],
             ['kode' => 'KBSOSPM', 'nama' => 'Kabid. Sosialisasi SPMI dan Kerjasama SPMI'],
             ['kode' => 'KBAKDOK', 'nama' => 'Kabid. Akreditasi dan Dokumentasi'],
             ['kode' => 'KBEAM', 'nama' => 'Kabid. Evaluasi dan Audit Mutu'],
-            ['kode' => 'DPSI', 'nama' => 'Divisi Pengembangan Sistem Informasi dan Aplikasi - LPTI BAUK'],
+
+            // 8. Kepala Divisi, Kepala Unit & Penunjang Akademik
+            ['kode' => 'DPSI', 'nama' => 'Divisi Pengembangan Sistem Informasi dan Aplikasi - ICT BAUK'],
             ['kode' => 'DIJT', 'nama' => 'Divisi Infrastruktur, Jaringan, dan Layanan Troubleshooting'],
             ['kode' => 'KUPPMFT', 'nama' => 'Ka. UPPM Fakultas Teknik'],
             ['kode' => 'KLABFT', 'nama' => 'Ka. Laboratorium Fakultas Teknik'],
             ['kode' => 'KHUPFT', 'nama' => 'Ka. Humas dan Publikasi FT'],
-
-            // 8. UPMI, UPPM, GKM
             ['kode' => 'UPMIFB', 'nama' => 'UPMI Fakultas Ekonomi dan Bisnis'],
             ['kode' => 'UPPMFB', 'nama' => 'UPPM Fakultas Ekonomi dan Bisnis'],
             ['kode' => 'UPMIFT', 'nama' => 'UPMI Fakultas Teknik'],
@@ -86,7 +99,25 @@ class JenisJabatanStrukturalSeeder extends Seeder
             ['kode' => 'GKMFK', 'nama' => 'GKM Fakultas Ilmu Kesehatan'],
             ['kode' => 'UPPMFK', 'nama' => 'UPPM Fakultas Ilmu Kesehatan'],
 
-            // 9. Tata Usaha, Laboran & Staff
+            // 9. Tata Usaha, Kasir, Operator, Pustakawan, Laboran & Staff
+            // 9a. BAAK & Perpustakaan
+            ['kode' => 'STAKFEB', 'nama' => 'Staff Akademik Fakultas Ekonomi dan Bisnis'],
+            ['kode' => 'STAKFT', 'nama' => 'Staff Akademik Fakultas Teknik'],
+            ['kode' => 'STAKFIK', 'nama' => 'Staff Akademik Fakultas Ilmu Kesehatan'],
+            ['kode' => 'STSLNP', 'nama' => 'Staff - Support Layanan Nilai dan Perkuliahan'],
+            ['kode' => 'STSLIJ', 'nama' => 'Staff - Support Layanan Ijazah'],
+            ['kode' => 'PUST', 'nama' => 'Pustakawan'],
+            // 9b. BAUK
+            ['kode' => 'KASIR', 'nama' => 'Kasir Rektorat'],
+            ['kode' => 'STKEUFB', 'nama' => 'Staff Keuangan Fakultas Ekonomi dan Bisnis'],
+            ['kode' => 'STKEUFT', 'nama' => 'Staff Keuangan Fakultas Teknik'],
+            ['kode' => 'STKEUFK', 'nama' => 'Staff Keuangan Fakultas Ilmu Kesehatan'],
+            ['kode' => 'OPSDM', 'nama' => 'Operator SDM'],
+            ['kode' => 'STKEP', 'nama' => 'Staff Kepegawaian'],
+            ['kode' => 'ADMSARP', 'nama' => 'Admin Umum Sarpras'],
+            ['kode' => 'STSARP', 'nama' => 'Staff Sarpras'],
+            ['kode' => 'TUREK', 'nama' => 'Tata Usaha Rektorat'],
+            // 9c. Fakultas & Biro/Lembaga Lainnya
             ['kode' => 'TUFB1', 'nama' => 'Tata Usaha Sarjana Fakultas Ekonomi dan Bisnis'],
             ['kode' => 'TUFB2', 'nama' => 'Tata Usaha Pascasarjana Fakultas Ekonomi dan Bisnis'],
             ['kode' => 'TUFT', 'nama' => 'Tata Usaha Fakultas Teknik'],

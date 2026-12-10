@@ -15,96 +15,114 @@ class JabatanStrukturalSeeder extends Seeder
     public function run(): void
     {
         $unitUis = UnitKerja::whereIn('kode', ['171033', 'UIS'])->first();
+        $unitBaak = UnitKerja::where('kode', 'BAAK')->first();
+        $unitPerpus = UnitKerja::where('kode', 'PERPUS')->first();
+        $unitBauk = UnitKerja::where('kode', 'BAUK')->first();
         $unitLpti = UnitKerja::where('kode', 'LPTI')->first();
         $unitLppm = UnitKerja::where('kode', 'LPPM')->first();
         $unitLpmi = UnitKerja::where('kode', 'LPMI')->first();
-        $unitBiro = UnitKerja::where('kode', 'BKAKP')->first();
+        $unitBiro3 = UnitKerja::where('kode', 'BKAKP')->first();
         $unitFeb = UnitKerja::where('kode', 'FEB')->first();
         $unitFt = UnitKerja::whereIn('kode', ['FST', 'FT'])->first();
         $unitFik = UnitKerja::whereIn('kode', ['FIKES', 'FIK'])->first();
 
         $jenisMap = JenisJabatanStruktural::pluck('id', 'kode');
+        $urutan = 1;
 
-        $rektor = JabatanStruktural::updateOrCreate(
-            ['kode' => 'R'],
-            [
-                'nama' => 'Rektor',
-                'singkatan' => 'Rektor',
-                'jenis_jabatan_struktural_id' => $jenisMap['R'] ?? null,
-                'parent_id' => null,
-                'unit_kerja_id' => $unitUis?->id,
-                'is_pimpinan' => true,
-                'is_active' => true,
-                'urutan' => 1,
-            ]
-        );
-
-        $wr1 = JabatanStruktural::updateOrCreate(
-            ['kode' => 'WR1'],
-            [
-                'nama' => 'Wakil Rektor I',
-                'singkatan' => 'WR I',
-                'jenis_jabatan_struktural_id' => $jenisMap['WR1'] ?? null,
-                'parent_id' => $rektor->id,
-                'unit_kerja_id' => $unitUis?->id,
-                'is_pimpinan' => true,
-                'is_active' => true,
-                'urutan' => 2,
-            ]
-        );
-
-        $wr2 = JabatanStruktural::updateOrCreate(
-            ['kode' => 'WR2'],
-            [
-                'nama' => 'Wakil Rektor II',
-                'singkatan' => 'WR II',
-                'jenis_jabatan_struktural_id' => $jenisMap['WR2'] ?? null,
-                'parent_id' => $rektor->id,
-                'unit_kerja_id' => $unitUis?->id,
-                'is_pimpinan' => true,
-                'is_active' => true,
-                'urutan' => 3,
-            ]
-        );
-
-        $wr3 = JabatanStruktural::updateOrCreate(
-            ['kode' => 'WR3'],
-            [
-                'nama' => 'Wakil Rektor III',
-                'singkatan' => 'WR III',
-                'jenis_jabatan_struktural_id' => $jenisMap['WR3'] ?? null,
-                'parent_id' => $rektor->id,
-                'unit_kerja_id' => $unitUis?->id,
-                'is_pimpinan' => true,
-                'is_active' => true,
-                'urutan' => 4,
-            ]
-        );
-
-        $items = [
-            ['kode' => 'DFB', 'nama' => 'Dekan Fakultas Ekonomi dan Bisnis', 'singkatan' => 'Dekan FEB', 'jenis' => 'DFB', 'parent' => $rektor->id, 'unit' => $unitFeb?->id, 'pimpinan' => true, 'urutan' => 5],
-            ['kode' => 'DFT', 'nama' => 'Dekan Fakultas Teknik', 'singkatan' => 'Dekan FT', 'jenis' => 'DFT', 'parent' => $rektor->id, 'unit' => $unitFt?->id, 'pimpinan' => true, 'urutan' => 6],
-            ['kode' => 'DFK', 'nama' => 'Dekan Fakultas Ilmu Kesehatan', 'singkatan' => 'Dekan FIKES', 'jenis' => 'DFK', 'parent' => $rektor->id, 'unit' => $unitFik?->id, 'pimpinan' => true, 'urutan' => 7],
-            ['kode' => 'KLPTI', 'nama' => 'Kepala LPTI', 'singkatan' => 'Ka. LPTI', 'jenis' => 'KLPTI', 'parent' => $wr2->id, 'unit' => $unitLpti?->id, 'pimpinan' => true, 'urutan' => 8],
-            ['kode' => 'KLPPM', 'nama' => 'Ka. LPPM', 'singkatan' => 'Ka. LPPM', 'jenis' => 'KLPPM', 'parent' => $wr1->id, 'unit' => $unitLppm?->id, 'pimpinan' => true, 'urutan' => 9],
-            ['kode' => 'KLPMI', 'nama' => 'Ka. LPMI', 'singkatan' => 'Ka. LPMI', 'jenis' => 'KLPMI', 'parent' => $rektor->id, 'unit' => $unitLpmi?->id, 'pimpinan' => true, 'urutan' => 10],
-            ['kode' => 'KBKAPP', 'nama' => 'Ka. Biro Kemahasiswaan, Alumni, Kerjasama, Perencanaan dan Pengembangan', 'singkatan' => 'Ka. Biro', 'jenis' => 'KBKAPP', 'parent' => $wr3->id, 'unit' => $unitBiro?->id, 'pimpinan' => true, 'urutan' => 11],
-        ];
-
-        foreach ($items as $item) {
-            JabatanStruktural::updateOrCreate(
-                ['kode' => $item['kode']],
+        $upsert = function (
+            string $kode,
+            string $nama,
+            string $singkatan,
+            ?int $parentId,
+            ?int $unitId,
+            bool $isPimpinan = true,
+        ) use ($jenisMap, &$urutan): JabatanStruktural {
+            return JabatanStruktural::updateOrCreate(
+                ['kode' => $kode],
                 [
-                    'nama' => $item['nama'],
-                    'singkatan' => $item['singkatan'],
-                    'jenis_jabatan_struktural_id' => $jenisMap[$item['jenis']] ?? null,
-                    'parent_id' => $item['parent'],
-                    'unit_kerja_id' => $item['unit'],
-                    'is_pimpinan' => $item['pimpinan'],
+                    'nama' => $nama,
+                    'singkatan' => $singkatan,
+                    'jenis_jabatan_struktural_id' => $jenisMap[$kode] ?? null,
+                    'parent_id' => $parentId,
+                    'unit_kerja_id' => $unitId,
+                    'is_pimpinan' => $isPimpinan,
                     'is_active' => true,
-                    'urutan' => $item['urutan'],
-                ]
+                    'urutan' => $urutan++,
+                ],
             );
-        }
+        };
+
+        // 1. Pimpinan Universitas
+        $rektor = $upsert('R', 'Rektor', 'Rektor', null, $unitUis?->id);
+        $wr1 = $upsert('WR1', 'Wakil Rektor I', 'WR I', $rektor->id, $unitUis?->id);
+        $wr2 = $upsert('WR2', 'Wakil Rektor II', 'WR II', $rektor->id, $unitUis?->id);
+        $wr3 = $upsert('WR3', 'Wakil Rektor III', 'WR III', $rektor->id, $unitUis?->id);
+
+        // 2. Dekan Fakultas
+        $dekanFeb = $upsert('DFB', 'Dekan Fakultas Ekonomi dan Bisnis', 'Dekan FEB', $rektor->id, $unitFeb?->id);
+        $dekanFt = $upsert('DFT', 'Dekan Fakultas Teknik', 'Dekan FT', $rektor->id, $unitFt?->id);
+        $dekanFik = $upsert('DFK', 'Dekan Fakultas Ilmu Kesehatan', 'Dekan FIKES', $rektor->id, $unitFik?->id);
+
+        // 3. Kepala Biro, Lembaga & UPT (terpisah sesuai OTK 2024-2029)
+        $kaBaak = $upsert('KBBAAK', 'Ka. Biro Administrasi Akademik Kemahasiswaan (BAAK)', 'Ka. BAAK', $wr1->id, $unitBaak?->id);
+        $upsert('KPERP', 'Kepala Perpustakaan', 'Ka. Perpus', $wr1->id, $unitPerpus?->id);
+        $kaBauk = $upsert('KBBAUK', 'Ka. Biro Administrasi Umum dan Keuangan (BAUK)', 'Ka. BAUK', $wr2->id, $unitBauk?->id);
+        $upsert('KLPTI', 'Kepala ICT / LPTI', 'Ka. ICT', $wr2->id, $unitLpti?->id);
+        $kaBiro3 = $upsert('KBKAPP', 'Ka. Biro Kemahasiswaan, Alumni, Kerjasama, Perencanaan dan Pengembangan', 'Ka. Biro III', $wr3->id, $unitBiro3?->id);
+        $kaLppm = $upsert('KLPPM', 'Ka. LPPM', 'Ka. LPPM', $rektor->id, $unitLppm?->id);
+        $kaLpmi = $upsert('KLPMI', 'Ka. LPMI', 'Ka. LPMI', $rektor->id, $unitLpmi?->id);
+
+        // 4. Kepala Bidang (17 Kabid di bawah Biro & Lembaga masing-masing)
+        // BAAK
+        $upsert('KBAKAD', 'Kabid. Akademik', 'Kabid. Akademik', $kaBaak->id, $unitBaak?->id);
+        $upsert('KBALK', 'Kabid. Administrasi dan Layanan Kemahasiswaan', 'Kabid. ALK', $kaBaak->id, $unitBaak?->id);
+        // BAUK
+        $upsert('KBKEU', 'Kabid. Keuangan', 'Kabid. Keuangan', $kaBauk->id, $unitBauk?->id);
+        $upsert('KBSDMU', 'Kabid. SDM dan Umum', 'Kabid. SDM', $kaBauk->id, $unitBauk?->id);
+        $upsert('KBSARP', 'Kabid. Sarana dan Prasarana', 'Kabid. Sarpras', $kaBauk->id, $unitBauk?->id);
+        // Biro III
+        $upsert('KBHP', 'Kabid. Humas dan Publikasi', 'Kabid. Humas', $kaBiro3->id, $unitBiro3?->id);
+        $upsert('KBKJS', 'Kabid. Kerjasama', 'Kabid. Kerjasama', $kaBiro3->id, $unitBiro3?->id);
+        $upsert('KBKMH', 'Kabid. Kemahasiswaan', 'Kabid. Kemahasiswaan', $kaBiro3->id, $unitBiro3?->id);
+        $upsert('KBPKAK', 'Kabid. Pusat Karir, Alumni dan Kewirausahaan', 'Kabid. PKAK', $kaBiro3->id, $unitBiro3?->id);
+        $upsert('KBPP', 'Kabid. Perencanaan dan Pengembangan', 'Kabid. PP', $kaBiro3->id, $unitBiro3?->id);
+        // LPPM
+        $upsert('KBPEN', 'Kabid. Penelitian', 'Kabid. Penelitian', $kaLppm->id, $unitLppm?->id);
+        $upsert('KBPKM', 'Kabid. Pengabdian Kepada Masyarakat', 'Kabid. PKM', $kaLppm->id, $unitLppm?->id);
+        $upsert('KBHKI', 'Kabid. HAKI dan Publikasi', 'Kabid. HAKI', $kaLppm->id, $unitLppm?->id);
+        // LPMI
+        $upsert('KBSPMI', 'Kabid. Pengembangan SPMI dan SDM SPMI', 'Kabid. SPMI', $kaLpmi->id, $unitLpmi?->id);
+        $upsert('KBSOSPM', 'Kabid. Sosialisasi SPMI dan Kerjasama SPMI', 'Kabid. Sos. SPMI', $kaLpmi->id, $unitLpmi?->id);
+        $upsert('KBAKDOK', 'Kabid. Akreditasi dan Dokumentasi', 'Kabid. Akreditasi', $kaLpmi->id, $unitLpmi?->id);
+        $upsert('KBEAM', 'Kabid. Evaluasi dan Audit Mutu', 'Kabid. Audit Mutu', $kaLpmi->id, $unitLpmi?->id);
+
+        // 5. Wakil Dekan, Kaprodi & Sekprodi
+        // FEB
+        $upsert('WFB1', 'Wakil Dekan I Fakultas Ekonomi dan Bisnis', 'WD I FEB', $dekanFeb->id, $unitFeb?->id);
+        $upsert('WFB2', 'Wakil Dekan II Fakultas Ekonomi dan Bisnis', 'WD II FEB', $dekanFeb->id, $unitFeb?->id);
+        $kpMm = $upsert('KPMM', 'Ketua Program Studi Pascasarjana Magister Manajemen', 'Kaprodi MM', $dekanFeb->id, $unitFeb?->id);
+        $upsert('SPMM', 'Sekretaris Prodi Pascasarjana Magister Manajemen', 'Sekprodi MM', $kpMm->id, $unitFeb?->id, false);
+        $kpMnj = $upsert('KPMNJ', 'Ketua Program Studi S1 Manajemen', 'Kaprodi MNJ', $dekanFeb->id, $unitFeb?->id);
+        $upsert('SPMNJ', 'Sekretaris Prodi S1 Manajemen', 'Sekprodi MNJ', $kpMnj->id, $unitFeb?->id, false);
+        $kpAkt = $upsert('KPAKT', 'Ketua Program Studi S1 Akuntansi', 'Kaprodi AKT', $dekanFeb->id, $unitFeb?->id);
+        $upsert('SPAKT', 'Sekretaris Prodi S1 Akuntansi', 'Sekprodi AKT', $kpAkt->id, $unitFeb?->id, false);
+
+        // FT
+        $upsert('WFT1', 'Wakil Dekan I Fakultas Teknik', 'WD I FT', $dekanFt->id, $unitFt?->id);
+        $upsert('WFT2', 'Wakil Dekan II Fakultas Teknik', 'WD II FT', $dekanFt->id, $unitFt?->id);
+        $kpTi = $upsert('KPTI', 'Ketua Program Studi Teknik Industri', 'Kaprodi TI', $dekanFt->id, $unitFt?->id);
+        $upsert('SPTI', 'Sekretaris Program Studi Teknik Industri', 'Sekprodi TI', $kpTi->id, $unitFt?->id, false);
+        $kpTisi = $upsert('KPTISI', 'Ketua Program Studi Teknik Informatika dan Prodi Sistem Informasi', 'Kaprodi TI/SI', $dekanFt->id, $unitFt?->id);
+        $upsert('SPTISI', 'Sekretaris Program Studi Teknik Informatika dan Prodi Sistem Informasi', 'Sekprodi TI/SI', $kpTisi->id, $unitFt?->id, false);
+        $kpTlp = $upsert('KPTLP', 'Ketua Program Studi Teknik Logistik dan Perkapalan', 'Kaprodi TL/TP', $dekanFt->id, $unitFt?->id);
+        $upsert('SPTLP', 'Sekretaris Program Studi Teknik Logistik dan Perkapalan', 'Sekprodi TL/TP', $kpTlp->id, $unitFt?->id, false);
+
+        // FIKES
+        $upsert('WFK1', 'Wakil Dekan I Fakultas Ilmu Kesehatan', 'WD I FIKES', $dekanFik->id, $unitFik?->id);
+        $upsert('WFK2', 'Wakil Dekan II Fakultas Ilmu Kesehatan', 'WD II FIKES', $dekanFik->id, $unitFik?->id);
+        $kpK3 = $upsert('KPK3', 'Ketua Program Studi K3', 'Kaprodi K3', $dekanFik->id, $unitFik?->id);
+        $upsert('SPK3', 'Sekretaris Prodi K3', 'Sekprodi K3', $kpK3->id, $unitFik?->id, false);
+        $kpKesl = $upsert('KPKESL', 'Ketua Program Studi Kesling', 'Kaprodi Kesling', $dekanFik->id, $unitFik?->id);
+        $upsert('SPKESL', 'Sekretaris Prodi Kesling', 'Sekprodi Kesling', $kpKesl->id, $unitFik?->id, false);
     }
 }
