@@ -4,9 +4,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>sistem informasi siuisku</title>
-  <meta name="description" coent="sistem informasi siskute">
-  <meta name="keywords" cont="sistem informasi siuirap">
+  <title>Login — SIUISKU Universitas Ibnu Sina</title>
+  <meta name="description" content="Sistem Informasi Kepegawaian & Payroll Universitas Ibnu Sina">
+  <meta name="keywords" content="SIUISKU, Universitas Ibnu Sina, SIMPEG, Payroll">
 
   <!-- Favicons -->
   <link href="{{ asset('assets/img/logouis.png') }}" rel="icon">
@@ -32,22 +32,23 @@
 
   <!-- Template Main CSS File -->
   <link href="{{ asset('assets/css/main.css') }}" rel="stylesheet">
+  <link href="{{ asset('assets/css/siuisku-theme.css') }}?v={{ filemtime(public_path('assets/css/siuisku-theme.css')) }}" rel="stylesheet">
 
 </head>
 
 <body>
   <div class="fauth fauth-split">
     <aside class="fauth-visual">
-      <a href="index.html" class="fauth-logo">
+      <a href="{{ url('/') }}" class="fauth-logo">
         <img src="{{ asset('assets/img/logouis.png') }}" alt="SIUISKU">
         <span>SIUISKU</span>
       </a>
-      <h2 class="fauth-visual-title">Command your operations from one modern control center.</h2>
-      <p class="fauth-visual-text">Track growth, team activity, and operational risk with a dashboard built for fast decisions.</p>
+      <h2 class="fauth-visual-title">Sistem Informasi Terpadu Universitas Ibnu Sina.</h2>
+      <p class="fauth-visual-text">Kelola data kepegawaian, kehadiran, cuti berjenjang, dan slip gaji yayasan dalam satu portal modern yang cepat dan aman.</p>
       <div class="fauth-visual-points">
-        <div class="fauth-point"><i class="bi bi-graph-up-arrow"></i> Real-time business insights</div>
-        <div class="fauth-point"><i class="bi bi-shield-lock"></i> Enterprise-grade account protection</div>
-        <div class="fauth-point"><i class="bi bi-lightning-charge"></i> Fast collaboration workflows</div>
+        <div class="fauth-point"><i class="bi bi-people-fill"></i> Pusat Data Pegawai &amp; OTK Terintegrasi</div>
+        <div class="fauth-point"><i class="bi bi-shield-lock-fill"></i> Hak Akses Berbasis Role &amp; Approval Berjenjang</div>
+        <div class="fauth-point"><i class="bi bi-receipt-cutoff"></i> Portal Pegawai, Kehadiran &amp; Slip Gaji Realtime</div>
       </div>
     </aside>
 
@@ -55,8 +56,8 @@
       <div class="fauth-main-inner">
         <div class="fauth-card">
           <div class="fauth-card-head">
-            <h1 class="fauth-title">Welcome back</h1>
-            <p class="fauth-subtitle">Sign in to continue to your SIUISKU workspace.</p>
+            <h1 class="fauth-title">Selamat Datang</h1>
+            <p class="fauth-subtitle">Silakan masuk menggunakan akun SIUISKU Universitas Ibnu Sina.</p>
           </div>
 
           @if (session('success'))
@@ -95,7 +96,6 @@
             <div class="fauth-field">
               <div class="fauth-row-between">
                 <label for="password" class="form-label">Password</label>
-                <a href="auth-forgot-password.html" class="fauth-link">Forgot password?</a>
               </div>
               <div class="input-group">
                 <input
@@ -103,7 +103,7 @@
                   class="form-control @error('password') is-invalid @enderror"
                   id="password"
                   name="password"
-                  placeholder="Enter your password"
+                  placeholder="Masukkan password Anda"
                   required
                 >
                 <button class="btn btn-outline-secondary" type="button" data-toggle-password>
@@ -115,22 +115,14 @@
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">Sign In</button>
-
-            <div class="fauth-divider"><span>or continue with</span></div>
-
-            <div class="fauth-social">
-              <button type="button" class="btn btn-outline-secondary"><i class="bi bi-google"></i> Google</button>
-              <button type="button" class="btn btn-outline-secondary"><i class="bi bi-github"></i> GitHub</button>
-            </div>
+            <button type="submit" class="btn btn-primary w-100 fw-semibold">
+              <i class="bi bi-box-arrow-in-right me-1"></i>Masuk ke SIUISKU
+            </button>
           </form>
-
-          <p class="fauth-foot-text">Don't have an account? <a href="{{ route('register') }}" class="fauth-link">Create one</a></p>
         </div>
 
         <footer class="footer-centered">
-          <div class="footer-copyright">&copy; 2026 <a href="#">FlexAdmin</a>. All Rights Reserved.</div>
-          <div class="footer-links"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Help</a></div>
+          <div class="footer-copyright">&copy; {{ date('Y') }} <strong>Universitas Ibnu Sina</strong> — SIUISKU. All Rights Reserved.</div>
         </footer>
       </div>
     </main>

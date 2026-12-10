@@ -590,7 +590,7 @@
           new ApexCharts(unitEl, {
             series: [{ name: 'Jumlah Pegawai', data: @json($adminData['unit_chart_counts']) }],
             chart: { type: 'bar', height: 265, toolbar: { show: false }, fontFamily: 'inherit' },
-            colors: ['#046B26'],
+            colors: ['#1E40AF'],
             plotOptions: { bar: { borderRadius: 4, columnWidth: '50%' } },
             dataLabels: { enabled: true },
             xaxis: { categories: @json($adminData['unit_chart_labels']) },
@@ -604,7 +604,7 @@
             series: [@json($adminData['gender']['L']), @json($adminData['gender']['P']), @json($adminData['gender']['other'])],
             labels: ['Laki-laki', 'Perempuan', 'Belum diisi'],
             chart: { type: 'donut', height: 265, fontFamily: 'inherit' },
-            colors: ['#046B26', '#EAB308', '#94A3B8'],
+            colors: ['#1E40AF', '#EAB308', '#94A3B8'],
             legend: { position: 'bottom' },
             noData: { text: 'Belum ada data pegawai' }
           }).render();
