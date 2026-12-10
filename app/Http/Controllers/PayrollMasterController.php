@@ -41,9 +41,9 @@ class PayrollMasterController extends Controller
         return view('layouts.pages.referensi.payroll.status-pajak', [
             'items' => $items,
             'terByKategori' => $terByKategori,
-            'canCreate' => $request->user()->hasPermission('referensi.create'),
-            'canUpdate' => $request->user()->hasPermission('referensi.update'),
-            'canDelete' => $request->user()->hasPermission('referensi.delete'),
+            'canCreate' => $request->user()->hasPermission('payroll.process'),
+            'canUpdate' => $request->user()->hasPermission('payroll.process'),
+            'canDelete' => $request->user()->hasPermission('payroll.process'),
         ]);
     }
 
@@ -107,9 +107,9 @@ class PayrollMasterController extends Controller
             'items' => $items,
             'sumberDanas' => $sumberDanas,
             'cutoffTanggal' => $parameter->cutoff_tanggal,
-            'canCreate' => $request->user()->hasPermission('referensi.create'),
-            'canUpdate' => $request->user()->hasPermission('referensi.update'),
-            'canDelete' => $request->user()->hasPermission('referensi.delete'),
+            'canCreate' => $request->user()->hasPermission('payroll.process'),
+            'canUpdate' => $request->user()->hasPermission('payroll.process'),
+            'canDelete' => $request->user()->hasPermission('payroll.process'),
         ]);
     }
 
@@ -192,9 +192,9 @@ class PayrollMasterController extends Controller
     {
         return view('layouts.pages.referensi.payroll.sumber-dana', [
             'items' => SumberDana::query()->orderBy('kode')->get(),
-            'canCreate' => $request->user()->hasPermission('referensi.create'),
-            'canUpdate' => $request->user()->hasPermission('referensi.update'),
-            'canDelete' => $request->user()->hasPermission('referensi.delete'),
+            'canCreate' => $request->user()->hasPermission('payroll.process'),
+            'canUpdate' => $request->user()->hasPermission('payroll.process'),
+            'canDelete' => $request->user()->hasPermission('payroll.process'),
         ]);
     }
 
@@ -251,9 +251,9 @@ class PayrollMasterController extends Controller
     {
         return view('layouts.pages.referensi.payroll.komponen-gaji', [
             'items' => KomponenGaji::query()->orderBy('urutan')->orderBy('kode')->get(),
-            'canCreate' => $request->user()->hasPermission('referensi.create'),
-            'canUpdate' => $request->user()->hasPermission('referensi.update'),
-            'canDelete' => $request->user()->hasPermission('referensi.delete'),
+            'canCreate' => $request->user()->hasPermission('payroll.process'),
+            'canUpdate' => $request->user()->hasPermission('payroll.process'),
+            'canDelete' => $request->user()->hasPermission('payroll.process'),
         ]);
     }
 
@@ -335,9 +335,9 @@ class PayrollMasterController extends Controller
             'levels' => LevelTunjanganStruktural::query()->orderBy('level')->get(),
             'fungsionals' => TunjanganFungsionalDosen::query()->orderBy('urutan')->get(),
             'parameter' => ParameterPayroll::current(),
-            'canCreate' => $request->user()->hasPermission('referensi.create'),
-            'canUpdate' => $request->user()->hasPermission('referensi.update'),
-            'canDelete' => $request->user()->hasPermission('referensi.delete'),
+            'canCreate' => $request->user()->hasPermission('payroll.process'),
+            'canUpdate' => $request->user()->hasPermission('payroll.process'),
+            'canDelete' => $request->user()->hasPermission('payroll.process'),
         ]);
     }
 
@@ -474,9 +474,9 @@ class PayrollMasterController extends Controller
     {
         return view('layouts.pages.referensi.payroll.potongan-rutin', [
             'items' => PotonganRutin::query()->orderBy('kode')->get(),
-            'canCreate' => $request->user()->hasPermission('referensi.create'),
-            'canUpdate' => $request->user()->hasPermission('referensi.update'),
-            'canDelete' => $request->user()->hasPermission('referensi.delete'),
+            'canCreate' => $request->user()->hasPermission('payroll.process'),
+            'canUpdate' => $request->user()->hasPermission('payroll.process'),
+            'canDelete' => $request->user()->hasPermission('payroll.process'),
         ]);
     }
 
@@ -530,9 +530,9 @@ class PayrollMasterController extends Controller
     {
         return view('layouts.pages.referensi.payroll.jenis-pinjaman', [
             'items' => JenisPinjaman::query()->orderBy('kode')->get(),
-            'canCreate' => $request->user()->hasPermission('referensi.create'),
-            'canUpdate' => $request->user()->hasPermission('referensi.update'),
-            'canDelete' => $request->user()->hasPermission('referensi.delete'),
+            'canCreate' => $request->user()->hasPermission('payroll.process'),
+            'canUpdate' => $request->user()->hasPermission('payroll.process'),
+            'canDelete' => $request->user()->hasPermission('payroll.process'),
         ]);
     }
 
@@ -607,9 +607,9 @@ class PayrollMasterController extends Controller
             'items' => $items,
             'pegawais' => $pegawais,
             'users' => $users,
-            'canCreate' => $request->user()->hasPermission('referensi.create'),
-            'canUpdate' => $request->user()->hasPermission('referensi.update'),
-            'canDelete' => $request->user()->hasPermission('referensi.delete'),
+            'canCreate' => $request->user()->hasPermission('payroll.process'),
+            'canUpdate' => $request->user()->hasPermission('payroll.process'),
+            'canDelete' => $request->user()->hasPermission('payroll.process'),
         ]);
     }
 

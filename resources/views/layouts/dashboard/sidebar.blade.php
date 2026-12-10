@@ -191,8 +191,22 @@
         </li> --}}
 
               <!-- Apps Section -->
+              @php
+                  $canKehadiranView = Auth::user()?->hasPermission('kehadiran.view');
+                  $canKehadiranManage = Auth::user()?->hasPermission('kehadiran.create');
+                  $canCutiView = Auth::user()?->hasPermission('cuti.view');
+                  $canCutiManage = Auth::user()?->hasPermission('cuti.create');
+                  $canPegawaiView = Auth::user()?->hasPermission('pegawai.view');
+                  $canPegawaiUpdate = Auth::user()?->hasPermission('pegawai.update');
+                  $canPayrollView = Auth::user()?->hasPermission('payroll.view');
+                  $canValidasiView = Auth::user()?->hasPermission('validasi.view');
+                  $canReferensiView = Auth::user()?->hasPermission('referensi.view');
+              @endphp
+
+              @if ($canKehadiranView || $canCutiView || $canPegawaiUpdate || $canPayrollView || $canPegawaiView)
               <li class="nav-heading"><span>Operasional</span></li>
 
+              @if ($canKehadiranView)
               <li class="nav-item has-submenu {{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'open' : '' }}">
                   <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-calendar-check"></i></span>
@@ -200,11 +214,12 @@
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'show' : '' }}">
-                      <li><a class="nav-link {{ request()->routeIs('setting-kehadiran.*') ? 'active' : '' }}" href="{{ route('setting-kehadiran.index') }}"><span class="nav-dot"></span>Setting
-                              Kehadiran</a></li>
+                      @if ($canKehadiranManage)
+                      <li><a class="nav-link {{ request()->routeIs('setting-kehadiran.*') ? 'active' : '' }}" href="{{ route('setting-kehadiran.index') }}"><span class="nav-dot"></span>Setting Kehadiran</a></li>
                       <li><a class="nav-link {{ request()->routeIs('presensi-mesin.*') ? 'active' : '' }}" href="{{ route('presensi-mesin.index') }}"><span class="nav-dot"></span>Data Presensi Finger</a></li>
                       <li><a class="nav-link {{ request()->routeIs('shift-kerja.*') ? 'active' : '' }}" href="{{ route('shift-kerja.index') }}"><span class="nav-dot"></span>Shift Kerja</a></li>
                       <li><a class="nav-link {{ request()->routeIs('input-presensi.*') ? 'active' : '' }}" href="{{ route('input-presensi.index') }}"><span class="nav-dot"></span>Input Presensi</a></li>
+                      @endif
                       <li><a class="nav-link {{ request()->routeIs('monitoring-presensi.*') ? 'active' : '' }}" href="{{ route('monitoring-presensi.index') }}"><span class="nav-dot"></span>Monitoring Presensi</a></li>
                       <li><a class="nav-link {{ request()->routeIs('rekap-kehadiran.*') ? 'active' : '' }}" href="{{ route('rekap-kehadiran.index') }}"><span class="nav-dot"></span>Rekap Kehadiran</a></li>
                   </ul>
@@ -216,48 +231,41 @@
                       <span class="nav-text">Monitoring Kegiatan</span>
                   </a>
               </li>
+              @endif
 
-              <li class="nav-item has-submenu {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'active' : '' }}">
+              @if ($canCutiView)
+              <li class="nav-item has-submenu {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'active open' : '' }}">
                   <a class="nav-link {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-calendar-x"></i></span>
-                      <span class="nav-text">Cuti</span>
+                      <span class="nav-text">Cuti &amp; Izin</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'show' : '' }}">
-                      <li><a class="nav-link {{ request()->routeIs('periode-cuti.*') ? 'active' : '' }}" href="{{ route('periode-cuti.index') }}"><span class="nav-dot"></span>Periode
-                              Cuti</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('monitoring-sisa-cuti.*') ? 'active' : '' }}" href="{{ route('monitoring-sisa-cuti.index') }}"><span class="nav-dot"></span>Monitoring
-                              Sisa Cuti</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('pengajuan-cuti.*') ? 'active' : '' }}" href="{{ route('pengajuan-cuti.index') }}"><span class="nav-dot"></span>Permohonan
-                              Cuti</a></li>
+                      @if ($canCutiManage)
+                      <li><a class="nav-link {{ request()->routeIs('periode-cuti.*') ? 'active' : '' }}" href="{{ route('periode-cuti.index') }}"><span class="nav-dot"></span>Periode Cuti</a></li>
+                      @endif
+                      <li><a class="nav-link {{ request()->routeIs('monitoring-sisa-cuti.*') ? 'active' : '' }}" href="{{ route('monitoring-sisa-cuti.index') }}"><span class="nav-dot"></span>Monitoring Sisa Cuti</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('pengajuan-cuti.*') ? 'active' : '' }}" href="{{ route('pengajuan-cuti.index') }}"><span class="nav-dot"></span>Permohonan Cuti</a></li>
                       <li><a class="nav-link {{ request()->routeIs('pengajuan-izin.*') ? 'active' : '' }}" href="{{ route('pengajuan-izin.index') }}"><span class="nav-dot"></span>Permohonan Izin</a></li>
                   </ul>
               </li>
+              @endif
 
-              <li class="nav-item">
-                  <a class="nav-link " href="apps-chat.html">
-                      <span class="nav-icon"><i class="ph-light ph-newspaper"></i></span>
-                      <span class="nav-text">Berita</span>
-                  </a>
-              </li>
-
-              <li class="nav-item has-submenu {{ request()->routeIs('riwayat-penghargaan.*', 'riwayat-pelanggaran.*') ? 'active' : '' }}">
+              @if ($canPegawaiUpdate)
+              <li class="nav-item has-submenu {{ request()->routeIs('riwayat-penghargaan.*', 'riwayat-pelanggaran.*') ? 'active open' : '' }}">
                   <a class="nav-link {{ request()->routeIs('riwayat-penghargaan.*', 'riwayat-pelanggaran.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('riwayat-penghargaan.*', 'riwayat-pelanggaran.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-medal"></i></span>
                       <span class="nav-text">Kompensasi</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('riwayat-penghargaan.*', 'riwayat-pelanggaran.*') ? 'show' : '' }}">
-                      @if (auth()->user()->hasPermission('pegawai.view'))
-                      <li><a class="nav-link {{ request()->routeIs('riwayat-penghargaan.*') ? 'active' : '' }}" href="{{ route('riwayat-penghargaan.index') }}"><span
-                                  class="nav-dot"></span>Penghargaan</a></li>
-                      @endif
-                      <li><a class="nav-link {{ request()->routeIs('riwayat-pelanggaran.*') ? 'active' : '' }}" href="{{ route('riwayat-pelanggaran.index') }}"><span
-                                  class="nav-dot"></span>Pelanggaran</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('riwayat-penghargaan.*') ? 'active' : '' }}" href="{{ route('riwayat-penghargaan.index') }}"><span class="nav-dot"></span>Penghargaan</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('riwayat-pelanggaran.*') ? 'active' : '' }}" href="{{ route('riwayat-pelanggaran.index') }}"><span class="nav-dot"></span>Pelanggaran</a></li>
                   </ul>
               </li>
+              @endif
 
-              @if (auth()->user()->hasPermission('payroll.view'))
+              @if ($canPayrollView)
               <li class="nav-item has-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'active open' : '' }}">
                   <a class="nav-link {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="bi bi-wallet2"></i></span>
@@ -272,7 +280,7 @@
               </li>
               @endif
 
-              @if (auth()->user()->hasPermission('pegawai.view'))
+              @if ($canPegawaiView)
               <li class="nav-item">
                   <a class="nav-link {{ request()->routeIs('dokumen-internal.*') ? 'active' : '' }}" href="{{ route('dokumen-internal.index') }}">
                       <span class="nav-icon"><i class="ph-light ph-files"></i></span>
@@ -280,15 +288,19 @@
                   </a>
               </li>
               @endif
+              @endif
 
+              @if ($canValidasiView)
               <!-- Validasi -->
               <li class="nav-heading"><span>Validasi Data</span></li>
+              @if ($canReferensiView)
               <li class="nav-item">
                   <a class="nav-link {{ request()->routeIs('setting-validasi.*') ? 'active' : '' }}" href="{{ route('setting-validasi.index') }}">
                       <span class="nav-icon"><i class="ph-light ph-sliders-horizontal"></i></span>
                       <span class="nav-text">Setting Validasi</span>
                   </a>
               </li>
+              @endif
 
               <li class="nav-item">
                   <a class="nav-link {{ request()->routeIs('monitoring-validasi.*') ? 'active' : '' }}" href="{{ route('monitoring-validasi.index') }}">
@@ -311,21 +323,12 @@
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('validasi-homebase.*', 'validasi-pangkat.*', 'validasi-klasifikasi-sdm.*', 'validasi-jabatan-fungsional.*', 'validasi-jabatan-struktural.*', 'validasi-hubungan-kerja.*') ? 'show' : '' }}">
-                      <li><a class="nav-link {{ request()->routeIs('validasi-homebase.*') ? 'active' : '' }}" href="{{ route('validasi-homebase.index') }}"><span
-                                  class="nav-dot"></span>Homebase</a>
-                      </li>
-                      <li><a class="nav-link {{ request()->routeIs('validasi-pangkat.*') ? 'active' : '' }}" href="{{ route('validasi-pangkat.index') }}"><span
-                                  class="nav-dot"></span>Pangkat</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('validasi-klasifikasi-sdm.*') ? 'active' : '' }}" href="{{ route('validasi-klasifikasi-sdm.index') }}"><span class="nav-dot"></span>Klasifikasi
-                              SDM</a>
-                      </li>
-                      <li><a class="nav-link {{ request()->routeIs('validasi-jabatan-fungsional.*') ? 'active' : '' }}" href="{{ route('validasi-jabatan-fungsional.index') }}"><span
-                                  class="nav-dot"></span>Jabatan Fungsional</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('validasi-jabatan-struktural.*') ? 'active' : '' }}" href="{{ route('validasi-jabatan-struktural.index') }}"><span class="nav-dot"></span>Jabatan
-                              Struktural</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('validasi-hubungan-kerja.*') ? 'active' : '' }}" href="{{ route('validasi-hubungan-kerja.index') }}"><span class="nav-dot"></span>Hubungan
-                              Kerja</a>
-                      </li>
+                      <li><a class="nav-link {{ request()->routeIs('validasi-homebase.*') ? 'active' : '' }}" href="{{ route('validasi-homebase.index') }}"><span class="nav-dot"></span>Homebase</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('validasi-pangkat.*') ? 'active' : '' }}" href="{{ route('validasi-pangkat.index') }}"><span class="nav-dot"></span>Pangkat</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('validasi-klasifikasi-sdm.*') ? 'active' : '' }}" href="{{ route('validasi-klasifikasi-sdm.index') }}"><span class="nav-dot"></span>Klasifikasi SDM</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('validasi-jabatan-fungsional.*') ? 'active' : '' }}" href="{{ route('validasi-jabatan-fungsional.index') }}"><span class="nav-dot"></span>Jabatan Fungsional</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('validasi-jabatan-struktural.*') ? 'active' : '' }}" href="{{ route('validasi-jabatan-struktural.index') }}"><span class="nav-dot"></span>Jabatan Struktural</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('validasi-hubungan-kerja.*') ? 'active' : '' }}" href="{{ route('validasi-hubungan-kerja.index') }}"><span class="nav-dot"></span>Hubungan Kerja</a></li>
                   </ul>
               </li>
 
@@ -341,130 +344,15 @@
                       <li><a class="nav-link {{ request()->routeIs('validasi-riwayat-pekerjaan.*') ? 'active' : '' }}" href="{{ route('validasi-riwayat-pekerjaan.index') }}"><span class="nav-dot"></span>Riwayat Pekerjaan</a></li>
                   </ul>
               </li>
-
-              <li class="nav-item has-submenu ">
-                  <a class="nav-link" href="#" aria-expanded="false">
-                      <span class="nav-icon"><i class="ph-light ph-certificate"></i></span>
-                      <span class="nav-text">Kompetensi</span>
-                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
-                  </a>
-                  <ul class="nav-submenu ">
-                      <li><a class="nav-link " href="components-alerts.html"><span
-                                  class="nav-dot"></span>Sertifikasi</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span class="nav-dot"></span>Tes</a>
-                      </li>
-                  </ul>
-              </li>
-
-              <li class="nav-item has-submenu ">
-                  <a class="nav-link" href="#" aria-expanded="false">
-                      <span class="nav-icon"><i class="ph-light ph-graduation-cap"></i></span>
-                      <span class="nav-text">Pelaksanaan Pendidikan</span>
-                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
-                  </a>
-                  <ul class="nav-submenu ">
-                      <li><a class="nav-link " href="components-alerts.html"><span class="nav-dot"></span>Visiting
-                              Scientist</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span
-                                  class="nav-dot"></span>Detasering</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span class="nav-dot"></span>Bahan
-                              Ajar</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span class="nav-dot"></span>Orasi
-                              Ilmiah</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span
-                                  class="nav-dot"></span>Pembimbing Dosen</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span class="nav-dot"></span>Tugas
-                              Tambahan</a>
-                      </li>
-                  </ul>
-              </li>
-
-              <li class="nav-item has-submenu ">
-                  <a class="nav-link" href="#" aria-expanded="false">
-                      <span class="nav-icon"><i class="ph-light ph-flask"></i></span>
-                      <span class="nav-text">Pelaksanaan Penelitian</span>
-                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
-                  </a>
-                  <ul class="nav-submenu ">
-                      <li><a class="nav-link " href="components-alerts.html"><span
-                                  class="nav-dot"></span>Penelitian</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span
-                                  class="nav-dot"></span>Publikasi</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span
-                                  class="nav-dot"></span>Paten</a>
-                      </li>
-                  </ul>
-              </li>
-
-              <li class="nav-item has-submenu ">
-                  <a class="nav-link" href="#" aria-expanded="false">
-                      <span class="nav-icon"><i class="ph-light ph-handshake"></i></span>
-                      <span class="nav-text">Pelaksanaan Pengabdian</span>
-                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
-                  </a>
-                  <ul class="nav-submenu ">
-                      <li><a class="nav-link " href="components-alerts.html"><span
-                                  class="nav-dot"></span>Pengabdian</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span
-                                  class="nav-dot"></span>Pengelola Jurnal</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span
-                                  class="nav-dot"></span>Pembicara</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span class="nav-dot"></span>Jabatan
-                              Tugas</a>
-                      </li>
-                  </ul>
-              </li>
-
-              <li class="nav-item has-submenu ">
-                  <a class="nav-link" href="#" aria-expanded="false">
-                      <span class="nav-icon"><i class="ph-light ph-trophy"></i></span>
-                      <span class="nav-text">Penunjang</span>
-                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
-                  </a>
-                  <ul class="nav-submenu ">
-                      <li><a class="nav-link " href="components-accordion.html"><span class="nav-dot"></span>Anggota
-                              Profesi</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span
-                                  class="nav-dot"></span>Penghargaan</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span
-                                  class="nav-dot"></span>Penunjang Lain</a>
-                      </li>
-                  </ul>
-              </li>
-
-              <li class="nav-item has-submenu ">
-                  <a class="nav-link" href="#" aria-expanded="false">
-                      <span class="nav-icon"><i class="ph-light ph-trend-up"></i></span>
-                      <span class="nav-text">Pengembangan</span>
-                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
-                  </a>
-                  <ul class="nav-submenu ">
-                      <li><a class="nav-link " href="components-accordion.html"><span
-                                  class="nav-dot"></span>Organisasi</a>
-                      </li>
-                      <li><a class="nav-link " href="components-accordion.html"><span
-                                  class="nav-dot"></span>Kemampuan Bahasa</a>
-                      </li>
-                  </ul>
-              </li>
+              @endif
 
 
-              @if (Auth::user()?->hasPermission('referensi.view'))
+              @if ($canReferensiView || $canPayrollView)
               <!-- Pages Section -->
               <li class="nav-heading"><span>REFERENSI</span></li>
+              @endif
+
+              @if ($canReferensiView)
 
               <!-- Kepegawaian -->
               <li class="nav-item has-submenu {{ request()->routeIs('jenis-jabatan-struktural.*', 'jabatan-struktural.*', 'unit-kerja.*', 'jenis-sk.*', 'status-aktif.*', 'hubungan-kerja.*', 'pangkat.*', 'jenis-kenaikan-pangkat.*', 'klasifikasi-sdm.*', 'jabatan-fungsional.*', 'rumpun-bidang-ilmu.*', 'gelar-akademik.*') ? 'open' : '' }}">
@@ -594,8 +482,10 @@
                       <span class="nav-text">Jenis Pelanggaran</span>
                   </a>
               </li>
+              @endif
 
-              <!-- Payroll -->
+              @if ($canPayrollView)
+              <!-- Referensi Payroll (khusus Keuangan & Super Admin) -->
               <li class="nav-item has-submenu {{ request()->routeIs('status-pajak.*', 'periode-payroll.*', 'sumber-dana.*', 'komponen-gaji.*', 'skala-gaji.*', 'potongan-rutin.*', 'jenis-pinjaman.*', 'penandatangan-slip.*') ? 'open' : '' }}">
                   <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('status-pajak.*', 'periode-payroll.*', 'sumber-dana.*', 'komponen-gaji.*', 'skala-gaji.*', 'potongan-rutin.*', 'jenis-pinjaman.*', 'penandatangan-slip.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="bi bi-cash-coin"></i></span>
@@ -674,11 +564,11 @@
                   <img src="{{ Auth::user()?->avatar_url }}" alt="User" class="sidebar-footer-avatar">
                   <div class="sidebar-footer-info">
                       <div class="sidebar-footer-name">{{ Auth::user()->name ?? 'User' }}</div>
-                      <div class="sidebar-footer-role">{{ ucwords(Auth::user()->roles ?? '') }}</div>
+                      <div class="sidebar-footer-role">{{ Auth::user()?->activeRole()?->nama ?: ucwords(Auth::user()->roles ?? '') }}</div>
                   </div>
               </a>
               <div class="sidebar-footer-actions">
-                  <a href="{{ route('pengaturan.modul.index') }}" class="sidebar-footer-action" title="Settings">
+                  <a href="{{ Auth::user()?->hasPermission('modul.view') ? route('pengaturan.modul.index') : route('profile.index') }}" class="sidebar-footer-action" title="Pengaturan">
                       <i class="bi bi-gear"></i>
                   </a>
                   <a href="{{ route('logout') }}" class="sidebar-footer-action sidebar-footer-logout" title="Logout">
@@ -686,10 +576,5 @@
                   </a>
               </div>
           </div>
-          <a href="apps-support.html" class="sidebar-help-card">
-              <span class="sidebar-help-icon"><i class="bi bi-headset"></i></span>
-              <span class="sidebar-help-text">Need help? Open support desk</span>
-              <i class="bi bi-arrow-up-right"></i>
-          </a>
       </div>
   </aside>
