@@ -347,17 +347,28 @@ body {
   --border-color-dark: #2B4536;
 
   --bs-body-bg: #0A110D;
-  --bs-body-color: #E5EFE9;
+  --bs-body-color: #F1F5F9;
+  --bs-emphasis-color: #FFFFFF;
+  --bs-emphasis-color-rgb: 255, 255, 255;
+  --bs-heading-color: #FFFFFF;
   --bs-border-color: #1F3327;
   --bs-tertiary-bg: #15221A;
   --bs-secondary-bg: #15221A;
-  --bs-link-color: #34D399;
+  --bs-link-color: #4ADE80;
   --bs-link-hover-color: #FED802;
 }
 
 [data-theme="dark"] body {
   background-color: #0A110D;
-  color: #E5EFE9;
+  color: #F1F5F9;
+}
+
+/* Keep brand logos in original colors in Dark Mode (never invert to white) */
+[data-theme="dark"] .header .header-logo img,
+[data-theme="dark"] img[src*="logouis"],
+[data-theme="dark"] img[src*="logoyapista"] {
+  filter: none !important;
+  opacity: 1 !important;
 }
 
 [data-theme="dark"] .header {
@@ -419,13 +430,43 @@ body {
 [data-theme="dark"] .uis-kpi-icon.blue { background: rgba(56, 189, 248, 0.16); color: #38BDF8; }
 [data-theme="dark"] .uis-kpi-icon.teal { background: rgba(45, 212, 191, 0.16); color: #2DD4BF; }
 
-[data-theme="dark"] .table {
+[data-theme="dark"] .table,
+[data-theme="dark"] table.dataTable {
   --bs-table-bg: transparent;
-  --bs-table-color: #E5EFE9;
+  --bs-table-color: #F1F5F9 !important;
+  --bs-table-striped-color: #F1F5F9 !important;
+  --bs-table-hover-color: #FFFFFF !important;
+  --bs-table-active-color: #FFFFFF !important;
   --bs-table-border-color: #1D2E24;
-  --bs-table-striped-bg: rgba(255, 255, 255, 0.025);
-  --bs-table-hover-bg: rgba(254, 216, 2, 0.05);
-  color: #E5EFE9;
+  --bs-table-striped-bg: rgba(255, 255, 255, 0.035) !important;
+  --bs-table-hover-bg: rgba(254, 216, 2, 0.06) !important;
+  color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .table > tbody > tr > td,
+[data-theme="dark"] .table > tbody > tr > th,
+[data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > *,
+[data-theme="dark"] .table-striped > tbody > tr:nth-of-type(even) > *,
+[data-theme="dark"] table.dataTable tbody td,
+[data-theme="dark"] table.dataTable tbody tr.odd > *,
+[data-theme="dark"] table.dataTable tbody tr.even > * {
+  color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .text-dark,
+[data-theme="dark"] .text-body,
+[data-theme="dark"] .dt-info,
+[data-theme="dark"] .dt-length,
+[data-theme="dark"] .dt-length label,
+[data-theme="dark"] .form-label,
+[data-theme="dark"] .card-title,
+[data-theme="dark"] h1, [data-theme="dark"] h2, [data-theme="dark"] h3, [data-theme="dark"] h4, [data-theme="dark"] h5, [data-theme="dark"] h6 {
+  color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .bg-warning-subtle {
+  background-color: rgba(254, 216, 2, 0.12) !important;
+  color: #FEF3C7 !important;
 }
 
 [data-theme="dark"] .table > thead.table-light th,
