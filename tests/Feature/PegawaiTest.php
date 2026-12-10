@@ -48,7 +48,8 @@ class PegawaiTest extends TestCase
             ->assertSee('nav-text">Data Pegawai</span>', false)
             ->assertDontSee('href="apps-calendar.html"', false)
             ->assertDontSee('SISTER')
-            ->assertSee('data-bs-target="#pegawaiFiltersBody"', false)
+            ->assertSee('id="btnTogglePegawaiFilter"', false)
+            ->assertSee('aria-controls="pegawaiFilterCol"', false)
             ->assertSee('data-bs-target="#unitKerjaFilterPanel"', false)
             ->assertSee('class="accordion-collapse collapse show"', false);
 
