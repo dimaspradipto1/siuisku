@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\DokumenInternal;
+use App\Models\HariLibur;
+use App\Models\JatahCuti;
 use App\Models\KeluargaPegawai;
 use App\Models\Modul;
 use App\Models\PayrollItem;
@@ -13,9 +15,14 @@ use App\Models\PengajuanIzin;
 use App\Models\PeriodePayroll;
 use App\Models\PinjamanPegawai;
 use App\Models\PresensiHarian;
+use App\Models\RiwayatDiklat;
+use App\Models\RiwayatPangkat;
 use App\Models\RiwayatPegawai;
+use App\Models\RiwayatPekerjaan;
+use App\Models\RiwayatPendidikanFormal;
 use App\Models\UnitKerja;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -42,7 +49,7 @@ class DashboardController extends Controller
             return view('layouts.dashboard.index', [
                 'roleTier' => $roleTier,
                 'greeting' => $greeting,
-                'portalData' => $this->buildPegawaiDashboard($user),
+                'portalData' => $this->buildPegawaiDashboard($user, $request),
             ]);
         }
 
@@ -160,7 +167,7 @@ class DashboardController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function buildPegawaiDashboard(User $user): array
+    private function buildPegawaiDashboard(User $user, Request $request): array
     {
         $pegawai = Schema::hasTable('pegawais')
             ? Pegawai::with(['unitKerja:id,nama', 'statusAktif:id,nama', 'hubunganKerja:id,nama', 'klasifikasiSdm:id,nama'])
@@ -169,15 +176,55 @@ class DashboardController extends Controller
                 ->first()
             : null;
 
+        $startDate = $request->filled('tgl_mulai')
+            ? Carbon::parse($request->query('tgl_mulai'))->startOfDay()
+            : now()->subDays(30)->startOfDay();
+        $endDate = $request->filled('tgl_selesai')
+            ? Carbon::parse($request->query('tgl_selesai'))->startOfDay()
+            : now()->startOfDay();
+        if ($endDate->lt($startDate)) {
+            [$startDate, $endDate] = [$endDate, $startDate];
+        }
+
         $hadirBulanIni = 0;
         $cutiAktif = 0;
         $izinAktif = 0;
         $slips = collect();
         $activeLoans = collect();
         $recentCuti = collect();
+        $latestCuti = null;
+        $presensiHariIni = null;
+        $cutiDiambil = 0;
+        $sisaCuti = 12;
+        $riwayatPercent = 0;
+        $attendanceChart = [
+            'hadir' => 0,
+            'cuti_izin' => 0,
+            'sakit_alpa' => 0,
+            'libur' => 0,
+        ];
         $dokumens = Schema::hasTable('dokumen_internals')
             ? DokumenInternal::latest('created_at')->limit(5)->get()
             : collect();
+
+        // Count holidays & weekends in selected range
+        $holidayDates = Schema::hasTable('hari_liburs')
+            ? HariLibur::whereBetween('tanggal_mulai', [$startDate->toDateString(), $endDate->toDateString()])
+                ->pluck('tanggal_mulai')
+                ->map(fn ($d) => Carbon::parse($d)->toDateString())
+                ->all()
+            : [];
+
+        $totalLiburRange = 0;
+        $totalHariKerjaRange = 0;
+        for ($cursor = $startDate->copy(); $cursor->lte($endDate); $cursor->addDay()) {
+            if ($cursor->isWeekend() || in_array($cursor->toDateString(), $holidayDates, true)) {
+                $totalLiburRange++;
+            } else {
+                $totalHariKerjaRange++;
+            }
+        }
+        $attendanceChart['libur'] = $totalLiburRange;
 
         if ($pegawai) {
             if (Schema::hasTable('presensi_harians')) {
@@ -185,7 +232,16 @@ class DashboardController extends Controller
                     ->whereYear('tanggal', now()->year)
                     ->whereMonth('tanggal', now()->month)
                     ->count();
+
+                $presensiHariIni = PresensiHarian::where('pegawai_id', $pegawai->id)
+                    ->whereDate('tanggal', now()->toDateString())
+                    ->first();
+
+                $attendanceChart['hadir'] = PresensiHarian::where('pegawai_id', $pegawai->id)
+                    ->whereBetween('tanggal', [$startDate->toDateString(), $endDate->toDateString()])
+                    ->count();
             }
+
             if (Schema::hasTable('pengajuan_cutis')) {
                 $cutiAktif = PengajuanCuti::where('pegawai_id', $pegawai->id)->count();
                 $recentCuti = PengajuanCuti::with('jenisCuti:id,nama')
@@ -193,10 +249,55 @@ class DashboardController extends Controller
                     ->latest('created_at')
                     ->limit(5)
                     ->get();
+                $latestCuti = $recentCuti->first();
+
+                $cutiDiambil = (int) PengajuanCuti::where('pegawai_id', $pegawai->id)
+                    ->where('status', PengajuanCuti::STATUS_DISETUJUI)
+                    ->whereYear('tanggal_mulai', now()->year)
+                    ->sum('lama_cuti');
+
+                $cutiRangeDays = (int) PengajuanCuti::where('pegawai_id', $pegawai->id)
+                    ->where('status', PengajuanCuti::STATUS_DISETUJUI)
+                    ->whereDate('tanggal_mulai', '<=', $endDate->toDateString())
+                    ->whereDate('tanggal_selesai', '>=', $startDate->toDateString())
+                    ->sum('lama_cuti');
+                $attendanceChart['cuti_izin'] += $cutiRangeDays;
             }
+
+            if (Schema::hasTable('jatah_cutis')) {
+                $jatahTotal = (int) JatahCuti::where('pegawai_id', $pegawai->id)->sum('jumlah_cuti');
+                $sisaCuti = max(0, ($jatahTotal > 0 ? $jatahTotal : 12) - $cutiDiambil);
+            } else {
+                $sisaCuti = max(0, 12 - $cutiDiambil);
+            }
+
             if (Schema::hasTable('pengajuan_izins')) {
                 $izinAktif = PengajuanIzin::where('pegawai_id', $pegawai->id)->count();
+                $izinRangeDays = (int) PengajuanIzin::where('pegawai_id', $pegawai->id)
+                    ->where('status', PengajuanIzin::STATUS_DISETUJUI)
+                    ->whereDate('tanggal_mulai', '<=', $endDate->toDateString())
+                    ->whereDate('tanggal_selesai', '>=', $startDate->toDateString())
+                    ->sum('lama_izin');
+                $attendanceChart['cuti_izin'] += $izinRangeDays;
             }
+
+            $attendanceChart['sakit_alpa'] = max(0, $totalHariKerjaRange - $attendanceChart['hadir'] - $attendanceChart['cuti_izin']);
+
+            // Compute profile & riwayat completeness percentage
+            $checks = [
+                filled($pegawai->no_ktp),
+                filled($pegawai->no_hp_utama),
+                filled($pegawai->alamat_domisili),
+                filled($pegawai->no_rekening),
+                Schema::hasTable('keluarga_pegawais') && KeluargaPegawai::where('pegawai_id', $pegawai->id)->exists(),
+                Schema::hasTable('riwayat_pendidikan_formals') && RiwayatPendidikanFormal::where('pegawai_id', $pegawai->id)->exists(),
+                Schema::hasTable('riwayat_pangkats') && RiwayatPangkat::where('pegawai_id', $pegawai->id)->exists(),
+                Schema::hasTable('riwayat_diklats') && RiwayatDiklat::where('pegawai_id', $pegawai->id)->exists(),
+                Schema::hasTable('riwayat_pekerjaans') && RiwayatPekerjaan::where('pegawai_id', $pegawai->id)->exists(),
+                filled($pegawai->photo),
+            ];
+            $riwayatPercent = (int) round((count(array_filter($checks)) / count($checks)) * 100);
+
             if (Schema::hasTable('payroll_items') && Schema::hasTable('periode_payrolls')) {
                 $slips = PayrollItem::with('periode')
                     ->where('pegawai_id', $pegawai->id)
@@ -217,6 +318,14 @@ class DashboardController extends Controller
 
         return [
             'pegawai' => $pegawai,
+            'tgl_mulai' => $startDate->toDateString(),
+            'tgl_selesai' => $endDate->toDateString(),
+            'attendance_chart' => $attendanceChart,
+            'presensi_hari_ini' => $presensiHariIni,
+            'cuti_diambil' => $cutiDiambil,
+            'sisa_cuti' => $sisaCuti,
+            'latest_cuti' => $latestCuti,
+            'riwayat_percent' => $riwayatPercent,
             'hadir_bulan_ini' => $hadirBulanIni,
             'total_pengajuan' => $cutiAktif + $izinAktif,
             'latest_slip' => $slips->first(),

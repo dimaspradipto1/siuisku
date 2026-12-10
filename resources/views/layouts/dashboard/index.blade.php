@@ -5,30 +5,38 @@
     <div class="main-content">
       @if ($roleTier === 'pegawai')
         {{-- ============================================================
-             DASHBOARD PENGGUNA / PEGAWAI (ESS)
+             DASHBOARD PENGGUNA / PEGAWAI (ESS — KOMBINASI)
              ============================================================ --}}
         @php
           $pegawai = $portalData['pegawai'];
           $latestSlip = $portalData['latest_slip'];
+          $attChart = $portalData['attendance_chart'];
+          $presensiToday = $portalData['presensi_hari_ini'];
+          $latestCuti = $portalData['latest_cuti'];
+          $riwayatPct = (int) ($portalData['riwayat_percent'] ?? 0);
+          $ringColor = $riwayatPct >= 80 ? '#198754' : ($riwayatPct >= 50 ? '#f59e0b' : '#ef4444');
+          $ringDash = round(($riwayatPct / 100) * 163.36, 2);
         @endphp
 
         <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
             <h1 class="page-title">{{ $greeting }}, {{ $pegawai?->nama ?: auth()->user()->name }}</h1>
             <div class="small text-muted">
-              <i class="bi bi-calendar3 me-1"></i>{{ now()->translatedFormat('l, d F Y') }}
+              <i class="bi bi-calendar3 me-1"></i><span id="staffLiveDateTime">{{ now()->translatedFormat('l, d F Y, H:i:s') }}</span>
               @if ($pegawai?->unitKerja?->nama)
                 • <span class="fw-semibold text-primary">{{ $pegawai->unitKerja->nama }}</span>
               @endif
             </div>
           </div>
           <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('portal.kehadiran') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-list-check me-1"></i>Riwayat Hadir</a>
             <a href="{{ route('portal.biodata') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-vcard me-1"></i>Biodata Saya</a>
             <a href="{{ route('portal.slip-gaji') }}" class="btn btn-success btn-sm"><i class="bi bi-receipt me-1"></i>Slip Gaji Saya</a>
             <a href="{{ route('portal.cuti') }}" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Ajukan Cuti</a>
           </div>
         </div>
 
+        {{-- Row 1: 4 KPI Cards --}}
         <div class="row g-3 mb-3">
           <div class="col-6 col-xl-3">
             <div class="card card-body py-3 h-100 border-top border-primary">
@@ -66,6 +74,124 @@
           </div>
         </div>
 
+        {{-- Row 2: Grafik Status Kehadiran + Informasi & Status + Kelengkapan Riwayat --}}
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-lg-7 d-flex flex-column gap-3">
+            <div class="card border-top border-success">
+              <div class="card-body py-2">
+                <form method="GET" action="{{ route('dashboard') }}" class="row g-2 align-items-center">
+                  <div class="col-sm-5 d-flex align-items-center gap-2">
+                    <label class="small fw-semibold text-primary text-nowrap mb-0">Tgl.</label>
+                    <input type="date" name="tgl_mulai" value="{{ $portalData['tgl_mulai'] }}" class="form-control form-control-sm">
+                  </div>
+                  <div class="col-sm-5 d-flex align-items-center gap-2">
+                    <label class="small fw-semibold text-primary text-nowrap mb-0">Sampai Tgl.</label>
+                    <input type="date" name="tgl_selesai" value="{{ $portalData['tgl_selesai'] }}" class="form-control form-control-sm">
+                  </div>
+                  <div class="col-sm-2 text-end">
+                    <button type="submit" class="btn btn-success btn-sm w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="card border-top border-success flex-grow-1">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0"><i class="bi bi-bar-chart-line me-2 text-success"></i>Grafik Status Kehadiran</h5>
+                <span class="small text-muted">{{ \Carbon\Carbon::parse($portalData['tgl_mulai'])->format('d/m/Y') }} – {{ \Carbon\Carbon::parse($portalData['tgl_selesai'])->format('d/m/Y') }}</span>
+              </div>
+              <div class="card-body d-flex align-items-center justify-content-center">
+                <div id="staffAttendancePieChart" class="w-100" style="min-height: 270px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+            <div class="card border-top border-warning">
+              <div class="card-header d-flex justify-content-between align-items-center py-2">
+                <h6 class="card-title mb-0 text-warning fw-semibold"><i class="bi bi-info-circle-fill me-1"></i>Informasi dan Status</h6>
+              </div>
+              <div class="card-body py-2 small">
+                <div class="d-flex align-items-start gap-2 py-1">
+                  <i class="bi bi-check2-square text-info mt-1"></i>
+                  <div>
+                    @if ($presensiToday)
+                      Hari ini Anda tercatat <strong>Hadir</strong>{{ $presensiToday->jam_datang ? ' pukul '.$presensiToday->jam_datang : '' }}.
+                    @else
+                      Hari ini Anda belum tercatat hadir.
+                    @endif
+                  </div>
+                </div>
+                <div class="d-flex align-items-start gap-2 py-1">
+                  <i class="bi bi-check2-square text-info mt-1"></i>
+                  <div>
+                    Anda sudah ambil cuti <strong>{{ $portalData['cuti_diambil'] }}</strong> hari, sisa cuti <strong>{{ $portalData['sisa_cuti'] }}</strong> hari.
+                  </div>
+                </div>
+                <div class="d-flex align-items-start gap-2 py-1">
+                  <i class="bi bi-check2-square text-info mt-1"></i>
+                  <div>
+                    @if ($latestCuti)
+                      Pengajuan {{ $latestCuti->jenisCuti?->nama ?: 'Cuti' }} Anda
+                      <span class="badge {{ $latestCuti->statusBadgeClass() }} ms-1">{{ $latestCuti->statusLabel() }}</span>
+                    @else
+                      Belum ada pengajuan cuti terbaru.
+                    @endif
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card border-top" style="border-top-color: {{ $ringColor }} !important;">
+              <div class="card-body py-3 d-flex align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="position-relative d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 62px; height: 62px;">
+                    <svg width="62" height="62" viewBox="0 0 62 62" style="transform: rotate(-90deg);">
+                      <circle cx="31" cy="31" r="26" fill="none" stroke="#f1f5f9" stroke-width="6"></circle>
+                      <circle cx="31" cy="31" r="26" fill="none" stroke="{{ $ringColor }}" stroke-width="6" stroke-dasharray="{{ $ringDash }} 163.36" stroke-linecap="round"></circle>
+                    </svg>
+                    <span class="position-absolute fw-bold" style="font-size: 13px; color: {{ $ringColor }};">{{ $riwayatPct }}%</span>
+                  </div>
+                  <div>
+                    <div class="fw-semibold" style="color: {{ $ringColor }}; font-size: 13px;">
+                      @if ($riwayatPct >= 80)
+                        Data Riwayat &amp; Biodata Lengkap
+                      @elseif ($riwayatPct > 0)
+                        Lengkapi Data Riwayat &amp; Biodata Anda
+                      @else
+                        Anda Belum Melakukan Pengisian Data Riwayat
+                      @endif
+                    </div>
+                    <div class="small text-muted">Pastikan biodata, keluarga, dan riwayat kepegawaian mutakhir.</div>
+                  </div>
+                </div>
+                <a href="{{ route('portal.biodata') }}" class="btn btn-sm text-white flex-shrink-0" style="background-color: {{ $ringColor }};">Lihat Detail</a>
+              </div>
+            </div>
+
+            <div class="card border-top border-info flex-grow-1">
+              <div class="card-header d-flex justify-content-between align-items-center py-2">
+                <h6 class="card-title mb-0 text-info fw-semibold"><i class="bi bi-bell-fill me-1"></i>Pemberitahuan</h6>
+                <a href="{{ route('notifications.index') }}" class="small text-decoration-none">Semua</a>
+              </div>
+              <div class="card-body py-2 small">
+                @forelse (($headerNotifications ?? collect())->take(3) as $notif)
+                  <a href="{{ $notif['url'] ?? '#' }}" class="d-flex justify-content-between align-items-start gap-2 border-bottom py-1 text-decoration-none text-body">
+                    <div class="text-truncate">
+                      <span class="fw-semibold">{{ $notif['title'] ?? 'Notifikasi' }}</span>
+                      <div class="text-muted text-truncate" style="font-size: 11px;">{{ $notif['text'] ?? '' }}</div>
+                    </div>
+                    <span class="text-muted text-nowrap" style="font-size: 10px;">{{ $notif['time'] ?? '' }}</span>
+                  </a>
+                @empty
+                  <div class="text-muted py-2">Belum ada pemberitahuan terbaru.</div>
+                @endforelse
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {{-- Row 3: Riwayat Slip Gaji + Pinjaman Aktif + Dokumen Internal --}}
         <div class="row g-3">
           <div class="col-12 col-lg-7">
             <div class="card h-100">
@@ -86,7 +212,7 @@
                           <td class="text-end">Rp {{ number_format($slip->penghasilan_bruto, 0, ',', '.') }}</td>
                           <td class="text-end text-danger">Rp {{ number_format($slip->total_potongan, 0, ',', '.') }}</td>
                           <td class="text-end fw-bold text-success">Rp {{ number_format($slip->take_home_pay, 0, ',', '.') }}</td>
-                          <td class="text-center"><a href="{{ route('portal.slip-gaji.show', $slip) }}" target="_blank" class="btn btn-info btn-sm text-white py-0 px-2"><i class="bi bi-printer"></i></a></td>
+                          <td class="text-center"><a href="{{ route('portal.slip-gaji.show', $slip) }}" target="_blank" class="btn btn-info btn-sm text-white btn-action-icon" title="Cetak Slip"><i class="bi bi-printer"></i></a></td>
                         </tr>
                       @empty
                         <tr><td colspan="5" class="text-center text-muted py-4">Belum ada riwayat slip gaji.</td></tr>
@@ -278,7 +404,43 @@
   </main>
 @endsection
 
-@if ($roleTier !== 'pegawai')
+@if ($roleTier === 'pegawai')
+  @push('scripts')
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        // Live clock
+        const clockEl = document.getElementById('staffLiveDateTime');
+        if (clockEl) {
+          const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+          const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+          setInterval(function () {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            clockEl.textContent = days[now.getDay()] + ', ' + pad(now.getDate()) + ' ' + months[now.getMonth()] + ' ' + now.getFullYear() + ', ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+          }, 1000);
+        }
+
+        // Attendance Status Pie Chart
+        const pieEl = document.querySelector('#staffAttendancePieChart');
+        if (pieEl && typeof ApexCharts !== 'undefined') {
+          const att = @json($portalData['attendance_chart']);
+          new ApexCharts(pieEl, {
+            series: [att.hadir, att.cuti_izin, att.sakit_alpa, att.libur],
+            labels: ['Hadir', 'Cuti / Izin', 'Sakit, Alpa, dll', 'Libur'],
+            chart: { type: 'pie', height: 275, toolbar: { show: true }, fontFamily: 'inherit' },
+            colors: ['#198754', '#f59e0b', '#60a5fa', '#4b5563'],
+            legend: { position: 'bottom' },
+            dataLabels: { enabled: true },
+            tooltip: {
+              y: { formatter: function (val) { return val + ' hari'; } }
+            },
+            noData: { text: 'Belum ada data kehadiran pada rentang ini' }
+          }).render();
+        }
+      });
+    </script>
+  @endpush
+@else
   @push('scripts')
     <script>
       document.addEventListener('DOMContentLoaded', function () {
