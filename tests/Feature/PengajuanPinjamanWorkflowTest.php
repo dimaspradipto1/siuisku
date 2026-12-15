@@ -14,6 +14,7 @@ use App\Models\SettingValidasiStep;
 use App\Models\UnitKerja;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Services\HeaderNotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -89,6 +90,18 @@ class PengajuanPinjamanWorkflowTest extends TestCase
         $this->assertSame(500000, $pinj->cicilan_per_bulan);
         Storage::disk('local')->assertExists($pinj->dokumen_path);
 
+        // Notification check at Tahap 1: Atasan Unit A sees it, Atasan Unit B & Keuangan do NOT
+        $notifService = app(HeaderNotificationService::class);
+        $this->assertTrue(
+            $notifService->forUser($atasanA)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap 1/3)'))
+        );
+        $this->assertFalse(
+            $notifService->forUser($atasanB)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman'))
+        );
+        $this->assertFalse(
+            $notifService->forUser($keuanganUser)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman'))
+        );
+
         // 2. Unit B leader & Keuangan CANNOT approve at Tahap 1
         $this->actingAs($atasanB)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui'])->assertSessionHasErrors('selected_ids');
         $this->actingAs($keuanganUser)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui'])->assertSessionHasErrors('selected_ids');
@@ -99,11 +112,24 @@ class PengajuanPinjamanWorkflowTest extends TestCase
         $this->assertSame(PinjamanPegawai::STATUS_DIAJUKAN, $pinj->status);
         $this->assertSame(2, $pinj->current_step);
 
+        // Notification check: Keuangan sees Tahap 2/3, Unit Leader no longer sees Tahap 1
+        $this->assertTrue(
+            $notifService->forUser($keuanganUser)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap 2/3)'))
+        );
+        $this->assertFalse(
+            $notifService->forUser($atasanA)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap'))
+        );
+
         // 4. Stage 2: Keuangan verifies -> advances to Tahap 3/3 (WR II)
         $this->actingAs($keuanganUser)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui', 'catatan_validasi' => 'Layak secara THP'])->assertRedirect();
         $pinj->refresh();
         $this->assertSame(PinjamanPegawai::STATUS_DIAJUKAN, $pinj->status);
         $this->assertSame(3, $pinj->current_step);
+
+        // Notification check: WR II sees Tahap 3/3
+        $this->assertTrue(
+            $notifService->forUser($wr2User)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap 3/3)'))
+        );
 
         // 5. Stage 3: WR II views report, exports Excel, and approves final -> status becomes AKTIF!
         $this->actingAs($wr2User)->get(route('pengajuan-pinjaman.index'))->assertOk()->assertSee('Staff A');
@@ -113,5 +139,10 @@ class PengajuanPinjamanWorkflowTest extends TestCase
         $pinj->refresh();
         $this->assertSame(PinjamanPegawai::STATUS_AKTIF, $pinj->status);
         $this->assertSame(3, PengajuanApprovalLog::where('approvable_id', $pinj->id)->count());
+
+        // Notification check: Staff receives approved notification
+        $this->assertTrue(
+            $notifService->forUser($staffUser)['items']->contains(fn ($n) => $n['title'] === 'Pengajuan Pinjaman Disetujui')
+        );
     }
 }
