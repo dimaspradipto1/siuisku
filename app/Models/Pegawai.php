@@ -152,6 +152,30 @@ class Pegawai extends Model
         return false;
     }
 
+    /**
+     * Nama unit kerja pegawai, dengan fallback ke plotting unit pada user_roles
+     * jika pegawais.unit_kerja_id masih kosong.
+     */
+    public function displayUnitName(): string
+    {
+        if ($this->unitKerja?->nama) {
+            return $this->unitKerja->nama;
+        }
+
+        if ($this->user_id) {
+            $userRoles = $this->relationLoaded('user') && $this->user?->relationLoaded('userRoles')
+                ? $this->user->userRoles
+                : $this->user?->userRoles()->with('unitKerja:id,nama')->get();
+
+            $unitNama = $userRoles?->first(fn ($ur) => $ur->unitKerja?->nama !== null)?->unitKerja?->nama;
+            if ($unitNama) {
+                return $unitNama;
+            }
+        }
+
+        return '-';
+    }
+
     public function statusAktif(): BelongsTo
     {
         return $this->belongsTo(StatusAktif::class);

@@ -33,7 +33,7 @@ class PengajuanPinjamanController extends Controller
         $search = trim((string) $request->query('q', ''));
 
         $baseQuery = PinjamanPegawai::query()
-            ->with(['pegawai.unitKerja:id,nama', 'jenisPinjaman:id,kode,nama', 'approvalLogs.approver:id,name'])
+            ->with(['pegawai.unitKerja:id,nama', 'pegawai.user.userRoles.unitKerja:id,nama', 'jenisPinjaman:id,kode,nama', 'approvalLogs.approver:id,name'])
             ->when($isUnitScoped, function ($q) use ($scopedUnitIds): void {
                 if ($scopedUnitIds === []) {
                     $q->whereRaw('1 = 0');
@@ -131,7 +131,7 @@ class PengajuanPinjamanController extends Controller
 
         $scopedUnitIds = $user->scopedUnitKerjaIds();
         $rows = PinjamanPegawai::query()
-            ->with(['pegawai.unitKerja:id,nama', 'jenisPinjaman:id,nama', 'approvalLogs.approver:id,name'])
+            ->with(['pegawai.unitKerja:id,nama', 'pegawai.user.userRoles.unitKerja:id,nama', 'jenisPinjaman:id,nama', 'approvalLogs.approver:id,name'])
             ->when(is_array($scopedUnitIds), function ($q) use ($scopedUnitIds): void {
                 if ($scopedUnitIds === []) {
                     $q->whereRaw('1 = 0');
@@ -160,7 +160,7 @@ class PengajuanPinjamanController extends Controller
                 $idx + 1,
                 $item->pegawai?->nip ?: '-',
                 $item->pegawai?->nama ?: '-',
-                $item->pegawai?->unitKerja?->nama ?: '-',
+                $item->pegawai?->displayUnitName() ?: '-',
                 $item->jenisPinjaman?->nama ?: '-',
                 $item->tanggal_pinjam?->format('d/m/Y') ?: '-',
                 $item->mulai_potong_periode ?: '-',

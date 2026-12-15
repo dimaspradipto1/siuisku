@@ -121,7 +121,7 @@
                   <tr>
                     <td>
                       <div class="fw-semibold">{{ $item->pegawai?->nama ?: '-' }}</div>
-                      <div class="text-muted" style="font-size: 10px;">{{ $item->pegawai?->nip ?: '-' }} • {{ $item->pegawai?->unitKerja?->nama ?: '-' }}</div>
+                      <div class="text-muted" style="font-size: 10px;">{{ $item->pegawai?->nip ?: '-' }} • {{ $item->pegawai?->displayUnitName() ?: '-' }}</div>
                     </td>
                     <td>
                       <div class="fw-semibold">{{ $item->jenisPinjaman?->nama ?: '-' }}</div>
