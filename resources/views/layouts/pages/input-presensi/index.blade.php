@@ -116,8 +116,24 @@
                   <select id="presensiPegawaiId" name="pegawai_id" class="form-select select2" required>
                     <option value="">-- Pilih Pegawai --</option>
                     @foreach ($pegawais as $pegawai)
-                      <option value="{{ $pegawai->id }}" @selected((string) old('pegawai_id') === (string) $pegawai->id)>
-                        {{ $pegawai->nip }} - {{ $pegawai->nama }}
+                      @php
+                        $firstRole = $pegawai->user?->userRoles?->first();
+                        $autoJabatan = $pegawai->jabatanStruktural?->nama
+                            ?? $firstRole?->jenisJabatanStruktural?->nama
+                            ?? $pegawai->jabatanFungsional?->nama
+                            ?? $pegawai->klasifikasiSdm?->nama
+                            ?? '';
+                        $autoUnit = $pegawai->unitKerja?->nama
+                            ?? $firstRole?->unitKerja?->nama
+                            ?? '';
+                      @endphp
+                      <option
+                        value="{{ $pegawai->id }}"
+                        data-jabatan="{{ $autoJabatan }}"
+                        data-unit="{{ $autoUnit }}"
+                        @selected((string) old('pegawai_id') === (string) $pegawai->id)
+                      >
+                        {{ $pegawai->nama }}
                       </option>
                     @endforeach
                   </select>
@@ -155,11 +171,11 @@
                 </div>
                 <div class="col-md-6">
                   <label for="presensiJabatan" class="form-label">Jabatan</label>
-                  <input type="text" id="presensiJabatan" name="jabatan" class="form-control" maxlength="150" value="{{ old('jabatan') }}">
+                  <input type="text" id="presensiJabatan" name="jabatan" class="form-control" maxlength="150" value="{{ old('jabatan') }}" placeholder="Terisi otomatis sesuai pegawai">
                 </div>
                 <div class="col-md-6">
-                  <label for="presensiKantor" class="form-label">Kantor</label>
-                  <input type="text" id="presensiKantor" name="kantor" class="form-control" maxlength="150" value="{{ old('kantor') }}">
+                  <label for="presensiKantor" class="form-label">Unit</label>
+                  <input type="text" id="presensiKantor" name="kantor" class="form-control" maxlength="150" value="{{ old('kantor') }}" placeholder="Terisi otomatis sesuai unit pegawai">
                 </div>
                 <div class="col-12">
                   <label for="presensiKeterangan" class="form-label">Keterangan</label>
@@ -268,12 +284,38 @@
       }
 
       const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+      const pegawaiSelect = document.getElementById('presensiPegawaiId');
+      const jabatanInput = document.getElementById('presensiJabatan');
+      const unitInput = document.getElementById('presensiKantor');
+      let isPopulatingEdit = false;
+
+      function syncPegawaiMeta() {
+        if (isPopulatingEdit || !pegawaiSelect) return;
+        const selectedOption = pegawaiSelect.options[pegawaiSelect.selectedIndex];
+        if (!selectedOption || !selectedOption.value) {
+          if (jabatanInput) jabatanInput.value = '';
+          if (unitInput) unitInput.value = '';
+          return;
+        }
+        if (jabatanInput) jabatanInput.value = selectedOption.dataset.jabatan || '';
+        if (unitInput) unitInput.value = selectedOption.dataset.unit || '';
+      }
+
+      if (pegawaiSelect) {
+        pegawaiSelect.addEventListener('change', syncPegawaiMeta);
+        if (window.jQuery) {
+          window.jQuery(pegawaiSelect).on('select2:select select2:clear', syncPegawaiMeta);
+        }
+      }
 
       function setValue(name, value) {
         const field = form.elements.namedItem(name);
         if (field) {
           field.value = value || '';
           field.dispatchEvent(new Event('change', { bubbles: true }));
+          if (window.jQuery && field.classList.contains('select2')) {
+            window.jQuery(field).trigger('change.select2');
+          }
         }
       }
 
@@ -282,6 +324,7 @@
         form.action = storeUrl;
         methodInput.disabled = true;
         modalTitle.textContent = 'Tambah Input Presensi';
+        setValue('pegawai_id', '');
         setValue('tanggal', defaultDate);
         setValue('jenis_kehadiran_id', defaultStatusId);
         setValue('unit_kerja_id', @json($unitKerjaId));
@@ -294,6 +337,7 @@
           return;
         }
 
+        isPopulatingEdit = true;
         form.reset();
         form.action = button.dataset.url;
         methodInput.value = button.dataset.method;
@@ -318,6 +362,17 @@
           });
           setValue(field, button.dataset[dataKey]);
         });
+        isPopulatingEdit = false;
+
+        // Auto-fill if empty on existing record
+        if (jabatanInput && !jabatanInput.value) {
+          const opt = pegawaiSelect?.options[pegawaiSelect.selectedIndex];
+          if (opt?.dataset.jabatan) jabatanInput.value = opt.dataset.jabatan;
+        }
+        if (unitInput && !unitInput.value) {
+          const opt = pegawaiSelect?.options[pegawaiSelect.selectedIndex];
+          if (opt?.dataset.unit) unitInput.value = opt.dataset.unit;
+        }
 
         modal.show();
       });

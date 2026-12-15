@@ -29,8 +29,16 @@ class InputPresensiController extends Controller
         $defaultStatusId = $jenisKehadirans->firstWhere('kode', 'H')?->id
             ?? $jenisKehadirans->first()?->id;
         $pegawais = Pegawai::query()
+            ->with([
+                'unitKerja:id,nama',
+                'jabatanStruktural:id,nama',
+                'jabatanFungsional:id,nama',
+                'klasifikasiSdm:id,nama',
+                'user.userRoles.unitKerja:id,nama',
+                'user.userRoles.jenisJabatanStruktural:id,nama',
+            ])
             ->orderBy('nama')
-            ->get(['id', 'nip', 'nama']);
+            ->get(['id', 'user_id', 'nip', 'nama', 'unit_kerja_id', 'jabatan_struktural_id', 'jabatan_fungsional_id', 'klasifikasi_sdm_id']);
 
         return $dataTable->render('layouts.pages.input-presensi.index', compact(
             'tanggal',
@@ -46,7 +54,9 @@ class InputPresensiController extends Controller
     public function store(InputPresensiRequest $request): RedirectResponse
     {
         $validated = $request->validated();
-        $pegawai = Pegawai::query()->with('jabatanFungsional')->findOrFail($validated['pegawai_id']);
+        $pegawai = Pegawai::query()
+            ->with(['unitKerja:id,nama', 'jabatanStruktural:id,nama', 'jabatanFungsional:id,nama', 'klasifikasiSdm:id,nama', 'user.userRoles.unitKerja:id,nama', 'user.userRoles.jenisJabatanStruktural:id,nama'])
+            ->findOrFail($validated['pegawai_id']);
         $presensi = PresensiHarian::create($this->attributes($validated, $pegawai));
 
         ActivityLog::record(
@@ -63,7 +73,9 @@ class InputPresensiController extends Controller
     public function update(InputPresensiRequest $request, PresensiHarian $presensiHarian): RedirectResponse
     {
         $validated = $request->validated();
-        $pegawai = Pegawai::query()->with('jabatanFungsional')->findOrFail($validated['pegawai_id']);
+        $pegawai = Pegawai::query()
+            ->with(['unitKerja:id,nama', 'jabatanStruktural:id,nama', 'jabatanFungsional:id,nama', 'klasifikasiSdm:id,nama', 'user.userRoles.unitKerja:id,nama', 'user.userRoles.jenisJabatanStruktural:id,nama'])
+            ->findOrFail($validated['pegawai_id']);
         $presensiHarian->update($this->attributes($validated, $pegawai));
 
         ActivityLog::record(
@@ -133,6 +145,14 @@ class InputPresensiController extends Controller
      */
     private function attributes(array $validated, Pegawai $pegawai): array
     {
+        $firstRole = $pegawai->user?->userRoles?->first();
+        $defaultJabatan = $pegawai->jabatanStruktural?->nama
+            ?? $firstRole?->jenisJabatanStruktural?->nama
+            ?? $pegawai->jabatanFungsional?->nama
+            ?? $pegawai->klasifikasiSdm?->nama;
+        $defaultUnit = $pegawai->unitKerja?->nama
+            ?? $firstRole?->unitKerja?->nama;
+
         return [
             'pegawai_id' => $pegawai->id,
             'nip' => $pegawai->nip,
@@ -144,8 +164,8 @@ class InputPresensiController extends Controller
             'keterangan' => $validated['keterangan'] ?? null,
             'verifikasi' => $validated['verifikasi'] ?? null,
             'tipe_absensi' => $validated['tipe_absensi'] ?? null,
-            'jabatan' => $validated['jabatan'] ?? $pegawai->jabatanFungsional?->nama,
-            'kantor' => $validated['kantor'] ?? null,
+            'jabatan' => filled($validated['jabatan'] ?? null) ? $validated['jabatan'] : $defaultJabatan,
+            'kantor' => filled($validated['kantor'] ?? null) ? $validated['kantor'] : $defaultUnit,
         ];
     }
 
