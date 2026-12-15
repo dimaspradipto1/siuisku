@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\PinjamanPegawai;
+use App\Services\ApprovalWorkflowService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class PengajuanPinjamanController extends Controller
+{
+    public function index(Request $request, ApprovalWorkflowService $workflow): View
+    {
+        $user = $request->user();
+        abort_unless(
+            $user->isSuperAdmin()
+            || $user->hasPermission('validasi.view')
+            || $user->hasPermission('payroll.view'),
+            403
+        );
+
+        $scopedUnitIds = $user->scopedUnitKerjaIds();
+        $isUnitScoped = is_array($scopedUnitIds);
+
+        $status = (string) $request->query('status', '');
+        $tahap = $request->integer('tahap');
+        $search = trim((string) $request->query('q', ''));
+
+        $baseQuery = PinjamanPegawai::query()
+            ->with(['pegawai.unitKerja:id,nama', 'jenisPinjaman:id,kode,nama', 'approvalLogs.approver:id,name'])
+            ->when($isUnitScoped, function ($q) use ($scopedUnitIds): void {
+                if ($scopedUnitIds === []) {
+                    $q->whereRaw('1 = 0');
+
+                    return;
+                }
+                $q->whereHas('pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $scopedUnitIds));
+            });
+
+        $summary = [
+            'tahap_1' => (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_DIAJUKAN)->where('current_step', 1)->count(),
+            'tahap_2' => (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_DIAJUKAN)->where('current_step', 2)->count(),
+            'tahap_3' => (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_DIAJUKAN)->where('current_step', 3)->count(),
+            'aktif_count' => (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_AKTIF)->count(),
+            'aktif_sisa' => (int) (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_AKTIF)->sum('sisa_pinjaman'),
+        ];
+
+        $items = (clone $baseQuery)
+            ->when($status !== '' && array_key_exists($status, PinjamanPegawai::STATUSES), fn ($q) => $q->where('status', $status))
+            ->when($tahap >= 1 && $tahap <= 3, fn ($q) => $q->where('status', PinjamanPegawai::STATUS_DIAJUKAN)->where('current_step', $tahap))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->whereHas('pegawai', fn ($pq) => $pq
+                    ->where('nama', 'like', "%{$search}%")
+                    ->orWhere('nip', 'like', "%{$search}%"));
+            })
+            ->orderByRaw("CASE WHEN status = 'diajukan' THEN 0 WHEN status = 'aktif' THEN 1 ELSE 2 END")
+            ->orderByDesc('created_at')
+            ->paginate(20)
+            ->withQueryString();
+
+        $canApproveMap = [];
+        foreach ($items as $it) {
+            $canApproveMap[$it->id] = $it->status === PinjamanPegawai::STATUS_DIAJUKAN
+                && $workflow->canApprove($user, $it, ApprovalWorkflowService::KODE_PINJAMAN);
+        }
+
+        return view('layouts.pages.pengajuan-pinjaman.index', [
+            'items' => $items,
+            'summary' => $summary,
+            'canApproveMap' => $canApproveMap,
+            'status' => $status,
+            'tahap' => $tahap,
+            'search' => $search,
+            'steps' => $workflow->stepsFor(ApprovalWorkflowService::KODE_PINJAMAN),
+        ]);
+    }
+
+    public function review(Request $request, PinjamanPegawai $pinjamanPegawai, ApprovalWorkflowService $workflow): RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'in:disetujui,ditolak'],
+            'catatan_validasi' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if ($pinjamanPegawai->status !== PinjamanPegawai::STATUS_DIAJUKAN) {
+            return redirect()->back()->with('error', 'Pengajuan pinjaman ini sudah diproses.');
+        }
+
+        $pinjamanPegawai->load('pegawai');
+        $result = $workflow->processDecision(
+            $pinjamanPegawai,
+            ApprovalWorkflowService::KODE_PINJAMAN,
+            $validated['action'],
+            isset($validated['catatan_validasi']) ? trim($validated['catatan_validasi']) ?: null : null,
+            $request->user(),
+        );
+
+        $msg = match (true) {
+            $validated['action'] === 'ditolak' => "Pengajuan pinjaman {$pinjamanPegawai->pegawai?->nama} ditolak pada {$result['step_name']}.",
+            $result['is_final'] => "Pengajuan pinjaman {$pinjamanPegawai->pegawai?->nama} disetujui final dan kini AKTIF (otomatis dipotong pada Slip Gaji).",
+            default => "Pengajuan pinjaman {$pinjamanPegawai->pegawai?->nama} lolos {$result['step_name']} dan diteruskan ke Tahap {$result['current_step']}/{$result['total_steps']}.",
+        };
+
+        ActivityLog::record(
+            Auth::user(),
+            'system',
+            'Verifikasi Pengajuan Pinjaman',
+            $msg,
+            $validated['action'] === 'ditolak' ? 'warning' : 'success',
+        );
+
+        return redirect()->route('pengajuan-pinjaman.index', $request->only(['status', 'tahap', 'q']))
+            ->with('success', $msg);
+    }
+
+    public function exportReport(Request $request): StreamedResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user->isSuperAdmin()
+            || $user->hasPermission('validasi.view')
+            || $user->hasPermission('payroll.view'),
+            403
+        );
+
+        $scopedUnitIds = $user->scopedUnitKerjaIds();
+        $rows = PinjamanPegawai::query()
+            ->with(['pegawai.unitKerja:id,nama', 'jenisPinjaman:id,nama', 'approvalLogs.approver:id,name'])
+            ->when(is_array($scopedUnitIds), function ($q) use ($scopedUnitIds): void {
+                if ($scopedUnitIds === []) {
+                    $q->whereRaw('1 = 0');
+
+                    return;
+                }
+                $q->whereHas('pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $scopedUnitIds));
+            })
+            ->orderByDesc('created_at')
+            ->get();
+
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Report Pinjaman Pegawai');
+        $sheet->fromArray([[
+            'No', 'NIP', 'Nama Pegawai', 'Unit Kerja', 'Jenis Pinjaman',
+            'Tgl Ajukan', 'Mulai Potong', 'Pokok (Rp)', 'Tenor (Bln)',
+            'Cicilan/Bln (Rp)', 'Sisa Pinjaman (Rp)', 'Status', 'Riwayat Verifikasi',
+        ]], null, 'A1');
+        $sheet->getStyle('A1:M1')->getFont()->setBold(true);
+
+        $line = 2;
+        foreach ($rows as $idx => $item) {
+            $history = $item->approvalLogs->map(fn ($l) => "T{$l->step_order}: ".ucfirst($l->action).' ('.$l->approver?->name.')')->implode(' | ');
+            $sheet->fromArray([[
+                $idx + 1,
+                $item->pegawai?->nip ?: '-',
+                $item->pegawai?->nama ?: '-',
+                $item->pegawai?->unitKerja?->nama ?: '-',
+                $item->jenisPinjaman?->nama ?: '-',
+                $item->tanggal_pinjam?->format('d/m/Y') ?: '-',
+                $item->mulai_potong_periode ?: '-',
+                $item->pokok_pinjaman,
+                $item->tenor_bulan,
+                $item->cicilan_per_bulan,
+                $item->sisa_pinjaman,
+                $item->statusLabel(),
+                $history ?: '-',
+            ]], null, 'A'.$line++);
+        }
+
+        foreach (range('A', 'M') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        $filename = 'report-pinjaman-pegawai-'.now('Asia/Jakarta')->format('Ymd-His').'.xlsx';
+
+        return response()->streamDownload(static function () use ($writer, $spreadsheet): void {
+            $writer->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+}

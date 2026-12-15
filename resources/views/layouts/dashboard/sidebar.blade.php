@@ -265,6 +265,15 @@
               </li>
               @endif
 
+              @if ($canPayrollView || $canValidasiView)
+              <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('pengajuan-pinjaman.*') ? 'active' : '' }}" href="{{ route('pengajuan-pinjaman.index') }}">
+                      <span class="nav-icon"><i class="bi bi-cash-stack"></i></span>
+                      <span class="nav-text">Pengajuan Pinjaman</span>
+                  </a>
+              </li>
+              @endif
+
               @if ($canPayrollView)
               <li class="nav-item has-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'active open' : '' }}">
                   <a class="nav-link {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'true' : 'false' }}">

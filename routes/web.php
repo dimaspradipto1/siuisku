@@ -52,6 +52,7 @@ use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PekerjaanController;
 use App\Http\Controllers\PengajuanCutiController;
 use App\Http\Controllers\PengajuanIzinController;
+use App\Http\Controllers\PengajuanPinjamanController;
 use App\Http\Controllers\PerguruanTinggiController;
 use App\Http\Controllers\PeriodeCutiController;
 use App\Http\Controllers\PresensiMesinController;
@@ -499,6 +500,13 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         });
     });
 
+    // Pengajuan & Report Pinjaman Pegawai (3 Tahap: Atasan Unit -> Keuangan -> WR II)
+    Route::prefix('pengajuan-pinjaman')->name('pengajuan-pinjaman.')->controller(PengajuanPinjamanController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('{pinjamanPegawai}/review', 'review')->name('review');
+        Route::get('export', 'exportReport')->name('export');
+    });
+
     // Portal Pegawai (Role Pengguna / Employee Self-Service)
     Route::prefix('portal')->name('portal.')->controller(PortalPegawaiController::class)->group(function () {
         Route::get('biodata', 'biodata')->name('biodata');
@@ -517,6 +525,8 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::get('slip-gaji', 'slipGajiIndex')->name('slip-gaji');
         Route::get('slip-gaji/{item}', 'slipGajiShow')->name('slip-gaji.show');
         Route::get('pinjaman', 'pinjamanSaya')->name('pinjaman');
+        Route::post('pinjaman', 'pinjamanStore')->name('pinjaman.store');
+        Route::get('pinjaman/{pinjamanPegawai}/dokumen', 'pinjamanDokumen')->name('pinjaman.dokumen');
         Route::get('dokumen', 'dokumen')->name('dokumen');
         Route::get('riwayat/{section?}', 'riwayat')->name('riwayat');
     });

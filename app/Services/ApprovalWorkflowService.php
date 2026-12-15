@@ -6,6 +6,7 @@ use App\Models\JenisValidasi;
 use App\Models\PengajuanApprovalLog;
 use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
+use App\Models\PinjamanPegawai;
 use App\Models\SettingValidasiStep;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -17,6 +18,8 @@ class ApprovalWorkflowService
     public const KODE_CUTI = 'C';
 
     public const KODE_IZIN = 'I';
+
+    public const KODE_PINJAMAN = 'PNJ';
 
     /**
      * @return Collection<int, SettingValidasiStep>
@@ -48,7 +51,7 @@ class ApprovalWorkflowService
         ];
     }
 
-    public function currentStepFor(PengajuanCuti|PengajuanIzin $pengajuan, string $kodeValidasi): ?SettingValidasiStep
+    public function currentStepFor(PengajuanCuti|PengajuanIzin|PinjamanPegawai $pengajuan, string $kodeValidasi): ?SettingValidasiStep
     {
         $steps = $this->stepsFor($kodeValidasi);
         if ($steps->isEmpty()) {
@@ -60,9 +63,13 @@ class ApprovalWorkflowService
         return $steps->get($index) ?? $steps->last();
     }
 
-    public function canApprove(User $validator, PengajuanCuti|PengajuanIzin $pengajuan, string $kodeValidasi): bool
+    public function canApprove(User $validator, PengajuanCuti|PengajuanIzin|PinjamanPegawai $pengajuan, string $kodeValidasi): bool
     {
-        if (! $validator->hasPermission('cuti.approve')) {
+        $hasBasePermission = $kodeValidasi === self::KODE_PINJAMAN
+            ? ($validator->hasPermission('validasi.approve') || $validator->hasPermission('payroll.approve') || $validator->hasPermission('payroll.process'))
+            : $validator->hasPermission('cuti.approve');
+
+        if (! $hasBasePermission) {
             return false;
         }
 
@@ -108,7 +115,7 @@ class ApprovalWorkflowService
      * @return array{final_status: string, current_step: int, total_steps: int, is_final: bool, step_name: string}
      */
     public function processDecision(
-        PengajuanCuti|PengajuanIzin $pengajuan,
+        PengajuanCuti|PengajuanIzin|PinjamanPegawai $pengajuan,
         string $kodeValidasi,
         string $action,
         ?string $note,
@@ -130,7 +137,10 @@ class ApprovalWorkflowService
         $now = now();
         $isFinalApproval = $action === 'disetujui' && $currentStepNum >= $totalSteps;
         $nextStepNum = ($action === 'disetujui' && ! $isFinalApproval) ? $currentStepNum + 1 : $currentStepNum;
-        $resultingStatus = ($action === 'disetujui' && ! $isFinalApproval) ? 'diajukan' : $action;
+        $finalApprovedStatus = $pengajuan instanceof PinjamanPegawai ? PinjamanPegawai::STATUS_AKTIF : 'disetujui';
+        $resultingStatus = ($action === 'disetujui')
+            ? ($isFinalApproval ? $finalApprovedStatus : 'diajukan')
+            : $action;
 
         if (Schema::hasTable('pengajuan_approval_logs')) {
             PengajuanApprovalLog::create([

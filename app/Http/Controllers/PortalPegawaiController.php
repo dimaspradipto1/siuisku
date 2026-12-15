@@ -9,6 +9,7 @@ use App\Models\GolonganDarah;
 use App\Models\JenisCuti;
 use App\Models\JenisIzin;
 use App\Models\JenisKehadiran;
+use App\Models\JenisPinjaman;
 use App\Models\KeluargaPegawai;
 use App\Models\PayrollItem;
 use App\Models\Pegawai;
@@ -29,6 +30,7 @@ use App\Models\RiwayatPekerjaan;
 use App\Models\RiwayatPendidikanFormal;
 use App\Models\StatusPernikahan;
 use App\Models\Suku;
+use App\Services\ApprovalWorkflowService;
 use App\Services\PengajuanCutiService;
 use App\Services\PengajuanIzinService;
 use Illuminate\Http\RedirectResponse;
@@ -621,18 +623,124 @@ class PortalPegawaiController extends Controller
     {
         $pegawai = $this->resolvePegawai($request);
         $items = collect();
+        $jenisPinjamans = collect();
+        if (Schema::hasTable('jenis_pinjamans')) {
+            $jenisPinjamans = JenisPinjaman::query()->where('is_active', true)->orderBy('nama')->get();
+            if ($jenisPinjamans->isEmpty()) {
+                $jenisPinjamans = JenisPinjaman::query()->orderBy('nama')->get();
+            }
+        }
+        $latestThp = 0;
+        $existingCicilan = 0;
 
         if ($pegawai && Schema::hasTable('pinjaman_pegawais')) {
             $items = PinjamanPegawai::query()
-                ->with('jenisPinjaman:id,kode,nama')
+                ->with(['jenisPinjaman:id,kode,nama', 'approvalLogs.approver:id,name'])
                 ->where('pegawai_id', $pegawai->id)
-                ->orderByDesc('tanggal_pinjam')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
                 ->get();
+
+            $existingCicilan = (int) $items
+                ->whereIn('status', [PinjamanPegawai::STATUS_AKTIF, PinjamanPegawai::STATUS_DIAJUKAN])
+                ->sum('cicilan_per_bulan');
+        }
+
+        if ($pegawai && Schema::hasTable('payroll_items')) {
+            $latestThp = (int) (PayrollItem::query()
+                ->where('pegawai_id', $pegawai->id)
+                ->latest('id')
+                ->value('take_home_pay') ?? 0);
         }
 
         return view('layouts.pages.portal.pinjaman', [
             'pegawai' => $pegawai,
             'items' => $items,
+            'jenisPinjamans' => $jenisPinjamans,
+            'latestThp' => $latestThp,
+            'existingCicilan' => $existingCicilan,
+        ]);
+    }
+
+    public function pinjamanStore(Request $request, ApprovalWorkflowService $workflow): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        abort_unless($pegawai !== null, 403, 'Akun Anda belum tertaut ke data pegawai.');
+
+        $validated = $request->validate([
+            'jenis_pinjaman_id' => ['required', 'exists:jenis_pinjamans,id'],
+            'pokok_pinjaman' => ['required', 'integer', 'min:100000', 'max:500000000'],
+            'tenor_bulan' => ['required', 'integer', 'min:1', 'max:120'],
+            'mulai_potong_periode' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'catatan' => ['required', 'string', 'max:1000'],
+            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+        ], [
+            'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
+            'dokumen.max' => 'Ukuran dokumen PDF maksimal 20 MB.',
+            'mulai_potong_periode.regex' => 'Format mulai potong harus YYYY-MM (contoh: 2027-01).',
+        ]);
+
+        $jenis = JenisPinjaman::findOrFail((int) $validated['jenis_pinjaman_id']);
+        if ($jenis->maks_tenor_bulan && (int) $validated['tenor_bulan'] > (int) $jenis->maks_tenor_bulan) {
+            throw ValidationException::withMessages([
+                'tenor_bulan' => "Tenor melebihi batas maksimal {$jenis->maks_tenor_bulan} bulan untuk {$jenis->nama}.",
+            ]);
+        }
+
+        $pokok = (int) $validated['pokok_pinjaman'];
+        $tenor = (int) $validated['tenor_bulan'];
+        $bunga = (float) ($jenis->bunga_persen ?? 0);
+        $totalDenganBunga = (int) round($pokok * (1 + ($bunga / 100)));
+        $cicilan = (int) ceil($totalDenganBunga / $tenor);
+
+        $dokumenPath = $request->hasFile('dokumen')
+            ? Storage::disk('local')->putFile("pinjaman/{$pegawai->id}", $request->file('dokumen'))
+            : null;
+
+        $stepMeta = $workflow->initialStepMeta(ApprovalWorkflowService::KODE_PINJAMAN);
+
+        PinjamanPegawai::create([
+            'pegawai_id' => $pegawai->id,
+            'jenis_pinjaman_id' => $jenis->id,
+            'tanggal_pinjam' => now('Asia/Jakarta')->toDateString(),
+            'mulai_potong_periode' => $validated['mulai_potong_periode'] ?: now('Asia/Jakarta')->addMonth()->format('Y-m'),
+            'pokok_pinjaman' => $pokok,
+            'tenor_bulan' => $tenor,
+            'cicilan_per_bulan' => $cicilan,
+            'total_terbayar' => 0,
+            'sisa_pinjaman' => $totalDenganBunga,
+            'status' => PinjamanPegawai::STATUS_DIAJUKAN,
+            'current_step' => $stepMeta['current_step'],
+            'total_steps' => $stepMeta['total_steps'],
+            'catatan' => trim($validated['catatan']),
+            'dokumen_path' => $dokumenPath,
+        ]);
+
+        return redirect()->route('portal.pinjaman')->with('success', 'Pengajuan pinjaman berhasil dikirim dan menunggu verifikasi Atasan Unit (Tahap 1/'.$stepMeta['total_steps'].').');
+    }
+
+    public function pinjamanDokumen(Request $request, PinjamanPegawai $pinjamanPegawai): BinaryFileResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $user = $request->user();
+        $isOwner = $pegawai !== null && (int) $pinjamanPegawai->pegawai_id === (int) $pegawai->id;
+        $canViewAsApprover = $user->isSuperAdmin()
+            || $user->hasPermission('payroll.view')
+            || $user->hasPermission('validasi.view');
+
+        if ($canViewAsApprover && ! $isOwner) {
+            $scopedUnits = $user->scopedUnitKerjaIds();
+            if (is_array($scopedUnits)) {
+                $targetUnitId = (int) ($pinjamanPegawai->pegawai?->unit_kerja_id ?? 0);
+                $canViewAsApprover = $targetUnitId > 0 && in_array($targetUnitId, $scopedUnits, true);
+            }
+        }
+
+        abort_unless($isOwner || $canViewAsApprover, 403);
+        abort_unless(is_string($pinjamanPegawai->dokumen_path) && Storage::disk('local')->exists($pinjamanPegawai->dokumen_path), 404);
+
+        return response()->file(Storage::disk('local')->path($pinjamanPegawai->dokumen_path), [
+            'Content-Type' => 'application/pdf',
         ]);
     }
 
