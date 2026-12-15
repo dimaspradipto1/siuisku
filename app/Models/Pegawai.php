@@ -110,6 +110,48 @@ class Pegawai extends Model
         return $this->belongsTo(UnitKerja::class);
     }
 
+    /**
+     * Filter pegawai yang termasuk dalam daftar unit kerja tertentu,
+     * baik melalui pegawais.unit_kerja_id, homebase_id, maupun plotting unit di user_roles.
+     *
+     * @param  array<int, int>  $unitIds
+     */
+    public function scopeInUnitKerjaIds(Builder $query, array $unitIds): Builder
+    {
+        if ($unitIds === []) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $q) use ($unitIds): void {
+            $q->whereIn('pegawais.unit_kerja_id', $unitIds)
+                ->orWhereHas('user.userRoles', fn (Builder $ur) => $ur->whereIn('unit_kerja_id', $unitIds));
+        });
+    }
+
+    /**
+     * Cek apakah pegawai ini berada di salah satu unit kerja (via unit_kerja_id atau user_roles).
+     *
+     * @param  array<int, int>  $unitIds
+     */
+    public function belongsToAnyUnitKerja(array $unitIds): bool
+    {
+        if ($unitIds === []) {
+            return false;
+        }
+
+        if ($this->unit_kerja_id && in_array((int) $this->unit_kerja_id, $unitIds, true)) {
+            return true;
+        }
+
+        if ($this->user_id) {
+            return $this->user()
+                ->whereHas('userRoles', fn (Builder $ur) => $ur->whereIn('unit_kerja_id', $unitIds))
+                ->exists();
+        }
+
+        return false;
+    }
+
     public function statusAktif(): BelongsTo
     {
         return $this->belongsTo(StatusAktif::class);

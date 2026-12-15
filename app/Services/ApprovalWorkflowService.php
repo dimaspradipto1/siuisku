@@ -80,8 +80,7 @@ class ApprovalWorkflowService
         // Unit scope enforcement for unit-scoped leaders
         $scopedUnits = $validator->scopedUnitKerjaIds();
         if (is_array($scopedUnits)) {
-            $pegawaiUnitId = (int) ($pengajuan->pegawai?->unit_kerja_id ?? 0);
-            if ($pegawaiUnitId === 0 || ! in_array($pegawaiUnitId, $scopedUnits, true)) {
+            if (! $pengajuan->pegawai?->belongsToAnyUnitKerja($scopedUnits)) {
                 return false;
             }
         }

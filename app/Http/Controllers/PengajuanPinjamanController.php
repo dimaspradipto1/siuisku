@@ -40,7 +40,7 @@ class PengajuanPinjamanController extends Controller
 
                     return;
                 }
-                $q->whereHas('pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $scopedUnitIds));
+                $q->whereHas('pegawai', fn ($pq) => $pq->inUnitKerjaIds($scopedUnitIds));
             });
 
         $summary = [
@@ -138,7 +138,7 @@ class PengajuanPinjamanController extends Controller
 
                     return;
                 }
-                $q->whereHas('pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $scopedUnitIds));
+                $q->whereHas('pegawai', fn ($pq) => $pq->inUnitKerjaIds($scopedUnitIds));
             })
             ->orderByDesc('created_at')
             ->get();

@@ -490,8 +490,7 @@ class PortalPegawaiController extends Controller
         if ($canViewAsApprover && ! $isOwner) {
             $scopedUnits = $request->user()->scopedUnitKerjaIds();
             if (is_array($scopedUnits)) {
-                $targetUnitId = (int) ($pengajuanCuti->pegawai?->unit_kerja_id ?? 0);
-                $canViewAsApprover = $targetUnitId > 0 && in_array($targetUnitId, $scopedUnits, true);
+                $canViewAsApprover = (bool) $pengajuanCuti->pegawai?->belongsToAnyUnitKerja($scopedUnits);
             }
         }
         abort_unless($isOwner || $canViewAsApprover, 403);
@@ -570,8 +569,7 @@ class PortalPegawaiController extends Controller
         if ($canViewAsApprover && ! $isOwner) {
             $scopedUnits = $request->user()->scopedUnitKerjaIds();
             if (is_array($scopedUnits)) {
-                $targetUnitId = (int) ($pengajuanIzin->pegawai?->unit_kerja_id ?? 0);
-                $canViewAsApprover = $targetUnitId > 0 && in_array($targetUnitId, $scopedUnits, true);
+                $canViewAsApprover = (bool) $pengajuanIzin->pegawai?->belongsToAnyUnitKerja($scopedUnits);
             }
         }
         abort_unless($isOwner || $canViewAsApprover, 403);
@@ -731,8 +729,7 @@ class PortalPegawaiController extends Controller
         if ($canViewAsApprover && ! $isOwner) {
             $scopedUnits = $user->scopedUnitKerjaIds();
             if (is_array($scopedUnits)) {
-                $targetUnitId = (int) ($pinjamanPegawai->pegawai?->unit_kerja_id ?? 0);
-                $canViewAsApprover = $targetUnitId > 0 && in_array($targetUnitId, $scopedUnits, true);
+                $canViewAsApprover = (bool) $pinjamanPegawai->pegawai?->belongsToAnyUnitKerja($scopedUnits);
             }
         }
 

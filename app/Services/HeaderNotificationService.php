@@ -59,7 +59,7 @@ class HeaderNotificationService
         // 1. Pengajuan Pinjaman menunggu persetujuan pada tahap user ini
         if ($canReviewPinjaman && Schema::hasTable('pinjaman_pegawais') && Route::has('pengajuan-pinjaman.index')) {
             $pendingPinjaman = PinjamanPegawai::query()
-                ->with(['pegawai:id,nama,unit_kerja_id', 'jenisPinjaman:id,nama'])
+                ->with(['pegawai:id,user_id,nama,unit_kerja_id', 'jenisPinjaman:id,nama'])
                 ->where('status', PinjamanPegawai::STATUS_DIAJUKAN)
                 ->when(is_array($scopedUnitIds), fn (Builder $q) => $this->applyUnitScope($q, $scopedUnitIds))
                 ->latest('updated_at')
@@ -91,7 +91,7 @@ class HeaderNotificationService
         // 2. Pengajuan Cuti menunggu persetujuan pada tahap user ini
         if ($canReviewCutiIzin && Schema::hasTable('pengajuan_cutis') && Route::has('pengajuan-cuti.index')) {
             $pendingCuti = PengajuanCuti::query()
-                ->with('pegawai:id,nama,unit_kerja_id')
+                ->with('pegawai:id,user_id,nama,unit_kerja_id')
                 ->where('status', PengajuanCuti::STATUS_DIAJUKAN)
                 ->when(is_array($scopedUnitIds), fn (Builder $q) => $this->applyUnitScope($q, $scopedUnitIds))
                 ->latest('updated_at')
@@ -122,7 +122,7 @@ class HeaderNotificationService
         // 3. Pengajuan Izin menunggu persetujuan pada tahap user ini
         if ($canReviewCutiIzin && Schema::hasTable('pengajuan_izins') && Route::has('pengajuan-izin.index')) {
             $pendingIzin = PengajuanIzin::query()
-                ->with('pegawai:id,nama,unit_kerja_id')
+                ->with('pegawai:id,user_id,nama,unit_kerja_id')
                 ->where('status', PengajuanIzin::STATUS_DIAJUKAN)
                 ->when(is_array($scopedUnitIds), fn (Builder $q) => $this->applyUnitScope($q, $scopedUnitIds))
                 ->latest('updated_at')
@@ -330,6 +330,6 @@ class HeaderNotificationService
             return;
         }
 
-        $query->whereHas('pegawai', fn (Builder $pq) => $pq->whereIn('unit_kerja_id', $scopedUnitIds));
+        $query->whereHas('pegawai', fn (Builder $pq) => $pq->inUnitKerjaIds($scopedUnitIds));
     }
 }

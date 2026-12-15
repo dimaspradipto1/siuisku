@@ -193,6 +193,10 @@ class User extends Authenticatable
             ->unique()
             ->values();
 
+        if ($rootUnitIds->isEmpty() && session('active_unit_kerja_id')) {
+            $rootUnitIds = collect([(int) session('active_unit_kerja_id')]);
+        }
+
         if ($rootUnitIds->isEmpty() && $this->pegawai?->unit_kerja_id) {
             $rootUnitIds = collect([(int) $this->pegawai->unit_kerja_id]);
         }

@@ -123,7 +123,15 @@ class PengajuanIzinDataTable extends DataTable
                     return;
                 }
 
-                $query->whereIn('pegawais.unit_kerja_id', $scopedUnitIds);
+                $query->where(function (QueryBuilder $q) use ($scopedUnitIds): void {
+                    $q->whereIn('pegawais.unit_kerja_id', $scopedUnitIds)
+                        ->orWhereExists(function ($sub) use ($scopedUnitIds): void {
+                            $sub->selectRaw('1')
+                                ->from('user_roles')
+                                ->whereColumn('user_roles.user_id', 'pegawais.user_id')
+                                ->whereIn('user_roles.unit_kerja_id', $scopedUnitIds);
+                        });
+                });
             })
             ->when(request()->integer('unit_kerja_id') > 0, fn (QueryBuilder $query) => $query
                 ->where('pegawais.unit_kerja_id', request()->integer('unit_kerja_id')))

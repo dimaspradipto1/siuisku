@@ -145,4 +145,49 @@ class PengajuanPinjamanWorkflowTest extends TestCase
             $notifService->forUser($staffUser)['items']->contains(fn ($n) => $n['title'] === 'Pengajuan Pinjaman Disetujui')
         );
     }
+
+    public function test_unit_leader_sees_and_approves_loan_when_staff_unit_is_only_on_user_roles(): void
+    {
+        $modul = Modul::firstOrCreate(['kode' => 'simpeg'], ['nama' => 'SIM Kepegawaian', 'is_active' => true]);
+        $unitLpti = UnitKerja::create(['kode' => 'LPTI-T', 'nama' => 'LPTI Test', 'jenis' => 'lembaga', 'urutan' => 1]);
+        $unitOther = UnitKerja::create(['kode' => 'FT-T', 'nama' => 'FT Test', 'jenis' => 'fakultas', 'urutan' => 2]);
+
+        $pValidasiView = Permission::firstOrCreate(['kode' => 'validasi.view'], ['nama' => 'Lihat Validasi', 'modul_kode' => 'simpeg', 'menu' => 'Validasi', 'aksi' => 'view']);
+        $pValidasiApprove = Permission::firstOrCreate(['kode' => 'validasi.approve'], ['nama' => 'Approve Validasi', 'modul_kode' => 'simpeg', 'menu' => 'Validasi', 'aksi' => 'approve']);
+
+        $roleAtasan = Role::firstOrCreate(['kode' => 'kepala_lembaga'], ['nama' => 'Kepala Lembaga / Biro', 'scope' => 'unit']);
+        $roleAtasan->permissions()->syncWithoutDetaching([$pValidasiView->id, $pValidasiApprove->id]);
+        $roleStaff = Role::firstOrCreate(['kode' => 'staff'], ['nama' => 'Staff', 'scope' => 'self']);
+
+        $jv = JenisValidasi::firstOrCreate(['kode' => 'PNJ'], ['nama' => 'Pengajuan Pinjaman Pegawai']);
+        SettingValidasiStep::create(['jenis_validasi_id' => $jv->id, 'urutan' => 1, 'nama' => 'Verifikasi Atasan Unit', 'role_id' => $roleAtasan->id]);
+
+        $staffUser = User::create(['name' => 'Staff LPTI', 'username' => 'stafflpti', 'email' => 'stafflpti@uis.ac.id', 'roles' => 'staff', 'password' => 'password']);
+        $kepalaLpti = User::create(['name' => 'Kepala LPTI', 'username' => 'kalptitest', 'email' => 'kalptitest@uis.ac.id', 'roles' => 'kepala_lembaga', 'password' => 'password']);
+
+        UserRole::create(['user_id' => $staffUser->id, 'role_id' => $roleStaff->id, 'unit_kerja_id' => $unitLpti->id, 'modul_id' => $modul->id]);
+        UserRole::create(['user_id' => $kepalaLpti->id, 'role_id' => $roleAtasan->id, 'unit_kerja_id' => $unitLpti->id, 'modul_id' => $modul->id]);
+
+        // Pegawai record has DIFFERENT/NULL unit_kerja_id, while user_roles has LPTI
+        $pegawai = Pegawai::create(['user_id' => $staffUser->id, 'unit_kerja_id' => $unitOther->id, 'nip' => '999001', 'nama' => 'Staff LPTI']);
+        $jenis = JenisPinjaman::create(['kode' => 'P-TEST', 'nama' => 'Pinjaman Test', 'maks_tenor_bulan' => 12, 'bunga_persen' => 0, 'is_active' => true]);
+
+        $this->actingAs($staffUser)->post(route('portal.pinjaman.store'), [
+            'jenis_pinjaman_id' => $jenis->id,
+            'pokok_pinjaman' => 2000000,
+            'tenor_bulan' => 6,
+            'mulai_potong_periode' => '2027-01',
+            'catatan' => 'Keperluan mendesak',
+        ])->assertRedirect(route('portal.pinjaman'));
+
+        $pinj = PinjamanPegawai::where('pegawai_id', $pegawai->id)->firstOrFail();
+
+        // Kepala LPTI MUST see it in index, notification, and be able to approve!
+        $this->actingAs($kepalaLpti)->get(route('pengajuan-pinjaman.index'))->assertOk()->assertSee('Staff LPTI');
+        $this->assertTrue(
+            app(HeaderNotificationService::class)->forUser($kepalaLpti)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman'))
+        );
+        $this->actingAs($kepalaLpti)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui'])->assertRedirect();
+        $this->assertSame(PinjamanPegawai::STATUS_AKTIF, $pinj->fresh()->status);
+    }
 }
