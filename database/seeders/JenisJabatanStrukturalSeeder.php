@@ -30,7 +30,7 @@ class JenisJabatanStrukturalSeeder extends Seeder
             ['kode' => 'KBBAUK', 'nama' => 'Ka. Biro Administrasi Umum dan Keuangan (BAUK)'],
             ['kode' => 'KBKAPP', 'nama' => 'Ka. Biro Kemahasiswaan, Alumni, Kerjasama, Perencanaan dan Pengembangan'],
             ['kode' => 'KPERP', 'nama' => 'Kepala Perpustakaan'],
-            ['kode' => 'KLPTI', 'nama' => 'Kepala ICT / LPTI'],
+            ['kode' => 'KLPTI', 'nama' => 'Kepala LPTI'],
             ['kode' => 'KLPPM', 'nama' => 'Ka. LPPM'],
             ['kode' => 'KLPMI', 'nama' => 'Ka. LPMI'],
 
@@ -87,7 +87,7 @@ class JenisJabatanStrukturalSeeder extends Seeder
             ['kode' => 'KBEAM', 'nama' => 'Kabid. Evaluasi dan Audit Mutu'],
 
             // 8. Kepala Divisi, Kepala Unit & Penunjang Akademik
-            ['kode' => 'DPSI', 'nama' => 'Divisi Pengembangan Sistem Informasi dan Aplikasi - ICT BAUK'],
+            ['kode' => 'DPSI', 'nama' => 'Divisi Pengembangan Sistem Informasi dan Aplikasi - LPTI'],
             ['kode' => 'DIJT', 'nama' => 'Divisi Infrastruktur, Jaringan, dan Layanan Troubleshooting'],
             ['kode' => 'KUPPMFT', 'nama' => 'Ka. UPPM Fakultas Teknik'],
             ['kode' => 'KLABFT', 'nama' => 'Ka. Laboratorium Fakultas Teknik'],

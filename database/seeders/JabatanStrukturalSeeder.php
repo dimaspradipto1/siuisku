@@ -67,7 +67,7 @@ class JabatanStrukturalSeeder extends Seeder
         $kaBaak = $upsert('KBBAAK', 'Ka. Biro Administrasi Akademik Kemahasiswaan (BAAK)', 'Ka. BAAK', $wr1->id, $unitBaak?->id);
         $upsert('KPERP', 'Kepala Perpustakaan', 'Ka. Perpus', $wr1->id, $unitPerpus?->id);
         $kaBauk = $upsert('KBBAUK', 'Ka. Biro Administrasi Umum dan Keuangan (BAUK)', 'Ka. BAUK', $wr2->id, $unitBauk?->id);
-        $upsert('KLPTI', 'Kepala ICT / LPTI', 'Ka. ICT', $wr2->id, $unitLpti?->id);
+        $upsert('KLPTI', 'Kepala LPTI', 'Ka. LPTI', $wr2->id, $unitLpti?->id);
         $kaBiro3 = $upsert('KBKAPP', 'Ka. Biro Kemahasiswaan, Alumni, Kerjasama, Perencanaan dan Pengembangan', 'Ka. Biro III', $wr3->id, $unitBiro3?->id);
         $kaLppm = $upsert('KLPPM', 'Ka. LPPM', 'Ka. LPPM', $rektor->id, $unitLppm?->id);
         $kaLpmi = $upsert('KLPMI', 'Ka. LPMI', 'Ka. LPMI', $rektor->id, $unitLpmi?->id);
