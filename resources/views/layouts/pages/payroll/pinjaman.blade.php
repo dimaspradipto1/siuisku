@@ -13,9 +13,16 @@
             <span class="breadcrumb-item active">Pinjaman Pegawai</span>
           </nav>
         </div>
-        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addPinjamanPegawaiModal">
-          <i class="fa-solid fa-plus me-1"></i>Catat Pinjaman
-        </button>
+        <div class="d-flex flex-wrap gap-2">
+          @if (Route::has('pengajuan-pinjaman.index'))
+            <a href="{{ route('pengajuan-pinjaman.index', ['status' => 'diajukan']) }}" class="btn btn-primary btn-sm">
+              <i class="bi bi-check2-circle me-1"></i>Verifikasi Pengajuan
+            </a>
+          @endif
+          <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addPinjamanPegawaiModal">
+            <i class="fa-solid fa-plus me-1"></i>Catat Pinjaman
+          </button>
+        </div>
       </div>
 
       @if (session('success'))<div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>@endif
@@ -40,12 +47,23 @@
                     <td class="text-end">Rp {{ number_format($item->pokok_pinjaman, 0, ',', '.') }}</td>
                     <td class="text-end">Rp {{ number_format($item->cicilan_per_bulan, 0, ',', '.') }} <small class="text-muted">({{ $item->tenor_bulan }}x)</small></td>
                     <td class="text-end fw-semibold text-danger">Rp {{ number_format($item->sisa_pinjaman, 0, ',', '.') }}</td>
-                    <td><span class="badge {{ $item->status === 'lunas' ? 'bg-success-subtle text-success' : ($item->status === 'aktif' ? 'bg-warning-subtle text-warning' : 'bg-secondary-subtle text-secondary') }}">{{ ucfirst($item->status) }}</span></td>
-                    <td class="text-center">
-                      <form action="{{ route('pinjaman-pegawai.destroy', $item) }}" method="POST" data-confirm="Hapus data pinjaman pegawai ini?" data-confirm-title="Hapus Pinjaman?" data-confirm-btn="Ya, Hapus">
-                        @csrf @method('DELETE')
-                        <button type="submit" class="btn btn-danger btn-sm btn-action-icon"><i class="fa-solid fa-trash-can"></i></button>
-                      </form>
+                    <td><span class="badge {{ $item->statusBadgeClass() }}">{{ $item->statusLabel() }}</span></td>
+                    <td class="text-center text-nowrap">
+                      <div class="d-inline-flex align-items-center justify-content-center gap-1">
+                        @if ($item->status === \App\Models\PinjamanPegawai::STATUS_DIAJUKAN && Route::has('pengajuan-pinjaman.index'))
+                          <a
+                            href="{{ route('pengajuan-pinjaman.index', ['status' => 'diajukan', 'tahap' => $item->current_step ?: 1]) }}"
+                            class="btn btn-success btn-sm text-white btn-action-icon"
+                            title="Buka Halaman Verifikasi / ACC"
+                          >
+                            <i class="bi bi-check2-circle"></i>
+                          </a>
+                        @endif
+                        <form action="{{ route('pinjaman-pegawai.destroy', $item) }}" method="POST" data-confirm="Hapus data pinjaman pegawai ini?" data-confirm-title="Hapus Pinjaman?" data-confirm-btn="Ya, Hapus">
+                          @csrf @method('DELETE')
+                          <button type="submit" class="btn btn-danger btn-sm btn-action-icon" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>
+                        </form>
+                      </div>
                     </td>
                   </tr>
                 @empty
