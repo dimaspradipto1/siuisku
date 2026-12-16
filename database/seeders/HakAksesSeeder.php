@@ -33,6 +33,24 @@ class HakAksesSeeder extends Seeder
                 'deskripsi' => 'Mengelola data pegawai, kehadiran, cuti, validasi, dan referensi kepegawaian.',
             ],
             [
+                'kode' => 'kabid_sdm',
+                'nama' => 'Kabid. SDM dan Umum',
+                'scope' => 'universitas',
+                'deskripsi' => 'Kepala Bidang SDM dan Umum — kelola penuh Data Pegawai se-universitas, Kehadiran, Cuti/Izin (ACC), Validasi Data, Referensi, & Manajemen User.',
+            ],
+            [
+                'kode' => 'operator_sdm',
+                'nama' => 'Operator SDM',
+                'scope' => 'universitas',
+                'deskripsi' => 'Operator SDM — operasional input & pembaruan Data Pegawai, Kehadiran, Cuti/Izin, Referensi, & Manajemen User se-universitas.',
+            ],
+            [
+                'kode' => 'staff_kepegawaian',
+                'nama' => 'Staff Kepegawaian',
+                'scope' => 'universitas',
+                'deskripsi' => 'Staff Kepegawaian — pengelolaan administrasi Data Pegawai, Kehadiran, Cuti/Izin, & monitoring Validasi Data se-universitas.',
+            ],
+            [
                 'kode' => 'pimpinan_universitas',
                 'nama' => 'Pimpinan Universitas',
                 'scope' => 'universitas',
@@ -126,15 +144,39 @@ class HakAksesSeeder extends Seeder
         // 3. Assign Default Permissions per Role
         $roles['super_admin']->permissions()->sync($allPermissionIds);
 
-        $roles['admin_kepegawaian']->permissions()->sync(
+        $sdmFullPerms = collect($permMap)->only([
+            'dashboard.view',
+            'pegawai.view', 'pegawai.create', 'pegawai.update', 'pegawai.delete',
+            'kehadiran.view', 'kehadiran.create', 'kehadiran.update', 'kehadiran.delete', 'kehadiran.approve',
+            'cuti.view', 'cuti.create', 'cuti.update', 'cuti.delete', 'cuti.approve',
+            'validasi.view', 'validasi.approve',
+            'referensi.view', 'referensi.create', 'referensi.update', 'referensi.delete',
+            'users.view', 'users.create', 'users.update',
+        ])->values()->all();
+
+        $roles['admin_kepegawaian']->permissions()->sync($sdmFullPerms);
+        $roles['kabid_sdm']->permissions()->sync($sdmFullPerms);
+
+        $roles['operator_sdm']->permissions()->sync(
             collect($permMap)->only([
                 'dashboard.view',
-                'pegawai.view', 'pegawai.create', 'pegawai.update', 'pegawai.delete',
-                'kehadiran.view', 'kehadiran.create', 'kehadiran.update', 'kehadiran.delete', 'kehadiran.approve',
-                'cuti.view', 'cuti.create', 'cuti.update', 'cuti.delete', 'cuti.approve',
-                'validasi.view', 'validasi.approve',
-                'referensi.view', 'referensi.create', 'referensi.update', 'referensi.delete',
+                'pegawai.view', 'pegawai.create', 'pegawai.update',
+                'kehadiran.view', 'kehadiran.create', 'kehadiran.update',
+                'cuti.view', 'cuti.create', 'cuti.update',
+                'validasi.view',
+                'referensi.view', 'referensi.create', 'referensi.update',
                 'users.view', 'users.create', 'users.update',
+            ])->values()->all()
+        );
+
+        $roles['staff_kepegawaian']->permissions()->sync(
+            collect($permMap)->only([
+                'dashboard.view',
+                'pegawai.view', 'pegawai.create', 'pegawai.update',
+                'kehadiran.view', 'kehadiran.create', 'kehadiran.update',
+                'cuti.view', 'cuti.create', 'cuti.update',
+                'validasi.view',
+                'referensi.view',
             ])->values()->all()
         );
 
