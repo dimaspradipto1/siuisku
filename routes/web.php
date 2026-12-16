@@ -528,6 +528,9 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('pinjaman', 'pinjamanStore')->name('pinjaman.store');
         Route::get('pinjaman/{pinjamanPegawai}/dokumen', 'pinjamanDokumen')->name('pinjaman.dokumen');
         Route::get('dokumen', 'dokumen')->name('dokumen');
+        Route::post('dokumen', 'dokumenStore')->name('dokumen.store');
+        Route::get('dokumen/{dokumenInternal}/file', 'dokumenFile')->name('dokumen.file');
+        Route::delete('dokumen/{dokumenInternal}', 'dokumenDestroy')->name('dokumen.destroy');
         Route::get('riwayat/{section?}', 'riwayat')->name('riwayat');
     });
 });

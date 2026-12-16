@@ -237,4 +237,57 @@ class PortalPegawaiTest extends TestCase
         $presensi->refresh();
         $this->assertNotNull($presensi->jam_pulang);
     }
+
+    public function test_staff_can_add_view_and_delete_own_dokumen_internal_only(): void
+    {
+        Storage::fake('local');
+
+        $staffA = User::create([
+            'name' => 'Dimas Pradipto',
+            'username' => 'dimasdoc',
+            'email' => 'dimasdoc@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password',
+        ]);
+        $staffB = User::create([
+            'name' => 'Staff Lain',
+            'username' => 'laindoc',
+            'email' => 'laindoc@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password',
+        ]);
+
+        Pegawai::create(['user_id' => $staffA->id, 'nip' => '111222', 'nama' => 'Dimas Pradipto']);
+        Pegawai::create(['user_id' => $staffB->id, 'nip' => '333444', 'nama' => 'Staff Lain']);
+
+        $pdf = UploadedFile::fake()->create('sk-tugas.pdf', 120, 'application/pdf');
+        $this->actingAs($staffA)
+            ->post(route('portal.dokumen.store'), [
+                'no_dokumen' => '012/ST/UIS/2026',
+                'nama_dokumen' => 'SK Panitia Wisuda 2026',
+                'tanggal_dokumen' => '2026-12-16',
+                'jenis_dokumen' => 'Surat Tugas',
+                'menu_referensi' => 'Penunjang Lain',
+                'tingkat' => 'Universitas',
+                'uraian_singkat' => 'Pelatihan Laravel',
+                'file' => $pdf,
+            ])
+            ->assertRedirect(route('portal.dokumen'));
+
+        $doc = \App\Models\DokumenInternal::where('user_id', $staffA->id)->firstOrFail();
+        Storage::disk('local')->assertExists($doc->file_path);
+
+        // Staff A sees own doc and can open file
+        $this->actingAs($staffA)->get(route('portal.dokumen'))->assertOk()->assertSee('SK Panitia Wisuda 2026');
+        $this->actingAs($staffA)->get(route('portal.dokumen.file', $doc))->assertOk();
+
+        // Staff B cannot see, open, or delete Staff A's doc
+        $this->actingAs($staffB)->get(route('portal.dokumen'))->assertOk()->assertDontSee('SK Panitia Wisuda 2026');
+        $this->actingAs($staffB)->get(route('portal.dokumen.file', $doc))->assertForbidden();
+        $this->actingAs($staffB)->delete(route('portal.dokumen.destroy', $doc))->assertForbidden();
+
+        // Staff A can delete own unapproved doc
+        $this->actingAs($staffA)->delete(route('portal.dokumen.destroy', $doc))->assertRedirect(route('portal.dokumen'));
+        $this->assertDatabaseMissing('dokumen_internals', ['id' => $doc->id]);
+    }
 }

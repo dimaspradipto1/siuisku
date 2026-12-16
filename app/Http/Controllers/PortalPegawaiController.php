@@ -744,19 +744,121 @@ class PortalPegawaiController extends Controller
     public function dokumen(Request $request): View
     {
         $pegawai = $this->resolvePegawai($request);
+        $user = $request->user();
         $items = collect();
 
         if (Schema::hasTable('dokumen_internals')) {
             $items = DokumenInternal::query()
-                ->latest('created_at')
-                ->limit(30)
+                ->where(function ($q) use ($user, $pegawai): void {
+                    $q->where('user_id', $user->id);
+                    if ($pegawai) {
+                        $q->orWhereHas('penerimas', fn ($pq) => $pq->where('pegawais.id', $pegawai->id));
+                    }
+                })
+                ->latest('tanggal_dokumen')
+                ->latest('id')
                 ->get();
         }
 
         return view('layouts.pages.portal.dokumen', [
             'pegawai' => $pegawai,
             'items' => $items,
+            'jenisOptions' => DokumenInternal::JENIS_DOKUMEN,
+            'menuOptions' => DokumenInternal::MENU_REFERENSI,
+            'tingkatOptions' => DokumenInternal::TINGKAT,
         ]);
+    }
+
+    public function dokumenStore(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $pegawai = $this->resolvePegawai($request);
+
+        $validated = $request->validate([
+            'no_dokumen' => ['required', 'string', 'max:100'],
+            'nama_dokumen' => ['required', 'string', 'max:255'],
+            'tanggal_dokumen' => ['required', 'date'],
+            'jenis_dokumen' => ['required', 'in:'.implode(',', DokumenInternal::JENIS_DOKUMEN)],
+            'menu_referensi' => ['required', 'in:'.implode(',', DokumenInternal::MENU_REFERENSI)],
+            'tingkat' => ['required', 'in:'.implode(',', DokumenInternal::TINGKAT)],
+            'uraian_singkat' => ['nullable', 'string', 'max:1000'],
+            'url_dokumen' => ['nullable', 'url', 'max:2048'],
+            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:20480'],
+        ], [
+            'no_dokumen.required' => 'Nomor dokumen wajib diisi.',
+            'nama_dokumen.required' => 'Nama / perihal dokumen wajib diisi.',
+            'tanggal_dokumen.required' => 'Tanggal dokumen wajib diisi.',
+            'file.mimes' => 'File lampiran harus berformat PDF, JPG, PNG, DOC, atau DOCX.',
+            'file.max' => 'Ukuran file lampiran maksimal 20 MB.',
+        ]);
+
+        $filePath = null;
+        $fileName = null;
+        if ($request->hasFile('file')) {
+            $uploaded = $request->file('file');
+            $filePath = Storage::disk('local')->putFile("dokumen-internal/{$user->id}", $uploaded);
+            $fileName = $uploaded->getClientOriginalName();
+        }
+
+        $doc = DokumenInternal::create([
+            'user_id' => $user->id,
+            'no_dokumen' => trim($validated['no_dokumen']),
+            'nama_dokumen' => trim($validated['nama_dokumen']),
+            'tanggal_dokumen' => $validated['tanggal_dokumen'],
+            'jenis_dokumen' => $validated['jenis_dokumen'],
+            'menu_referensi' => $validated['menu_referensi'],
+            'tingkat' => $validated['tingkat'],
+            'uraian_singkat' => isset($validated['uraian_singkat']) ? trim($validated['uraian_singkat']) ?: null : null,
+            'url_dokumen' => isset($validated['url_dokumen']) ? trim($validated['url_dokumen']) ?: null : null,
+            'status_dokumen' => 'Baru',
+            'file_path' => $filePath,
+            'file_name' => $fileName,
+        ]);
+
+        if ($pegawai && Schema::hasTable('dokumen_internal_pegawais')) {
+            $doc->penerimas()->syncWithoutDetaching([$pegawai->id]);
+        }
+
+        return redirect()
+            ->route('portal.dokumen')
+            ->with('success', 'Dokumen internal berhasil ditambahkan.');
+    }
+
+    public function dokumenFile(Request $request, DokumenInternal $dokumenInternal): BinaryFileResponse
+    {
+        $user = $request->user();
+        $pegawai = $this->resolvePegawai($request);
+
+        $isOwner = (int) $dokumenInternal->user_id === (int) $user->id;
+        $isRecipient = $pegawai !== null && $dokumenInternal->penerimas()->where('pegawais.id', $pegawai->id)->exists();
+        $isAdmin = $user->isSuperAdmin() || $user->hasPermission('pegawai.view');
+
+        abort_unless($isOwner || $isRecipient || $isAdmin, 403);
+        abort_unless(is_string($dokumenInternal->file_path) && Storage::disk('local')->exists($dokumenInternal->file_path), 404);
+
+        return response()->file(Storage::disk('local')->path($dokumenInternal->file_path));
+    }
+
+    public function dokumenDestroy(Request $request, DokumenInternal $dokumenInternal): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless((int) $dokumenInternal->user_id === (int) $user->id, 403, 'Anda hanya dapat menghapus dokumen milik sendiri.');
+
+        if ($dokumenInternal->status_dokumen === 'Disetujui') {
+            return redirect()
+                ->route('portal.dokumen')
+                ->with('error', 'Dokumen yang sudah disetujui tidak dapat dihapus.');
+        }
+
+        if (is_string($dokumenInternal->file_path) && Storage::disk('local')->exists($dokumenInternal->file_path)) {
+            Storage::disk('local')->delete($dokumenInternal->file_path);
+        }
+
+        $dokumenInternal->delete();
+
+        return redirect()
+            ->route('portal.dokumen')
+            ->with('success', 'Dokumen internal berhasil dihapus.');
     }
 
     public function riwayat(Request $request, string $section = 'monitoring'): View
