@@ -418,12 +418,7 @@
               @foreach ($defaultAssigned as $userRole)
                 <a href="{{ route('modul.masuk', $userRole) }}" class="role-card" data-role-link>
                   <div>
-                    <p class="role-title">
-                      {{ $userRole->displayTitle() }}
-                      @if ($userRole->role?->scope === 'self')
-                        <span class="badge bg-primary-subtle text-primary ms-1" style="font-size: 10px; font-weight: 600;">Portal Pribadi</span>
-                      @endif
-                    </p>
+                    <p class="role-title">{{ $userRole->displayTitle() }}</p>
                     <p class="role-unit">{{ $userRole->displayUnit() }}</p>
                   </div>
                   <i class="bi bi-chevron-right role-arrow"></i>
