@@ -25,7 +25,7 @@ class UnitKerjaSeeder extends Seeder
             ['kode' => 'BAAK', 'old' => null, 'nama' => 'Biro Administrasi Akademik Kemahasiswaan (BAAK)', 'jenis' => 'biro', 'urutan' => 3],
             ['kode' => 'PERPUS', 'old' => null, 'nama' => 'Perpustakaan', 'jenis' => 'unit', 'urutan' => 4],
             ['kode' => 'BAUK', 'old' => null, 'nama' => 'Biro Administrasi Umum dan Keuangan (BAUK)', 'jenis' => 'biro', 'urutan' => 5],
-            ['kode' => 'LPTI', 'old' => null, 'nama' => 'UPT Teknik Informasi dan Komunikasi (LPTI)', 'jenis' => 'lembaga', 'urutan' => 6],
+            ['kode' => 'LPTI', 'old' => null, 'nama' => 'Lembaga Pengembangan Teknologi Informasi (LPTI)', 'jenis' => 'lembaga', 'urutan' => 6],
             ['kode' => 'BKAKP', 'old' => null, 'nama' => 'Biro Kemahasiswaan, Alumni, Kerjasama, Perencanaan & Pengembangan', 'jenis' => 'biro', 'urutan' => 7],
             ['kode' => 'LPPM', 'old' => null, 'nama' => 'Lembaga Penelitian dan Pengabdian kepada Masyarakat (LPPM)', 'jenis' => 'lembaga', 'urutan' => 8],
             ['kode' => 'LPMI', 'old' => null, 'nama' => 'Lembaga Penjaminan Mutu Internal (LPMI)', 'jenis' => 'lembaga', 'urutan' => 9],
