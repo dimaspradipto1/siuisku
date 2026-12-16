@@ -344,8 +344,8 @@
             <img src="{{ asset('assets/img/logouis.png') }}" alt="Logo Universitas Ibnu Sina">
           </div>
           <div>
-            <p class="portal-brand-sub">Sistem Informasi SIUISKU</p>
-            <h1 class="portal-brand-title">UNIVERSITAS IBNU SINA</h1>
+            <h1 class="portal-brand-title">SIUISKU</h1>
+            <p class="portal-brand-sub">Universitas Ibnu Sina</p>
           </div>
         </div>
 
