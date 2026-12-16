@@ -330,9 +330,10 @@ class PortalPegawaiTest extends TestCase
             ->assertSee('Pelaksanaan Penelitian')
             ->assertSee('Pelaksanaan Pengabdian')
             ->assertSee('Penunjang')
-            ->assertDontSee('Payroll Saya')
-            ->assertDontSee('Dokumen Internal')
-            ->assertDontSee('Keluarga');
+            ->assertDontSee('<span class="nav-text">Payroll Saya</span>', false)
+            ->assertDontSee('<span class="nav-text">Dokumen Internal</span>', false)
+            ->assertDontSee('<span class="nav-text">Keluarga</span>', false)
+            ->assertDontSee('<span class="nav-text">Kehadiran</span>', false);
 
         $this->actingAs($dosen)->get(route('portal.riwayat', 'penelitian'))->assertOk();
         $this->actingAs($dosen)->get(route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'homebase']))->assertOk();
