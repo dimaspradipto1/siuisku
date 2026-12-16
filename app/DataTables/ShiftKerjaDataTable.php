@@ -71,7 +71,7 @@ class ShiftKerjaDataTable extends DataTable
 
                 if ($canDelete) {
                     $actions .= '
-                        <form action="'.e($deleteUrl).'" method="POST" class="d-inline m-0" onsubmit="return confirm(\'Yakin ingin menghapus shift kerja ini?\')">
+                        <form action="'.e($deleteUrl).'" method="POST" class="d-inline m-0" data-confirm="Yakin ingin menghapus shift kerja ini?" data-confirm-title="Konfirmasi Hapus" data-confirm-btn="Ya, Hapus">
                             '.$csrf.$method.'
                             <button type="submit"
                                 class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center p-0"

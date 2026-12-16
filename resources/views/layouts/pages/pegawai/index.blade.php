@@ -413,8 +413,30 @@
       });
       const selectedCount = selectedPegawaiIds.size;
 
-      if (selectedCount > 0 && !confirm(`Yakin ingin menghapus ${selectedCount} data pegawai terpilih?`)) {
+      if (selectedCount > 0 && this.dataset.confirmed !== 'true') {
         event.preventDefault();
+        const formEl = this;
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            title: 'Hapus Data Pegawai?',
+            text: `Yakin ingin menghapus ${selectedCount} data pegawai terpilih beserta seluruh data terkaitnya?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal',
+            reverseButtons: true,
+          }).then((result) => {
+            if (result.isConfirmed) {
+              formEl.dataset.confirmed = 'true';
+              formEl.submit();
+            }
+          });
+        } else if (window.confirm(`Yakin ingin menghapus ${selectedCount} data pegawai terpilih?`)) {
+          formEl.dataset.confirmed = 'true';
+          formEl.submit();
+        }
       }
     });
 

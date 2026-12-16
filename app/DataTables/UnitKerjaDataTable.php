@@ -39,7 +39,7 @@ class UnitKerjaDataTable extends DataTable
                 return '
                     <div class="d-inline-flex align-items-center justify-content-center gap-1 flex-nowrap">
                         <a href="'.route('unit-kerja.edit', $row->id).'" class="btn btn-sm btn-warning text-white d-inline-flex align-items-center justify-content-center p-0" style="'.$btnStyle.'" title="Edit"><i class="fa-solid fa-pen-to-square"></i></a>
-                        <form action="'.route('unit-kerja.destroy', $row->id).'" method="POST" style="display: inline" class="form-action-delete" onsubmit="return confirm(\'Yakin ingin menghapus unit '.e($row->nama).'?\')">
+                        <form action="'.route('unit-kerja.destroy', $row->id).'" method="POST" style="display: inline" class="form-action-delete" data-confirm="Yakin ingin menghapus unit '.e($row->nama).'?" data-confirm-title="Konfirmasi Hapus" data-confirm-btn="Ya, Hapus">
                             '.csrf_field().'
                             '.method_field('DELETE').'
                             <button type="submit" class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center p-0" style="'.$btnStyle.'" title="Hapus"><i class="fa-solid fa-trash"></i></button>

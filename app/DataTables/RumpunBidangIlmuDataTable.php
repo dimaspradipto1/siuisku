@@ -55,7 +55,7 @@ class RumpunBidangIlmuDataTable extends DataTable
                             data-action="' . e($updateUrl) . '">
                             <i class="fa-solid fa-pen-to-square"></i>
                         </button>
-                        <form action="' . e($deleteUrl) . '" method="POST" class="d-inline m-0" onsubmit="return confirm(\'Yakin ingin menghapus rumpun bidang ilmu ini?\')">
+                        <form action="' . e($deleteUrl) . '" method="POST" class="d-inline m-0" data-confirm="Yakin ingin menghapus rumpun bidang ilmu ini?" data-confirm-title="Konfirmasi Hapus" data-confirm-btn="Ya, Hapus">
                             ' . $csrf . $method . '
                             <button type="submit"
                                 class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center p-0"

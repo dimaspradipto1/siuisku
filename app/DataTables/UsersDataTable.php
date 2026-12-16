@@ -68,7 +68,7 @@ class UsersDataTable extends DataTable
 
                 if (Auth::id() !== $user->id) {
                     $deleteForm = '
-                        <form action="'.route('users.destroy', $user->id).'" method="POST" style="display: inline" class="form-action-delete" onsubmit="return confirm(\'Yakin ingin menghapus user '.e($user->name).'?\')">
+                        <form action="'.route('users.destroy', $user->id).'" method="POST" style="display: inline" class="form-action-delete" data-confirm="Yakin ingin menghapus user '.e($user->name).'?" data-confirm-title="Konfirmasi Hapus" data-confirm-btn="Ya, Hapus">
                             '.csrf_field().'
                             '.method_field('DELETE').'
                             <button type="submit" class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center p-0" style="'.$btnStyle.'" title="Hapus Pengguna"><i class="fa-solid fa-trash"></i></button>

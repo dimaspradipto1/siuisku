@@ -395,4 +395,50 @@ class Pegawai extends Model
             || $this->jatahCutis()->exists()
             || $this->bawahans()->exists();
     }
+
+    /**
+     * Hapus pegawai beserta seluruh data turunan (riwayat, cuti, izin, kehadiran, payroll)
+     * secara aman di dalam transaksi database agar tidak terbentur foreign key restrict.
+     */
+    public function purgeWithDependentRecords(): void
+    {
+        $this->bawahans()->update(['atasan_pegawai_id' => null]);
+        $this->dokumenInternals()->detach();
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('dokumen_internals')) {
+            \Illuminate\Support\Facades\DB::table('dokumen_internals')
+                ->where('pejabat_penetap_id', $this->id)
+                ->update(['pejabat_penetap_id' => null]);
+            \Illuminate\Support\Facades\DB::table('dokumen_internals')
+                ->where('validator_id', $this->id)
+                ->update(['validator_id' => null]);
+        }
+
+        $this->pengajuanCutis()->delete();
+        $this->pengajuanIzins()->delete();
+        $this->jatahCutis()->delete();
+        $this->presensiHarians()->delete();
+        $this->presensiMesins()->delete();
+        $this->riwayats()->delete();
+        $this->keluargas()->delete();
+        $this->riwayatHomebases()->delete();
+        $this->riwayatPangkats()->delete();
+        $this->riwayatKlasifikasiSdms()->delete();
+        $this->riwayatJabatanFungsionals()->delete();
+        $this->riwayatJabatanStrukturals()->delete();
+        $this->riwayatHubunganKerjas()->delete();
+        $this->riwayatPendidikanFormals()->delete();
+        $this->riwayatDiklats()->delete();
+        $this->riwayatPekerjaans()->delete();
+        $this->riwayatPenghargaans()->delete();
+        $this->riwayatPelanggarans()->delete();
+
+        foreach (['pinjaman_pegawais', 'payroll_items', 'pegawai_payroll_profiles'] as $table) {
+            if (\Illuminate\Support\Facades\Schema::hasTable($table)) {
+                \Illuminate\Support\Facades\DB::table($table)->where('pegawai_id', $this->id)->delete();
+            }
+        }
+
+        $this->delete();
+    }
 }

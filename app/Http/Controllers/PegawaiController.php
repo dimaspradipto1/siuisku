@@ -213,14 +213,12 @@ class PegawaiController extends Controller
 
     public function destroy(Pegawai $pegawai): RedirectResponse
     {
-        if ($pegawai->hasDependentRecords()) {
-            return redirect()
-                ->route('pegawai.index')
-                ->with('error', 'Pegawai tidak dapat dihapus karena masih memiliki riwayat, dokumen, cuti, atau data kehadiran.');
-        }
-
         $filePaths = $this->filePaths($pegawai);
-        $pegawai->delete();
+
+        DB::transaction(function () use ($pegawai): void {
+            $pegawai->purgeWithDependentRecords();
+        });
+
         $this->deleteStoredFiles($filePaths);
 
         return redirect()
@@ -255,16 +253,10 @@ class PegawaiController extends Controller
                 ]);
             }
 
-            foreach ($pegawais as $pegawai) {
-                if ($pegawai->hasDependentRecords()) {
-                    return null;
-                }
-            }
-
             $filePaths = [];
             foreach ($pegawais as $pegawai) {
                 $filePaths = array_merge($filePaths, $this->filePaths($pegawai));
-                $pegawai->delete();
+                $pegawai->purgeWithDependentRecords();
             }
 
             return [

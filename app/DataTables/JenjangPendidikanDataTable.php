@@ -57,7 +57,7 @@ class JenjangPendidikanDataTable extends DataTable
                             data-action="' . e($updateUrl) . '">
                             <i class="fa-solid fa-pen-to-square"></i>
                         </button>
-                        <form action="' . e($deleteUrl) . '" method="POST" class="d-inline m-0" onsubmit="return confirm(\'Yakin ingin menghapus jenjang pendidikan ini?\')">
+                        <form action="' . e($deleteUrl) . '" method="POST" class="d-inline m-0" data-confirm="Yakin ingin menghapus jenjang pendidikan ini?" data-confirm-title="Konfirmasi Hapus" data-confirm-btn="Ya, Hapus">
                             ' . $csrf . $method . '
                             <button type="submit"
                                 class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center p-0"

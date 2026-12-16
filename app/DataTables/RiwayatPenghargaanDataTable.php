@@ -41,7 +41,7 @@ class RiwayatPenghargaanDataTable extends DataTable
                 if ($this->canDelete) {
                     $deleteUrl = route('riwayat-penghargaan.destroy', $riwayat);
                     $actions[] = '<form action="'.e($deleteUrl).'" method="POST" class="d-inline m-0"'
-                        .' onsubmit="return confirm(\'Yakin ingin menghapus penghargaan ini?\')">'
+                        .' data-confirm="Yakin ingin menghapus penghargaan ini?" data-confirm-title="Konfirmasi Hapus" data-confirm-btn="Ya, Hapus">'
                         .csrf_field().method_field('DELETE')
                         .'<button type="submit" class="btn btn-sm btn-danger btn-action-icon" title="Hapus penghargaan">'
                         .'<i class="fa-solid fa-trash-can"></i></button>'

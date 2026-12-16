@@ -46,7 +46,7 @@ class DokumenInternalDataTable extends DataTable
                 if ($this->canDelete) {
                     $deleteUrl = route('dokumen-internal.destroy', $dokumenInternal);
                     $actions[] = '<form action="'.e($deleteUrl).'" method="POST" class="d-inline m-0"'
-                        .' onsubmit="return confirm(\'Yakin ingin menghapus dokumen ini?\')">'
+                        .' data-confirm="Yakin ingin menghapus dokumen ini?" data-confirm-title="Konfirmasi Hapus" data-confirm-btn="Ya, Hapus">'
                         .csrf_field().method_field('DELETE')
                         .'<button type="submit" class="btn btn-sm btn-danger btn-action-icon" title="Hapus dokumen">'
                         .'<i class="fa-solid fa-trash-can"></i></button>'

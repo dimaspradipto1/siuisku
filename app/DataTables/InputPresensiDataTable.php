@@ -62,7 +62,7 @@ class InputPresensiDataTable extends DataTable
 
                 if ($canDelete && $pegawai->presensi_harian_id) {
                     $actions .= '
-                        <form action="'.e(route('input-presensi.destroy', $pegawai->presensi_harian_id)).'" method="POST" class="d-inline m-0" onsubmit="return confirm(\'Yakin ingin menghapus input presensi ini?\')">
+                        <form action="'.e(route('input-presensi.destroy', $pegawai->presensi_harian_id)).'" method="POST" class="d-inline m-0" data-confirm="Yakin ingin menghapus input presensi ini?" data-confirm-title="Konfirmasi Hapus" data-confirm-btn="Ya, Hapus">
                             '.csrf_field().method_field('DELETE').'
                             <button type="submit"
                                 class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center p-0"

@@ -829,10 +829,10 @@ class PegawaiTest extends TestCase
                 'pegawai_ids' => [$availablePegawai->id, $pegawaiWithHistory->id],
             ])
             ->assertRedirect(route('pegawai.index'))
-            ->assertSessionHas('error', 'Tidak ada data yang dihapus. Salah satu pegawai masih memiliki data terkait.');
+            ->assertSessionHas('success', '2 data pegawai yang dipilih berhasil dihapus.');
 
-        $this->assertModelExists($availablePegawai);
-        $this->assertModelExists($pegawaiWithHistory);
+        $this->assertModelMissing($availablePegawai);
+        $this->assertModelMissing($pegawaiWithHistory);
     }
 
     public function test_bulk_delete_rejects_empty_duplicate_and_unknown_employee_selections(): void

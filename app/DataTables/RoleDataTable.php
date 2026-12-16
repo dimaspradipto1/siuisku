@@ -37,7 +37,7 @@ class RoleDataTable extends DataTable
 
                 if ($role->kode !== 'super_admin') {
                     $deleteForm = '
-                        <form action="'.route('hak-akses.destroy', $role->id).'" method="POST" style="display: inline" class="form-action-delete" onsubmit="return confirm(\'Yakin ingin menghapus role '.e($role->nama).'?\')">
+                        <form action="'.route('hak-akses.destroy', $role->id).'" method="POST" style="display: inline" class="form-action-delete" data-confirm="Yakin ingin menghapus role '.e($role->nama).'?" data-confirm-title="Konfirmasi Hapus" data-confirm-btn="Ya, Hapus">
                             '.csrf_field().'
                             '.method_field('DELETE').'
                             <button type="submit" class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center p-0" style="'.$btnStyle.'" title="Hapus Role"><i class="fa-solid fa-trash"></i></button>

@@ -58,7 +58,7 @@ class PegawaiDataTable extends DataTable
                 }
 
                 if ($user->hasPermission('pegawai.delete')) {
-                    $buttons .= '<form action="'.e(route('pegawai.destroy', $pegawai)).'" method="POST" class="d-inline" onsubmit="return confirm(\'Yakin ingin menghapus data pegawai ini?\')">'
+                    $buttons .= '<form action="'.e(route('pegawai.destroy', $pegawai)).'" method="POST" class="d-inline" data-confirm="Yakin ingin menghapus data pegawai '.e($pegawai->nama).'? Seluruh riwayat dan data terkait pegawai ini akan ikut dihapus." data-confirm-title="Hapus Data Pegawai?" data-confirm-btn="Ya, Hapus">'
                         .csrf_field()
                         .method_field('DELETE')
                         .'<button type="submit" class="btn btn-danger btn-sm btn-action-icon" title="Hapus pegawai" aria-label="Hapus pegawai"><i class="fa-solid fa-trash-can"></i></button></form>';
