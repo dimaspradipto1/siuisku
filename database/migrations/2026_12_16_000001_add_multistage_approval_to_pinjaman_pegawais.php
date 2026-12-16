@@ -10,6 +10,10 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasTable('pinjaman_pegawais')) {
+            if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true) && Schema::hasColumn('pinjaman_pegawais', 'status')) {
+                DB::statement("ALTER TABLE `pinjaman_pegawais` MODIFY COLUMN `status` VARCHAR(30) NOT NULL DEFAULT 'diajukan'");
+            }
+
             Schema::table('pinjaman_pegawais', function (Blueprint $table): void {
                 if (! Schema::hasColumn('pinjaman_pegawais', 'dokumen_path')) {
                     $table->string('dokumen_path')->nullable()->after('catatan');
@@ -76,6 +80,10 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasTable('pinjaman_pegawais')) {
+            if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true) && Schema::hasColumn('pinjaman_pegawais', 'status')) {
+                DB::statement("ALTER TABLE `pinjaman_pegawais` MODIFY COLUMN `status` VARCHAR(30) NOT NULL DEFAULT 'diajukan'");
+            }
+
             Schema::table('pinjaman_pegawais', function (Blueprint $table): void {
                 if (Schema::hasColumn('pinjaman_pegawais', 'validated_by')) {
                     $table->dropConstrainedForeignId('validated_by');
