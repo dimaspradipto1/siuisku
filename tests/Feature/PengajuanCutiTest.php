@@ -416,7 +416,7 @@ class PengajuanCutiTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonPath(
                 'errors.selected_ids.0',
-                "Pengajuan NIP {$pegawaiKedua->nip} bukan berstatus Diajukan.",
+                "Pengajuan NUP {$pegawaiKedua->nip} bukan berstatus Diajukan.",
             );
 
         $this->assertSame(PengajuanCuti::STATUS_DIAJUKAN, $pending->refresh()->status);

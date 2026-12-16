@@ -6,12 +6,35 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('pegawais', function (Blueprint $table) {
+        if (! Schema::hasTable('pegawais')) {
+            Schema::create('pegawais', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('user_id')
+                ->nullable()
+                ->constrained('users')
+                ->nullOnDelete();
+            $table->string('nip', 30)->nullable()->unique();
+            $table->string('nidn', 30)->nullable();
+            $table->string('nama', 150);
+            $table->foreignId('unit_kerja_id')
+                ->nullable()
+                ->constrained('unit_kerjas')
+                ->nullOnDelete();
+            $table->foreignId('status_aktif_id')
+                ->nullable()
+                ->constrained('status_aktifs')
+                ->nullOnDelete();
+            $table->foreignId('hubungan_kerja_id')
+                ->nullable()
+                ->constrained('hubungan_kerjas')
+                ->nullOnDelete();
+            $table->foreignId('jabatan_fungsional_id')
+                ->nullable()
+                ->constrained('jabatan_fungsionals')
+                ->nullOnDelete();
+                        $table->foreignId('klasifikasi_sdm_id')->nullable()->constrained('klasifikasi_sdms')->nullOnDelete();
             $table->string('nuptk', 30)->nullable();
             $table->string('gelar_depan', 80)->nullable();
             $table->string('gelar_belakang', 150)->nullable();
@@ -22,13 +45,11 @@ return new class extends Migration
             $table->date('tanggal_lahir')->nullable();
             $table->foreignId('status_pernikahan_id')->nullable()->constrained('status_pernikahans')->nullOnDelete();
             $table->string('foto_path')->nullable();
-
             $table->boolean('terhubung_sister')->default(false);
             $table->string('email_perguruan_tinggi', 150)->nullable();
             $table->string('no_akun_finger', 50)->nullable();
             $table->foreignId('jabatan_struktural_id')->nullable()->constrained('jabatan_strukturals')->nullOnDelete();
             $table->foreignId('atasan_pegawai_id')->nullable()->constrained('pegawais')->nullOnDelete();
-
             $table->string('no_sertifikasi', 100)->nullable();
             $table->string('file_sertifikasi_dosen')->nullable();
             $table->foreignId('alamat_provinsi_id')->nullable()->constrained('provinsis')->nullOnDelete();
@@ -40,7 +61,6 @@ return new class extends Migration
             $table->string('no_telepon', 30)->nullable();
             $table->string('no_telepon_kantor', 30)->nullable();
             $table->string('no_hp_utama', 30)->nullable();
-
             $table->string('kepemilikan_no_hp_utama', 50)->nullable();
             $table->string('email_pribadi', 150)->nullable();
             $table->string('no_ktp', 30)->nullable();
@@ -54,13 +74,11 @@ return new class extends Migration
             $table->foreignId('suku_id')->nullable()->constrained('sukus')->nullOnDelete();
             $table->string('file_ktp')->nullable();
             $table->string('file_kk')->nullable();
-
             $table->foreignId('bank_id')->nullable()->constrained('banks')->nullOnDelete();
             $table->string('no_rekening', 60)->nullable();
             $table->string('atas_nama_rekening', 150)->nullable();
             $table->string('cabang_bank', 150)->nullable();
             $table->string('file_rekening')->nullable();
-
             $table->string('karpeg', 100)->nullable();
             $table->string('file_karpeg')->nullable();
             $table->string('npwp', 30)->nullable();
@@ -71,80 +89,47 @@ return new class extends Migration
             $table->string('file_bpjs')->nullable();
             $table->string('file_bpjs_ketenagakerjaan')->nullable();
             $table->string('file_bpjs_pensiun')->nullable();
-
             $table->foreignId('golongan_darah_id')->nullable()->constrained('golongan_darahs')->nullOnDelete();
             $table->unsignedSmallInteger('tinggi_badan_cm')->nullable();
             $table->decimal('berat_badan_kg', 5, 2)->nullable();
             $table->string('file_tanda_tangan')->nullable();
-        });
+            $table->timestamps();
+            });
+        }
+
+        if (! Schema::hasTable('keluarga_pegawais')) {
+            Schema::create('keluarga_pegawais', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('pegawai_id')
+                ->constrained('pegawais')
+                ->cascadeOnDelete();
+            $table->string('hubungan', 20)->default('pasangan'); // pasangan, anak, orang_tua
+            $table->string('nama', 150);
+            $table->string('jenis_kelamin', 1)->nullable(); // L / P
+            $table->string('tempat_lahir', 100)->nullable();
+            $table->date('tanggal_lahir')->nullable();
+            $table->string('kartu_nikah', 80)->nullable();
+            $table->string('status_hubungan', 60)->nullable();
+            $table->string('pekerjaan', 100)->nullable();
+            $table->date('tanggal_diajukan')->nullable();
+            $table->string('status', 20)->default('diajukan'); // draft, diajukan, disetujui, ditolak
+            $table->text('catatan_validasi')->nullable();
+            $table->foreignId('validated_by')
+                ->nullable()
+                ->constrained('users')
+                ->nullOnDelete();
+            $table->timestamp('validated_at')->nullable();
+            $table->timestamps();
+
+            $table->index(['hubungan', 'status']);
+            $table->index(['pegawai_id', 'hubungan']);
+            });
+        }
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('pegawais', function (Blueprint $table) {
-            $table->dropConstrainedForeignId('agama_id');
-            $table->dropConstrainedForeignId('status_pernikahan_id');
-            $table->dropConstrainedForeignId('jabatan_struktural_id');
-            $table->dropConstrainedForeignId('atasan_pegawai_id');
-            $table->dropConstrainedForeignId('alamat_provinsi_id');
-            $table->dropConstrainedForeignId('alamat_kabupaten_kota_id');
-            $table->dropConstrainedForeignId('alamat_kecamatan_id');
-            $table->dropConstrainedForeignId('negara_id');
-            $table->dropConstrainedForeignId('ktp_provinsi_id');
-            $table->dropConstrainedForeignId('ktp_kabupaten_kota_id');
-            $table->dropConstrainedForeignId('ktp_kecamatan_id');
-            $table->dropConstrainedForeignId('suku_id');
-            $table->dropConstrainedForeignId('bank_id');
-            $table->dropConstrainedForeignId('golongan_darah_id');
-            $table->dropColumn([
-                'nuptk',
-                'gelar_depan',
-                'gelar_belakang',
-                'tentang_dosen',
-                'jenis_kelamin',
-                'tempat_lahir',
-                'tanggal_lahir',
-                'foto_path',
-                'terhubung_sister',
-                'email_perguruan_tinggi',
-                'no_akun_finger',
-                'no_sertifikasi',
-                'file_sertifikasi_dosen',
-                'alamat_jalan',
-                'kode_pos',
-                'jarak_rumah_km',
-                'no_telepon',
-                'no_telepon_kantor',
-                'no_hp_utama',
-                'kepemilikan_no_hp_utama',
-                'email_pribadi',
-                'no_ktp',
-                'no_kk',
-                'alamat_ktp',
-                'kode_pos_ktp',
-                'file_ktp',
-                'file_kk',
-                'no_rekening',
-                'atas_nama_rekening',
-                'cabang_bank',
-                'file_rekening',
-                'karpeg',
-                'file_karpeg',
-                'npwp',
-                'file_npwp',
-                'no_bpjs',
-                'no_bpjs_ketenagakerjaan',
-                'no_bpjs_pensiun',
-                'file_bpjs',
-                'file_bpjs_ketenagakerjaan',
-                'file_bpjs_pensiun',
-                'tinggi_badan_cm',
-                'berat_badan_kg',
-                'file_tanda_tangan',
-            ]);
-        });
+        Schema::dropIfExists('keluarga_pegawais');
+        Schema::dropIfExists('pegawais');
     }
 };

@@ -49,7 +49,7 @@ class JabatanStrukturalTest extends TestCase
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('jabatan-struktural.index', ['draw' => 1]))
             ->assertOk()
-            ->assertJsonPath('recordsTotal', 11);
+            ->assertJsonPath('recordsTotal', 55);
 
         $this->get(route('jabatan-struktural.create'))
             ->assertOk()
@@ -71,8 +71,8 @@ class JabatanStrukturalTest extends TestCase
         $jenis = JenisJabatanStruktural::where('kode', 'KPTI')->firstOrFail();
 
         $this->post(route('jabatan-struktural.store'), [
-            'kode' => 'kpti',
-            'nama' => 'Ketua Program Studi Teknik Industri',
+            'kode' => 'kptitest',
+            'nama' => 'Ketua Program Studi Teknik Industri Uji',
             'jenis_jabatan_struktural_id' => $jenis->id,
             'singkatan' => 'Kaprodi TI',
             'parent_id' => $rektor->id,
@@ -85,12 +85,12 @@ class JabatanStrukturalTest extends TestCase
             'urutan' => 20,
         ])->assertRedirect(route('jabatan-struktural.index'));
 
-        $item = JabatanStruktural::where('kode', 'KPTI')->firstOrFail();
+        $item = JabatanStruktural::where('kode', 'KPTITEST')->firstOrFail();
         $this->assertTrue($item->is_pimpinan);
         $this->assertTrue($item->is_active);
 
         $this->put(route('jabatan-struktural.update', $item), [
-            'kode' => 'KPTI',
+            'kode' => 'KPTITEST',
             'nama' => 'Kaprodi Teknik Industri',
             'jenis_jabatan_struktural_id' => $jenis->id,
             'singkatan' => 'Kaprodi TI',

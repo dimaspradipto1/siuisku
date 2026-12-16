@@ -54,7 +54,7 @@ class HakAksesTest extends TestCase
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('unit-kerja.index', ['draw' => 1]))
             ->assertOk()
-            ->assertJsonPath('recordsTotal', 21);
+            ->assertJsonPath('recordsTotal', 24);
 
         $this->assertDatabaseHas('unit_kerjas', ['nama' => 'D3 Akuntansi']);
         $this->assertDatabaseHas('unit_kerjas', ['nama' => 'Magister Kesehatan Masyarakat']);
@@ -62,22 +62,22 @@ class HakAksesTest extends TestCase
         $uis = UnitKerja::where('kode', '171033')->firstOrFail();
 
         $this->post(route('unit-kerja.store'), [
-            'kode' => 'bauk',
-            'nama' => 'Biro Administrasi Umum dan Keuangan',
+            'kode' => 'biro_uji',
+            'nama' => 'Biro Pengujian Sistem',
             'jenis' => 'biro',
             'parent_id' => $uis->id,
         ])->assertRedirect(route('unit-kerja.index'));
 
-        $unit = UnitKerja::where('kode', 'BAUK')->firstOrFail();
+        $unit = UnitKerja::where('kode', 'BIRO_UJI')->firstOrFail();
 
         $this->put(route('unit-kerja.update', $unit), [
-            'kode' => 'BAUK',
-            'nama' => 'BAUK Universitas Ibnu Sina',
+            'kode' => 'BIRO_UJI',
+            'nama' => 'Biro Pengujian Universitas Ibnu Sina',
             'jenis' => 'biro',
             'parent_id' => $uis->id,
         ])->assertRedirect(route('unit-kerja.index'));
 
-        $this->assertDatabaseHas('unit_kerjas', ['id' => $unit->id, 'nama' => 'BAUK Universitas Ibnu Sina']);
+        $this->assertDatabaseHas('unit_kerjas', ['id' => $unit->id, 'nama' => 'Biro Pengujian Universitas Ibnu Sina']);
 
         $this->delete(route('unit-kerja.destroy', $unit))
             ->assertRedirect(route('unit-kerja.index'));

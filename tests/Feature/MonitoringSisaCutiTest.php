@@ -157,7 +157,7 @@ class MonitoringSisaCutiTest extends TestCase
             ])
             ->assertRedirect(route('monitoring-sisa-cuti.index'))
             ->assertSessionHasErrors([
-                'file' => 'Impor dibatalkan karena ada data yang tidak valid. Baris 2: kode periode CT99 tidak ditemukan. Baris 2: NIP 9999999999 tidak ditemukan.',
+                'file' => 'Impor dibatalkan karena ada data yang tidak valid. Baris 2: kode periode CT99 tidak ditemukan. Baris 2: NUP 9999999999 tidak ditemukan.',
             ]);
 
         $this->assertDatabaseCount('jatah_cutis', 0);
