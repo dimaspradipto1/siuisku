@@ -83,7 +83,7 @@
               </div>
               <div class="mb-2"><label class="form-label">Alasan</label><textarea name="alasan" class="form-control form-control-sm" rows="3" required></textarea></div>
               <div class="mb-2">
-                <label class="form-label">Dokumen Pendukung (PDF) <small class="text-muted">(opsional, maks. 20 MB)</small></label>
+                <label class="form-label">Dokumen Pendukung (PDF) <small class="text-muted">(opsional, maks. 10 MB)</small></label>
                 <input type="file" id="dokumenPdfInput" name="dokumen" accept=".pdf,application/pdf" class="form-control form-control-sm">
                 <div id="dokumenPdfError" class="text-danger small mt-1 d-none"></div>
               </div>
@@ -194,7 +194,7 @@
 
           if (file.size > MAX_BYTES) {
             clearPreview(true);
-            showError('Ukuran dokumen PDF maksimal 20 MB.');
+            showError('Ukuran dokumen PDF maksimal 10 MB.');
             return;
           }
 

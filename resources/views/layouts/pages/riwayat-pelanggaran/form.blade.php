@@ -165,7 +165,7 @@
                   class="form-control @error('file_pelanggaran') is-invalid @enderror"
                   accept=".jpg,.jpeg,.pdf"
                 >
-                <div class="form-text">JPG, JPEG, atau PDF (maksimal 2 MB).</div>
+                <div class="form-text">JPG, JPEG, atau PDF (maksimal 10 MB).</div>
                 @if ($isEditing && $riwayatPelanggaran->file_pelanggaran)
                   <a
                     class="d-inline-block mt-1"

@@ -139,7 +139,7 @@
           <div class="modal-body">
             <label for="sisaCutiImportFile" class="form-label fw-semibold text-primary">File Upload</label>
             <input id="sisaCutiImportFile" type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
-            <div class="form-text">xlsx, xls (maksimal 5 MB)</div>
+            <div class="form-text">xlsx, xls (maksimal 10 MB)</div>
             <hr>
             <p class="small text-muted mb-2">
               Pastikan susunan kolom sesuai template. Periode pada setiap baris harus sudah tersedia di menu Periode Cuti.

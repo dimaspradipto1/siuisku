@@ -589,7 +589,7 @@
                     Upload Berkas <span class="text-muted fw-normal">(opsional)</span>
                   </label>
                   <input type="file" id="presensiBerkasInput" name="berkas" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.ppt,.pptx,.xls,.xlsx">
-                  <div class="form-text text-primary" style="font-size: 11px;">pdf, jpg, jpeg, png, doc, docx, ppt, pptx, xls, xlsx (maks. 20 MB)</div>
+                  <div class="form-text text-primary" style="font-size: 11px;">pdf, jpg, jpeg, png, doc, docx, ppt, pptx, xls, xlsx (maks. 10 MB)</div>
                 </div>
 
                 <div class="alert alert-info border-start border-4 border-info py-2 px-3 small mb-0">

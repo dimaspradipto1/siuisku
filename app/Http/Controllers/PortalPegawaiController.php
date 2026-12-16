@@ -246,12 +246,12 @@ class PortalPegawaiController extends Controller
         abort_unless($pegawai !== null, 403, 'Akun Anda belum tertaut ke data pegawai.');
 
         $validated = $request->validate([
-            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ], [
             'foto.required' => 'Pilih file foto terlebih dahulu.',
             'foto.image' => 'File harus berupa gambar.',
             'foto.mimes' => 'Foto harus berformat JPG, JPEG, PNG, atau WEBP.',
-            'foto.max' => 'Ukuran foto maksimal 2 MB.',
+            'foto.max' => 'Ukuran foto maksimal 10 MB.',
         ]);
 
         $oldPath = $pegawai->foto_path;
@@ -299,13 +299,13 @@ class PortalPegawaiController extends Controller
         $validated = $request->validate([
             'foto_base64' => ['nullable', 'string'],
             'rencana_pekerjaan' => ['nullable', 'string', 'max:2000'],
-            'berkas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx,ppt,pptx,xls,xlsx', 'max:20480'],
+            'berkas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx,ppt,pptx,xls,xlsx', 'max:10240'],
             'lokasi_nama' => ['nullable', 'string', 'max:180'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ], [
             'berkas.mimes' => 'Format berkas yang diizinkan: pdf, jpg, jpeg, png, doc, docx, ppt, pptx, xls, xlsx.',
-            'berkas.max' => 'Ukuran berkas maksimal 20 MB.',
+            'berkas.max' => 'Ukuran berkas maksimal 10 MB.',
         ]);
 
         $nowWib = now('Asia/Jakarta');
@@ -441,10 +441,10 @@ class PortalPegawaiController extends Controller
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'alasan' => ['required', 'string', 'max:500'],
-            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ], [
             'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
-            'dokumen.max' => 'Ukuran dokumen PDF maksimal 20 MB.',
+            'dokumen.max' => 'Ukuran dokumen PDF maksimal 10 MB.',
         ]);
 
         $periodeCutiId = PeriodeCuti::query()
@@ -538,10 +538,10 @@ class PortalPegawaiController extends Controller
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'alasan' => ['required', 'string', 'max:500'],
-            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ], [
             'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
-            'dokumen.max' => 'Ukuran dokumen PDF maksimal 20 MB.',
+            'dokumen.max' => 'Ukuran dokumen PDF maksimal 10 MB.',
         ]);
 
         $dokumenPath = $request->hasFile('dokumen')
@@ -676,10 +676,10 @@ class PortalPegawaiController extends Controller
             'tenor_bulan' => ['required', 'integer', 'min:1', 'max:120'],
             'mulai_potong_periode' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
             'catatan' => ['required', 'string', 'max:1000'],
-            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ], [
             'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
-            'dokumen.max' => 'Ukuran dokumen PDF maksimal 20 MB.',
+            'dokumen.max' => 'Ukuran dokumen PDF maksimal 10 MB.',
             'mulai_potong_periode.regex' => 'Format mulai potong harus YYYY-MM (contoh: 2027-01).',
         ]);
 
@@ -788,13 +788,13 @@ class PortalPegawaiController extends Controller
             'tingkat' => ['required', 'in:'.implode(',', DokumenInternal::TINGKAT)],
             'uraian_singkat' => ['nullable', 'string', 'max:1000'],
             'url_dokumen' => ['nullable', 'url', 'max:2048'],
-            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:20480'],
+            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:10240'],
         ], [
             'no_dokumen.required' => 'Nomor dokumen wajib diisi.',
             'nama_dokumen.required' => 'Nama / perihal dokumen wajib diisi.',
             'tanggal_dokumen.required' => 'Tanggal dokumen wajib diisi.',
             'file.mimes' => 'File lampiran harus berformat PDF, JPG, PNG, DOC, atau DOCX.',
-            'file.max' => 'Ukuran file lampiran maksimal 20 MB.',
+            'file.max' => 'Ukuran file lampiran maksimal 10 MB.',
         ]);
 
         $filePath = null;

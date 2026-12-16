@@ -51,7 +51,7 @@
                   @error('photo')
                     <div class="text-danger small mt-2">{{ $message }}</div>
                   @enderror
-                  <p class="ue-avatar-hint mt-2 mb-0">Opsional (JPG, PNG, WEBP maks. 5MB). Jika kosong akan otomatis menggunakan avatar inisial nama.</p>
+                  <p class="ue-avatar-hint mt-2 mb-0">Opsional (JPG, PNG, WEBP maks. 10 MB). Jika kosong akan otomatis menggunakan avatar inisial nama.</p>
                 </div>
               </div>
 

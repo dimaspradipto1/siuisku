@@ -73,7 +73,7 @@
                   @error('photo')
                     <div class="text-danger small mt-2">{{ $message }}</div>
                   @enderror
-                  <p class="ue-avatar-hint mt-2 mb-0">JPG, PNG atau WEBP. Maksimal 5MB.</p>
+                  <p class="ue-avatar-hint mt-2 mb-0">JPG, PNG atau WEBP. Maksimal 10 MB.</p>
                 </div>
               </div>
 

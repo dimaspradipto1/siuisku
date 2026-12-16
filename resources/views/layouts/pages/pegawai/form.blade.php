@@ -121,7 +121,7 @@
               <div class="col-12 col-lg-6">
                 <label for="pegawaiFoto" class="form-label fw-semibold text-primary">Foto Pegawai</label>
                 <input id="pegawaiFoto" type="file" name="foto" class="form-control @error('foto') is-invalid @enderror" accept=".jpg,.jpeg,.png">
-                <div class="form-text">JPG atau PNG, maksimal 2 MB.</div>
+                <div class="form-text">JPG atau PNG, maksimal 10 MB.</div>
                 @if ($isEditing && $pegawai->foto_path)
                   <a class="d-inline-block mt-1" href="{{ route('pegawai.photo', $pegawai) }}" target="_blank" rel="noopener">Lihat foto saat ini</a>
                 @endif
@@ -259,7 +259,7 @@
                   <div class="col-12 col-lg-6">
                     <label for="fileSertifikasiDosen" class="form-label fw-semibold text-primary">File Sertifikasi Dosen</label>
                     <input id="fileSertifikasiDosen" type="file" name="file_sertifikasi_dosen" class="form-control @error('file_sertifikasi_dosen') is-invalid @enderror" accept=".jpg,.jpeg,.pdf">
-                    <div class="form-text">PDF, JPG, atau JPEG, maksimal 2 MB.</div>
+                    <div class="form-text">PDF, JPG, atau JPEG, maksimal 10 MB.</div>
                     @if ($isEditing && $pegawai->file_sertifikasi_dosen)
                       <a class="d-inline-block mt-1" href="{{ route('pegawai.file', [$pegawai, 'file_sertifikasi_dosen']) }}">Unduh file saat ini</a>
                     @endif
@@ -422,7 +422,7 @@
                   <div class="col-12 col-lg-6">
                     <label for="fileKtp" class="form-label fw-semibold text-primary">File KTP</label>
                     <input id="fileKtp" type="file" name="file_ktp" class="form-control @error('file_ktp') is-invalid @enderror" accept=".jpg,.jpeg,.pdf">
-                    <div class="form-text">PDF, JPG, atau JPEG, maksimal 2 MB.</div>
+                    <div class="form-text">PDF, JPG, atau JPEG, maksimal 10 MB.</div>
                     @if ($isEditing && $pegawai->file_ktp)
                       <a class="d-inline-block mt-1" href="{{ route('pegawai.file', [$pegawai, 'file_ktp']) }}">Unduh file saat ini</a>
                     @endif
@@ -431,7 +431,7 @@
                   <div class="col-12 col-lg-6">
                     <label for="fileKk" class="form-label fw-semibold text-primary">File KK</label>
                     <input id="fileKk" type="file" name="file_kk" class="form-control @error('file_kk') is-invalid @enderror" accept=".jpg,.jpeg,.pdf">
-                    <div class="form-text">PDF, JPG, atau JPEG, maksimal 2 MB.</div>
+                    <div class="form-text">PDF, JPG, atau JPEG, maksimal 10 MB.</div>
                     @if ($isEditing && $pegawai->file_kk)
                       <a class="d-inline-block mt-1" href="{{ route('pegawai.file', [$pegawai, 'file_kk']) }}">Unduh file saat ini</a>
                     @endif
@@ -470,7 +470,7 @@
                   <div class="col-12 col-lg-6">
                     <label for="fileRekening" class="form-label fw-semibold text-primary">File Rekening</label>
                     <input id="fileRekening" type="file" name="file_rekening" class="form-control @error('file_rekening') is-invalid @enderror" accept=".jpg,.jpeg,.pdf">
-                    <div class="form-text">PDF, JPG, atau JPEG, maksimal 2 MB.</div>
+                    <div class="form-text">PDF, JPG, atau JPEG, maksimal 10 MB.</div>
                     @if ($isEditing && $pegawai->file_rekening)
                       <a class="d-inline-block mt-1" href="{{ route('pegawai.file', [$pegawai, 'file_rekening']) }}">Unduh file saat ini</a>
                     @endif
@@ -505,7 +505,7 @@
                     <div class="col-12 col-lg-6">
                       <label for="{{ $field }}" class="form-label fw-semibold text-primary">{{ $label }}</label>
                       <input id="{{ $field }}" type="file" name="{{ $field }}" class="form-control @error($field) is-invalid @enderror" accept=".jpg,.jpeg,.pdf">
-                      <div class="form-text">PDF, JPG, atau JPEG, maksimal 2 MB.</div>
+                      <div class="form-text">PDF, JPG, atau JPEG, maksimal 10 MB.</div>
                       @if ($isEditing && $pegawai->{$field})
                         <a class="d-inline-block mt-1" href="{{ route('pegawai.file', [$pegawai, $field]) }}">Unduh file saat ini</a>
                       @endif
@@ -540,7 +540,7 @@
                   <div class="col-12 col-lg-6">
                     <label for="fileTandaTangan" class="form-label fw-semibold text-primary">File Tanda Tangan</label>
                     <input id="fileTandaTangan" type="file" name="file_tanda_tangan" class="form-control @error('file_tanda_tangan') is-invalid @enderror" accept=".jpg,.jpeg,.png">
-                    <div class="form-text">JPG atau PNG, maksimal 2 MB.</div>
+                    <div class="form-text">JPG atau PNG, maksimal 10 MB.</div>
                     @if ($isEditing && $pegawai->file_tanda_tangan)
                       <a class="d-inline-block mt-1" href="{{ route('pegawai.file', [$pegawai, 'file_tanda_tangan']) }}">Unduh file saat ini</a>
                     @endif

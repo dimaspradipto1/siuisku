@@ -103,7 +103,7 @@
               <div class="col-12 col-lg-6">
                 <label for="dokumenFile" class="form-label fw-semibold text-primary">File</label>
                 <input id="dokumenFile" type="file" name="file" class="form-control @error('file') is-invalid @enderror" accept=".pdf,.jpg,.jpeg">
-                <div class="form-text">PDF, JPG, atau JPEG (maksimal 2 MB).</div>
+                <div class="form-text">PDF, JPG, atau JPEG (maksimal 10 MB).</div>
                 @if ($isEditing && $dokumenInternal->file_path)
                   <a class="d-inline-block mt-1" href="{{ route('dokumen-internal.file', $dokumenInternal) }}">{{ $dokumenInternal->file_name }}</a>
                 @endif

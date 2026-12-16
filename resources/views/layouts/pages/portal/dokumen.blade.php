@@ -171,9 +171,9 @@
                 <textarea name="uraian_singkat" rows="2" class="form-control form-control-sm" placeholder="Keterangan ringkas mengenai isi dokumen...">{{ old('uraian_singkat') }}</textarea>
               </div>
               <div class="col-md-6">
-                <label class="form-label small fw-semibold">Upload Lampiran <span class="text-muted fw-normal">(Opsional, maks 20 MB)</span></label>
+                <label class="form-label small fw-semibold">Upload Lampiran <span class="text-muted fw-normal">(Opsional, maks 10 MB)</span></label>
                 <input type="file" name="file" id="portalDokumenFile" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
-                <div class="form-text">Format: PDF, JPG, PNG, DOC, DOCX (maks. 20 MB).</div>
+                <div class="form-text">Format: PDF, JPG, PNG, DOC, DOCX (maks. 10 MB).</div>
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-semibold">Tautan / URL Dokumen <span class="text-muted fw-normal">(Opsional)</span></label>

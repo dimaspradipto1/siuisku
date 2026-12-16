@@ -24,7 +24,7 @@ class RiwayatPelanggaranRequest extends FormRequest
             'no_sk' => ['nullable', 'string', 'max:100'],
             'tanggal_sk' => ['nullable', 'date'],
             'keterangan' => ['nullable', 'string', 'max:5000'],
-            'file_pelanggaran' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
+            'file_pelanggaran' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
         ];
     }
 
@@ -40,7 +40,7 @@ class RiwayatPelanggaranRequest extends FormRequest
             'jenis_pelanggaran_id.exists' => 'Jenis pelanggaran tidak ditemukan.',
             'tanggal_pelanggaran.required' => 'Tanggal pelanggaran wajib diisi.',
             'file_pelanggaran.mimes' => 'File pelanggaran harus berformat JPG, JPEG, atau PDF.',
-            'file_pelanggaran.max' => 'Ukuran file pelanggaran maksimal 2 MB.',
+            'file_pelanggaran.max' => 'Ukuran file pelanggaran maksimal 10 MB.',
         ];
     }
 }

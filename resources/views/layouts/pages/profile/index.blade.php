@@ -117,7 +117,7 @@
                 @error('photo')
                   <div class="text-danger small mb-2">{{ $message }}</div>
                 @enderror
-                <p class="ue-avatar-hint mb-3">JPG, PNG, WEBP maks. 5MB. Setelah pilih foto, klik <strong>Simpan Profil</strong>.</p>
+                <p class="ue-avatar-hint mb-3">JPG, PNG, WEBP maks. 10 MB. Setelah pilih foto, klik <strong>Simpan Profil</strong>.</p>
 
                 @if ($user->photo)
                   <form action="{{ route('profile.photo.destroy') }}" method="POST" data-confirm="Hapus foto profil dan kembali ke avatar inisial?">

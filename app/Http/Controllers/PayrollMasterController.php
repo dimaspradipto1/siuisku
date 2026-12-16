@@ -620,7 +620,7 @@ class PayrollMasterController extends Controller
             'user_id' => ['nullable', 'exists:users,id'],
             'nama' => ['nullable', 'string', 'max:150'],
             'jabatan' => ['nullable', 'string', 'max:150'],
-            'ttd' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'ttd' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
         ]);
 
         $nama = $this->resolveSignerName($validated['nama'] ?? null, $validated['pegawai_id'] ?? null, $validated['user_id'] ?? null);
@@ -657,7 +657,7 @@ class PayrollMasterController extends Controller
             'user_id' => ['nullable', 'exists:users,id'],
             'nama' => ['nullable', 'string', 'max:150'],
             'jabatan' => ['nullable', 'string', 'max:150'],
-            'ttd' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'ttd' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
         ]);
 
         $nama = $this->resolveSignerName($validated['nama'] ?? null, $validated['pegawai_id'] ?? null, $validated['user_id'] ?? null);

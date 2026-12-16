@@ -48,7 +48,7 @@ class PegawaiRequest extends FormRequest
             'tempat_lahir' => ['nullable', 'string', 'max:100'],
             'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
             'status_pernikahan_id' => ['nullable', 'integer', 'exists:status_pernikahans,id'],
-            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],
 
             'unit_kerja_id' => ['required', 'integer', 'exists:unit_kerjas,id'],
             'status_aktif_id' => ['required', 'integer', 'exists:status_aktifs,id'],
@@ -61,7 +61,7 @@ class PegawaiRequest extends FormRequest
             'atasan_pegawai_id' => ['nullable', 'integer', 'exists:pegawais,id'],
 
             'no_sertifikasi' => ['nullable', 'string', 'max:100'],
-            'file_sertifikasi_dosen' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
+            'file_sertifikasi_dosen' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
             'alamat_provinsi_id' => ['nullable', 'integer', 'exists:provinsis,id'],
             'alamat_kabupaten_kota_id' => [
                 'nullable',
@@ -99,30 +99,30 @@ class PegawaiRequest extends FormRequest
             'alamat_ktp' => ['nullable', 'string', 'max:2000'],
             'kode_pos_ktp' => ['nullable', 'string', 'max:15'],
             'suku_id' => ['nullable', 'integer', 'exists:sukus,id'],
-            'file_ktp' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
-            'file_kk' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
+            'file_ktp' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
+            'file_kk' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
 
             'bank_id' => ['nullable', 'integer', 'exists:banks,id'],
             'no_rekening' => ['nullable', 'string', 'max:60'],
             'atas_nama_rekening' => ['nullable', 'string', 'max:150'],
             'cabang_bank' => ['nullable', 'string', 'max:150'],
-            'file_rekening' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
+            'file_rekening' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
 
             'karpeg' => ['nullable', 'string', 'max:100'],
-            'file_karpeg' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
+            'file_karpeg' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
             'npwp' => ['nullable', 'string', 'max:30'],
-            'file_npwp' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
+            'file_npwp' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
             'no_bpjs' => ['nullable', 'string', 'max:30'],
             'no_bpjs_ketenagakerjaan' => ['nullable', 'string', 'max:30'],
             'no_bpjs_pensiun' => ['nullable', 'string', 'max:30'],
-            'file_bpjs' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
-            'file_bpjs_ketenagakerjaan' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
-            'file_bpjs_pensiun' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
+            'file_bpjs' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
+            'file_bpjs_ketenagakerjaan' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
+            'file_bpjs_pensiun' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
 
             'golongan_darah_id' => ['nullable', 'integer', 'exists:golongan_darahs,id'],
             'tinggi_badan_cm' => ['nullable', 'integer', 'between:1,300'],
             'berat_badan_kg' => ['nullable', 'numeric', 'between:1,500'],
-            'file_tanda_tangan' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'file_tanda_tangan' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],
         ];
     }
 
@@ -172,7 +172,7 @@ class PegawaiRequest extends FormRequest
             'klasifikasi_sdm_id.required' => 'Jabatan akademik wajib dipilih.',
             'foto.image' => 'Foto pegawai harus berupa file gambar.',
             '*.mimes' => 'Lampiran harus berupa PDF, JPG, atau JPEG.',
-            '*.max' => 'Ukuran lampiran maksimal 2 MB.',
+            '*.max' => 'Ukuran lampiran maksimal 10 MB.',
         ];
     }
 }

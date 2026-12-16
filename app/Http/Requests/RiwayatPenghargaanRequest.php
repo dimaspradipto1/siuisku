@@ -25,7 +25,7 @@ class RiwayatPenghargaanRequest extends FormRequest
             'no_sk' => ['nullable', 'string', 'max:100'],
             'tanggal_sk' => ['nullable', 'date'],
             'keterangan' => ['nullable', 'string', 'max:5000'],
-            'file_penghargaan' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:2048'],
+            'file_penghargaan' => ['nullable', 'file', 'mimes:jpg,jpeg,pdf', 'max:10240'],
         ];
     }
 
@@ -41,7 +41,7 @@ class RiwayatPenghargaanRequest extends FormRequest
             'tanggal_penghargaan.required' => 'Tanggal penghargaan wajib diisi.',
             'nama_penghargaan.required' => 'Nama penghargaan wajib diisi.',
             'file_penghargaan.mimes' => 'File penghargaan harus berformat JPG, JPEG, atau PDF.',
-            'file_penghargaan.max' => 'Ukuran file penghargaan maksimal 2 MB.',
+            'file_penghargaan.max' => 'Ukuran file penghargaan maksimal 10 MB.',
         ];
     }
 }
