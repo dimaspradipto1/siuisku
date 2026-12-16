@@ -135,6 +135,16 @@ class User extends Authenticatable
         return $this->userRoles()->with('role.permissions')->first()?->role;
     }
 
+    public function isDosenRole(): bool
+    {
+        $activeRole = $this->activeRole();
+        if ($activeRole !== null) {
+            return $activeRole->kode === 'dosen';
+        }
+
+        return strtolower((string) $this->roles) === 'dosen';
+    }
+
     public function hasRoleId(int $roleId): bool
     {
         $activeRoleId = session('active_role_id');

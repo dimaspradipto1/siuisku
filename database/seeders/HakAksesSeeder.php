@@ -68,6 +68,12 @@ class HakAksesSeeder extends Seeder
                 'scope' => 'self',
                 'deskripsi' => 'Akses mandiri untuk profil, kehadiran, cuti, dan dokumen pribadi.',
             ],
+            [
+                'kode' => 'dosen',
+                'nama' => 'Dosen',
+                'scope' => 'self',
+                'deskripsi' => 'Akses mandiri Dosen untuk Biodata, Kehadiran, Cuti/Izin, Payroll, Dokumen, serta menu Tridharma (Homebase, Jabatan Fungsional, Kompetensi, Pendidikan, Penelitian, Pengabdian, Penunjang).',
+            ],
         ];
 
         $roles = [];
@@ -146,13 +152,14 @@ class HakAksesSeeder extends Seeder
         $roles['kepala_bidang']->permissions()->sync($pimpinanPerms);
         $roles['pimpinan_prodi']->permissions()->sync($pimpinanPerms);
 
-        $roles['staff']->permissions()->sync(
-            collect($permMap)->only([
-                'dashboard.view',
-                'kehadiran.view', 'kehadiran.create',
-                'cuti.view', 'cuti.create',
-            ])->values()->all()
-        );
+        $selfPerms = collect($permMap)->only([
+            'dashboard.view',
+            'kehadiran.view', 'kehadiran.create',
+            'cuti.view', 'cuti.create',
+        ])->values()->all();
+
+        $roles['staff']->permissions()->sync($selfPerms);
+        $roles['dosen']->permissions()->sync($selfPerms);
 
         // 4. Plotting default user_roles untuk user yang sudah ada pada modul SIMPEG
         $simpeg = Modul::where('kode', 'simpeg')->first();

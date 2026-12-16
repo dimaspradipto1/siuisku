@@ -290,4 +290,44 @@ class PortalPegawaiTest extends TestCase
         $this->actingAs($staffA)->delete(route('portal.dokumen.destroy', $doc))->assertRedirect(route('portal.dokumen'));
         $this->assertDatabaseMissing('dokumen_internals', ['id' => $doc->id]);
     }
+
+    public function test_dosen_menus_are_hidden_for_staff_and_visible_for_dosen_role(): void
+    {
+        $modul = \App\Models\Modul::firstOrCreate(['kode' => 'simpeg'], ['nama' => 'SIM Kepegawaian', 'is_active' => true]);
+        $roleStaff = \App\Models\Role::firstOrCreate(['kode' => 'staff'], ['nama' => 'Staff', 'scope' => 'self']);
+        $roleDosen = \App\Models\Role::firstOrCreate(['kode' => 'dosen'], ['nama' => 'Dosen', 'scope' => 'self']);
+
+        $staff = User::create(['name' => 'Tendik A', 'username' => 'tendika', 'email' => 'tendika@uis.ac.id', 'roles' => 'staff', 'password' => 'password']);
+        $dosen = User::create(['name' => 'Dosen A', 'username' => 'dosena', 'email' => 'dosena@uis.ac.id', 'roles' => 'dosen', 'password' => 'password']);
+
+        \App\Models\UserRole::create(['user_id' => $staff->id, 'role_id' => $roleStaff->id, 'modul_id' => $modul->id]);
+        \App\Models\UserRole::create(['user_id' => $dosen->id, 'role_id' => $roleDosen->id, 'modul_id' => $modul->id]);
+
+        Pegawai::create(['user_id' => $staff->id, 'nip' => '555001', 'nama' => 'Tendik A']);
+        Pegawai::create(['user_id' => $dosen->id, 'nip' => '555002', 'nama' => 'Dosen A']);
+
+        // Staff does NOT see Dosen menus and gets 403 on Dosen-only riwayat sections
+        $this->actingAs($staff)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('Pelaksanaan Penelitian')
+            ->assertDontSee('Pelaksanaan Pengabdian')
+            ->assertDontSee('Jabatan Fungsional');
+
+        $this->actingAs($staff)->get(route('portal.riwayat', 'penelitian'))->assertForbidden();
+        $this->actingAs($staff)->get(route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'homebase']))->assertForbidden();
+
+        // Dosen DOES see all Dosen/Tridharma menus and can access them
+        $this->actingAs($dosen)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Pelaksanaan Pendidikan')
+            ->assertSee('Pelaksanaan Penelitian')
+            ->assertSee('Pelaksanaan Pengabdian')
+            ->assertSee('Kompetensi')
+            ->assertSee('Jabatan Fungsional');
+
+        $this->actingAs($dosen)->get(route('portal.riwayat', 'penelitian'))->assertOk();
+        $this->actingAs($dosen)->get(route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'homebase']))->assertOk();
+    }
 }

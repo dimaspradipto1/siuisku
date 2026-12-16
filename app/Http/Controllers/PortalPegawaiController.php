@@ -82,7 +82,12 @@ class PortalPegawaiController extends Controller
     {
         $pegawai = $this->resolvePegawai($request);
         $activeMenu = (string) $request->query('menu', 'biodata');
-        $isDosen = $this->isPegawaiDosen($pegawai);
+        $activeRoleKode = $request->user()?->activeRole()?->kode;
+        $isDosen = match ($activeRoleKode) {
+            'dosen' => true,
+            'staff' => false,
+            default => $this->isPegawaiDosen($pegawai),
+        };
 
         $panelRows = collect();
         $panelTitle = 'Biodata';
@@ -866,6 +871,13 @@ class PortalPegawaiController extends Controller
         $pegawai = $this->resolvePegawai($request);
         $sub = (string) $request->query('sub', '');
         $rows = collect();
+
+        $dosenOnlySections = ['kompetensi', 'pendidikan', 'penelitian', 'pengabdian', 'penunjang'];
+        $dosenOnlyKepegawaianSubs = ['homebase', 'fungsional'];
+        $activeRoleKode = $request->user()?->activeRole()?->kode;
+        if ($activeRoleKode === 'staff' && (in_array($section, $dosenOnlySections, true) || ($section === 'kepegawaian' && in_array($sub, $dosenOnlyKepegawaianSubs, true)))) {
+            abort(403, 'Menu ini khusus untuk role Dosen.');
+        }
 
         $titles = [
             'monitoring' => 'Monitoring Data Riwayat',
