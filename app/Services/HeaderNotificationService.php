@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ActivityLog;
 use App\Models\KeluargaPegawai;
+use App\Models\PengajuanApprovalLog;
 use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\PinjamanPegawai;
@@ -150,84 +151,246 @@ class HeaderNotificationService
             }
         }
 
-        // 4. Update status pengajuan milik pegawai sendiri (14 hari terakhir)
+        // 4. Update hasil validasi pengajuan & riwayat milik pegawai sendiri (14 hari terakhir)
         $ownPegawaiId = $user->pegawai?->id;
         if ($ownPegawaiId) {
             $since = now()->subDays(14);
+            $hasApprovalLogsTable = Schema::hasTable('pengajuan_approval_logs');
 
+            // 4a. Pinjaman milik sendiri (per tahap validasi + status akhir)
             if (Schema::hasTable('pinjaman_pegawais') && Route::has('portal.pinjaman')) {
-                $myPinjaman = PinjamanPegawai::query()
-                    ->with('jenisPinjaman:id,nama')
+                $myPinjamans = PinjamanPegawai::query()
+                    ->with(['jenisPinjaman:id,nama', 'approvalLogs.approver:id,name'])
                     ->where('pegawai_id', $ownPegawaiId)
-                    ->whereIn('status', [PinjamanPegawai::STATUS_AKTIF, PinjamanPegawai::STATUS_DITOLAK])
                     ->where('updated_at', '>=', $since)
                     ->latest('updated_at')
-                    ->limit(3)
+                    ->limit(5)
                     ->get();
 
-                foreach ($myPinjaman as $p) {
-                    $timestamp = $p->validated_at ?? $p->updated_at ?? now();
-                    $approved = $p->status === PinjamanPegawai::STATUS_AKTIF;
+                foreach ($myPinjamans as $p) {
+                    $total = max(1, (int) ($p->total_steps ?: 3));
                     $nominal = number_format((int) $p->pokok_pinjaman, 0, ',', '.');
+                    $jenis = $p->jenisPinjaman?->nama ?: 'Pinjaman';
+                    $logs = $hasApprovalLogsTable
+                        ? $p->approvalLogs->filter(fn (PengajuanApprovalLog $l) => ($l->acted_at ?? $l->created_at)?->gte($since))
+                        : collect();
 
-                    $items->push([
-                        'type' => $approved ? 'success' : 'danger',
-                        'icon' => $approved ? 'bi-check2-circle' : 'bi-x-circle',
-                        'title' => $approved ? 'Pengajuan Pinjaman Disetujui' : 'Pengajuan Pinjaman Ditolak',
-                        'text' => ($p->jenisPinjaman?->nama ?: 'Pinjaman')." Rp {$nominal} ".($approved ? 'telah disetujui & aktif.' : 'ditolak.'),
-                        'url' => route('portal.pinjaman'),
-                        'time' => $timestamp->diffForHumans(),
-                        'timestamp' => $timestamp,
-                        'unread' => $readAt === null || $timestamp->gt($readAt),
-                    ]);
+                    if ($logs->isNotEmpty()) {
+                        foreach ($logs as $log) {
+                            $timestamp = $log->acted_at ?? $log->created_at ?? $p->updated_at ?? now();
+                            $step = max(1, (int) $log->step_order);
+                            $approver = $log->approver?->name ?: 'Validator';
+                            $rejected = $log->action === 'ditolak';
+                            $isFinal = ! $rejected && ($step >= $total || $p->status === PinjamanPegawai::STATUS_AKTIF);
+
+                            $title = match (true) {
+                                $rejected => "Pengajuan Pinjaman Ditolak (Tahap {$step}/{$total})",
+                                $isFinal => 'Pengajuan Pinjaman Disetujui',
+                                default => "Pinjaman Lolos Tahap {$step}/{$total}",
+                            };
+
+                            $nextStep = min($total, $step + 1);
+                            $text = match (true) {
+                                $rejected => "{$jenis} Rp {$nominal} ditolak oleh {$approver}".($log->catatan ? ": {$log->catatan}" : '.'),
+                                $isFinal => "{$jenis} Rp {$nominal} disetujui final oleh {$approver} & kini aktif.",
+                                default => "{$jenis} Rp {$nominal} diverifikasi oleh {$approver}, diteruskan ke Tahap {$nextStep}/{$total}.",
+                            };
+
+                            $items->push([
+                                'type' => $rejected ? 'danger' : ($isFinal ? 'success' : 'info'),
+                                'icon' => $rejected ? 'bi-x-circle' : ($isFinal ? 'bi-check2-circle' : 'bi-arrow-right-circle'),
+                                'title' => $title,
+                                'text' => $text,
+                                'url' => route('portal.pinjaman'),
+                                'time' => $timestamp->diffForHumans(),
+                                'timestamp' => $timestamp,
+                                'unread' => $readAt === null || $timestamp->gt($readAt),
+                            ]);
+                        }
+                    } elseif (in_array($p->status, [PinjamanPegawai::STATUS_AKTIF, PinjamanPegawai::STATUS_DITOLAK], true)) {
+                        $timestamp = $p->validated_at ?? $p->updated_at ?? now();
+                        $approved = $p->status === PinjamanPegawai::STATUS_AKTIF;
+
+                        $items->push([
+                            'type' => $approved ? 'success' : 'danger',
+                            'icon' => $approved ? 'bi-check2-circle' : 'bi-x-circle',
+                            'title' => $approved ? 'Pengajuan Pinjaman Disetujui' : 'Pengajuan Pinjaman Ditolak',
+                            'text' => "{$jenis} Rp {$nominal} ".($approved ? 'telah disetujui & aktif.' : 'ditolak.'),
+                            'url' => route('portal.pinjaman'),
+                            'time' => $timestamp->diffForHumans(),
+                            'timestamp' => $timestamp,
+                            'unread' => $readAt === null || $timestamp->gt($readAt),
+                        ]);
+                    }
                 }
             }
 
+            // 4b. Cuti milik sendiri (per tahap validasi + status akhir)
             if (Schema::hasTable('pengajuan_cutis') && Route::has('portal.cuti')) {
-                $myCuti = PengajuanCuti::query()
+                $myCutis = PengajuanCuti::query()
+                    ->with('approvalLogs.approver:id,name')
                     ->where('pegawai_id', $ownPegawaiId)
-                    ->whereIn('status', [PengajuanCuti::STATUS_DISETUJUI, PengajuanCuti::STATUS_DITOLAK])
                     ->where('updated_at', '>=', $since)
                     ->latest('updated_at')
-                    ->limit(3)
+                    ->limit(5)
                     ->get();
 
-                foreach ($myCuti as $c) {
-                    $timestamp = $c->updated_at ?? now();
-                    $approved = $c->status === PengajuanCuti::STATUS_DISETUJUI;
+                foreach ($myCutis as $c) {
+                    $total = max(1, (int) ($c->total_steps ?: 1));
+                    $logs = $hasApprovalLogsTable
+                        ? $c->approvalLogs->filter(fn (PengajuanApprovalLog $l) => ($l->acted_at ?? $l->created_at)?->gte($since))
+                        : collect();
 
-                    $items->push([
-                        'type' => $approved ? 'success' : 'danger',
-                        'icon' => $approved ? 'bi-check2-circle' : 'bi-x-circle',
-                        'title' => $approved ? 'Pengajuan Cuti Disetujui' : 'Pengajuan Cuti Ditolak',
-                        'text' => 'Pengajuan cuti Anda telah '.($approved ? 'disetujui.' : 'ditolak.'),
-                        'url' => route('portal.cuti'),
-                        'time' => $timestamp->diffForHumans(),
-                        'timestamp' => $timestamp,
-                        'unread' => $readAt === null || $timestamp->gt($readAt),
-                    ]);
+                    if ($logs->isNotEmpty()) {
+                        foreach ($logs as $log) {
+                            $timestamp = $log->acted_at ?? $log->created_at ?? $c->updated_at ?? now();
+                            $step = max(1, (int) $log->step_order);
+                            $approver = $log->approver?->name ?: 'Validator';
+                            $rejected = $log->action === 'ditolak';
+                            $isFinal = ! $rejected && ($step >= $total || $c->status === PengajuanCuti::STATUS_DISETUJUI);
+
+                            $title = match (true) {
+                                $rejected => 'Pengajuan Cuti Ditolak',
+                                $isFinal => 'Pengajuan Cuti Disetujui',
+                                default => "Pengajuan Cuti Lolos Tahap {$step}/{$total}",
+                            };
+
+                            $nextStep = min($total, $step + 1);
+                            $text = match (true) {
+                                $rejected => "Pengajuan cuti Anda ditolak oleh {$approver}".($log->catatan ? ": {$log->catatan}" : '.'),
+                                $isFinal => "Pengajuan cuti Anda telah disetujui oleh {$approver}.",
+                                default => "Pengajuan cuti diverifikasi oleh {$approver}, diteruskan ke Tahap {$nextStep}/{$total}.",
+                            };
+
+                            $items->push([
+                                'type' => $rejected ? 'danger' : ($isFinal ? 'success' : 'info'),
+                                'icon' => $rejected ? 'bi-x-circle' : ($isFinal ? 'bi-check2-circle' : 'bi-arrow-right-circle'),
+                                'title' => $title,
+                                'text' => $text,
+                                'url' => route('portal.cuti'),
+                                'time' => $timestamp->diffForHumans(),
+                                'timestamp' => $timestamp,
+                                'unread' => $readAt === null || $timestamp->gt($readAt),
+                            ]);
+                        }
+                    } elseif (in_array($c->status, [PengajuanCuti::STATUS_DISETUJUI, PengajuanCuti::STATUS_DITOLAK], true)) {
+                        $timestamp = $c->updated_at ?? now();
+                        $approved = $c->status === PengajuanCuti::STATUS_DISETUJUI;
+
+                        $items->push([
+                            'type' => $approved ? 'success' : 'danger',
+                            'icon' => $approved ? 'bi-check2-circle' : 'bi-x-circle',
+                            'title' => $approved ? 'Pengajuan Cuti Disetujui' : 'Pengajuan Cuti Ditolak',
+                            'text' => 'Pengajuan cuti Anda telah '.($approved ? 'disetujui.' : 'ditolak.'),
+                            'url' => route('portal.cuti'),
+                            'time' => $timestamp->diffForHumans(),
+                            'timestamp' => $timestamp,
+                            'unread' => $readAt === null || $timestamp->gt($readAt),
+                        ]);
+                    }
                 }
             }
 
+            // 4c. Izin milik sendiri (per tahap validasi + status akhir)
             if (Schema::hasTable('pengajuan_izins') && Route::has('portal.izin')) {
-                $myIzin = PengajuanIzin::query()
+                $myIzins = PengajuanIzin::query()
+                    ->with('approvalLogs.approver:id,name')
                     ->where('pegawai_id', $ownPegawaiId)
-                    ->whereIn('status', [PengajuanIzin::STATUS_DISETUJUI, PengajuanIzin::STATUS_DITOLAK])
                     ->where('updated_at', '>=', $since)
                     ->latest('updated_at')
-                    ->limit(3)
+                    ->limit(5)
                     ->get();
 
-                foreach ($myIzin as $i) {
-                    $timestamp = $i->updated_at ?? now();
-                    $approved = $i->status === PengajuanIzin::STATUS_DISETUJUI;
+                foreach ($myIzins as $i) {
+                    $total = max(1, (int) ($i->total_steps ?: 1));
+                    $logs = $hasApprovalLogsTable
+                        ? $i->approvalLogs->filter(fn (PengajuanApprovalLog $l) => ($l->acted_at ?? $l->created_at)?->gte($since))
+                        : collect();
 
+                    if ($logs->isNotEmpty()) {
+                        foreach ($logs as $log) {
+                            $timestamp = $log->acted_at ?? $log->created_at ?? $i->updated_at ?? now();
+                            $step = max(1, (int) $log->step_order);
+                            $approver = $log->approver?->name ?: 'Validator';
+                            $rejected = $log->action === 'ditolak';
+                            $isFinal = ! $rejected && ($step >= $total || $i->status === PengajuanIzin::STATUS_DISETUJUI);
+
+                            $title = match (true) {
+                                $rejected => 'Pengajuan Izin Ditolak',
+                                $isFinal => 'Pengajuan Izin Disetujui',
+                                default => "Pengajuan Izin Lolos Tahap {$step}/{$total}",
+                            };
+
+                            $nextStep = min($total, $step + 1);
+                            $text = match (true) {
+                                $rejected => "Pengajuan izin Anda ditolak oleh {$approver}".($log->catatan ? ": {$log->catatan}" : '.'),
+                                $isFinal => "Pengajuan izin Anda telah disetujui oleh {$approver}.",
+                                default => "Pengajuan izin diverifikasi oleh {$approver}, diteruskan ke Tahap {$nextStep}/{$total}.",
+                            };
+
+                            $items->push([
+                                'type' => $rejected ? 'danger' : ($isFinal ? 'success' : 'info'),
+                                'icon' => $rejected ? 'bi-x-circle' : ($isFinal ? 'bi-check2-circle' : 'bi-arrow-right-circle'),
+                                'title' => $title,
+                                'text' => $text,
+                                'url' => route('portal.izin'),
+                                'time' => $timestamp->diffForHumans(),
+                                'timestamp' => $timestamp,
+                                'unread' => $readAt === null || $timestamp->gt($readAt),
+                            ]);
+                        }
+                    } elseif (in_array($i->status, [PengajuanIzin::STATUS_DISETUJUI, PengajuanIzin::STATUS_DITOLAK], true)) {
+                        $timestamp = $i->updated_at ?? now();
+                        $approved = $i->status === PengajuanIzin::STATUS_DISETUJUI;
+
+                        $items->push([
+                            'type' => $approved ? 'success' : 'danger',
+                            'icon' => $approved ? 'bi-check2-circle' : 'bi-x-circle',
+                            'title' => $approved ? 'Pengajuan Izin Disetujui' : 'Pengajuan Izin Ditolak',
+                            'text' => 'Pengajuan izin Anda telah '.($approved ? 'disetujui.' : 'ditolak.'),
+                            'url' => route('portal.izin'),
+                            'time' => $timestamp->diffForHumans(),
+                            'timestamp' => $timestamp,
+                            'unread' => $readAt === null || $timestamp->gt($readAt),
+                        ]);
+                    }
+                }
+            }
+
+            // 4d. Hasil validasi data keluarga & riwayat milik pegawai sendiri
+            $ownValidationSources = [
+                ['table' => 'keluarga_pegawais', 'model' => KeluargaPegawai::class, 'label' => 'Data Keluarga'],
+                ['table' => 'riwayat_homebases', 'model' => RiwayatHomebase::class, 'label' => 'Riwayat Homebase'],
+                ['table' => 'riwayat_pangkats', 'model' => RiwayatPangkat::class, 'label' => 'Riwayat Pangkat'],
+                ['table' => 'riwayat_pendidikan_formals', 'model' => RiwayatPendidikanFormal::class, 'label' => 'Pendidikan Formal'],
+                ['table' => 'riwayat_diklats', 'model' => RiwayatDiklat::class, 'label' => 'Riwayat Diklat'],
+                ['table' => 'riwayat_pekerjaans', 'model' => RiwayatPekerjaan::class, 'label' => 'Riwayat Pekerjaan'],
+                ['table' => 'riwayat_pegawais', 'model' => RiwayatPegawai::class, 'label' => 'Riwayat Pegawai'],
+            ];
+
+            $biodataUrl = Route::has('biodata.index') ? route('biodata.index') : route('notifications.index');
+            foreach ($ownValidationSources as $src) {
+                if (! Schema::hasTable($src['table'])) {
+                    continue;
+                }
+
+                $rows = $src['model']::query()
+                    ->where('pegawai_id', $ownPegawaiId)
+                    ->whereIn('status', ['disetujui', 'ditolak'])
+                    ->where('updated_at', '>=', $since)
+                    ->latest('updated_at')
+                    ->limit(2)
+                    ->get();
+
+                foreach ($rows as $row) {
+                    $timestamp = $row->updated_at ?? now();
+                    $approved = $row->status === 'disetujui';
                     $items->push([
                         'type' => $approved ? 'success' : 'danger',
-                        'icon' => $approved ? 'bi-check2-circle' : 'bi-x-circle',
-                        'title' => $approved ? 'Pengajuan Izin Disetujui' : 'Pengajuan Izin Ditolak',
-                        'text' => 'Pengajuan izin Anda telah '.($approved ? 'disetujui.' : 'ditolak.'),
-                        'url' => route('portal.izin'),
+                        'icon' => $approved ? 'bi-patch-check' : 'bi-x-circle',
+                        'title' => "Validasi {$src['label']} ".($approved ? 'Disetujui' : 'Ditolak'),
+                        'text' => "Pengajuan {$src['label']} Anda telah ".($approved ? 'divalidasi & disetujui.' : 'ditolak oleh validator.'),
+                        'url' => $biodataUrl,
                         'time' => $timestamp->diffForHumans(),
                         'timestamp' => $timestamp,
                         'unread' => $readAt === null || $timestamp->gt($readAt),

@@ -112,12 +112,15 @@ class PengajuanPinjamanWorkflowTest extends TestCase
         $this->assertSame(PinjamanPegawai::STATUS_DIAJUKAN, $pinj->status);
         $this->assertSame(2, $pinj->current_step);
 
-        // Notification check: Keuangan sees Tahap 2/3, Unit Leader no longer sees Tahap 1
+        // Notification check: Keuangan sees Tahap 2/3, Unit Leader no longer sees Tahap 1, Staff sees Tahap 1/3 passed!
         $this->assertTrue(
             $notifService->forUser($keuanganUser)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap 2/3)'))
         );
         $this->assertFalse(
             $notifService->forUser($atasanA)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap'))
+        );
+        $this->assertTrue(
+            $notifService->forUser($staffUser)['items']->contains(fn ($n) => $n['title'] === 'Pinjaman Lolos Tahap 1/3')
         );
 
         // 4. Stage 2: Keuangan verifies -> advances to Tahap 3/3 (WR II)
