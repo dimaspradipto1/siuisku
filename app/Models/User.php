@@ -111,6 +111,14 @@ class User extends Authenticatable
 
     public function isSuperAdmin(): bool
     {
+        $activeRoleId = session('active_role_id');
+        if ($activeRoleId) {
+            $activeRole = Role::find($activeRoleId);
+            if ($activeRole !== null) {
+                return $activeRole->kode === 'super_admin';
+            }
+        }
+
         if (in_array(strtolower((string) $this->roles), ['super admin', 'superadmin'], true)) {
             return true;
         }
@@ -122,6 +130,11 @@ class User extends Authenticatable
 
     public function isAdminPortal(): bool
     {
+        $activeRole = $this->activeRole();
+        if ($activeRole !== null && in_array($activeRole->kode, ['staff', 'dosen'], true)) {
+            return false;
+        }
+
         if ($this->isSuperAdmin()) {
             return true;
         }
