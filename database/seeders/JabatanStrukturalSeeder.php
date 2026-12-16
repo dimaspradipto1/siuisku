@@ -78,7 +78,9 @@ class JabatanStrukturalSeeder extends Seeder
         $upsert('KBALK', 'Kabid. Administrasi dan Layanan Kemahasiswaan', 'Kabid. ALK', $kaBaak->id, $unitBaak?->id);
         // BAUK
         $upsert('KBKEU', 'Kabid. Keuangan', 'Kabid. Keuangan', $kaBauk->id, $unitBauk?->id);
-        $upsert('KBSDMU', 'Kabid. SDM dan Umum', 'Kabid. SDM', $kaBauk->id, $unitBauk?->id);
+        $kaSdm = $upsert('KBSDMU', 'Kabid. SDM dan Umum', 'Kabid. SDM', $kaBauk->id, $unitBauk?->id);
+        $upsert('OPSDM', 'Operator SDM', 'Op. SDM', $kaSdm->id, $unitBauk?->id, false);
+        $upsert('STKEP', 'Staff Kepegawaian', 'Staf Kepeg.', $kaSdm->id, $unitBauk?->id, false);
         $upsert('KBSARP', 'Kabid. Sarana dan Prasarana', 'Kabid. Sarpras', $kaBauk->id, $unitBauk?->id);
         // Biro III
         $upsert('KBHP', 'Kabid. Humas dan Publikasi', 'Kabid. Humas', $kaBiro3->id, $unitBiro3?->id);
