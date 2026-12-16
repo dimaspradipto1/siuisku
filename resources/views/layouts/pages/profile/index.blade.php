@@ -2,7 +2,7 @@
 
 @section('content')
   <main class="main">
-    <div class="main-content page-profile">
+    <div class="main-content page-profile page-users-edit">
       <div class="page-profile">
         @if (session('success'))
           <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -111,10 +111,13 @@
                     accept="image/png,image/jpeg,image/webp"
                   >
                 </div>
+                <label for="profilePhotoInput" class="btn btn-outline-primary btn-sm mb-2">
+                  <i class="bi bi-upload me-1"></i> Pilih Foto Profil
+                </label>
                 @error('photo')
                   <div class="text-danger small mb-2">{{ $message }}</div>
                 @enderror
-                <p class="ue-avatar-hint mb-3">Klik gambar untuk memilih foto (JPG, PNG, WEBP maks. 2MB), lalu klik <strong>Simpan Profil</strong>.</p>
+                <p class="ue-avatar-hint mb-3">JPG, PNG, WEBP maks. 5MB. Setelah pilih foto, klik <strong>Simpan Profil</strong>.</p>
 
                 @if ($user->photo)
                   <form action="{{ route('profile.photo.destroy') }}" method="POST" data-confirm="Hapus foto profil dan kembali ke avatar inisial?">

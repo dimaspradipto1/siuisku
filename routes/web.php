@@ -139,6 +139,8 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('storage/import', 'importStorage')->name('storage.import');
     });
 
+    Route::get('users/{user}/avatar', [UserController::class, 'avatar'])->name('users.avatar');
+
     Route::middleware('permission:users.view')->group(function () {
         Route::resource('users', UserController::class);
     });

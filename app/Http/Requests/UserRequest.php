@@ -42,7 +42,7 @@ class UserRequest extends FormRequest
                 Rule::unique('users', 'email')->ignore($user?->id),
             ],
             'roles' => ['nullable', 'string', 'max:100'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'password' => [
                 'nullable',
                 'string',
@@ -78,7 +78,7 @@ class UserRequest extends FormRequest
             'email.unique' => 'Email sudah terdaftar.',
             'photo.image' => 'File foto harus berupa gambar.',
             'photo.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
-            'photo.max' => 'Ukuran foto maksimal 2MB.',
+            'photo.max' => 'Ukuran foto maksimal 5MB.',
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 6 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',

@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class UserController extends Controller
 {
@@ -101,6 +102,15 @@ class UserController extends Controller
         return redirect()
             ->route('users.index')
             ->with('success', 'User baru berhasil ditambahkan.');
+    }
+
+    public function avatar(User $user): BinaryFileResponse
+    {
+        abort_unless(filled($user->photo) && Storage::disk('public')->exists($user->photo), 404);
+
+        return response()->file(Storage::disk('public')->path($user->photo), [
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 
     public function show(User $user)

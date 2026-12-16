@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
@@ -58,6 +59,13 @@ class User extends Authenticatable
     public function getAvatarUrlAttribute(): string
     {
         if (filled($this->photo) && Storage::disk('public')->exists($this->photo)) {
+            if (Route::has('users.avatar')) {
+                return route('users.avatar', [
+                    'user' => $this->id,
+                    'v' => $this->updated_at?->timestamp ?? 1,
+                ]);
+            }
+
             return asset('storage/'.$this->photo);
         }
 

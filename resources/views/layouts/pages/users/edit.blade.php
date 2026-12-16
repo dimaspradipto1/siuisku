@@ -67,10 +67,13 @@
                     </div>
                     <input type="file" name="photo" id="editPhotoInput" class="ue-avatar-input" accept="image/png,image/jpeg,image/webp">
                   </div>
+                  <label for="editPhotoInput" class="btn btn-outline-primary btn-sm mt-2">
+                    <i class="bi bi-upload me-1"></i> Pilih / Ganti Foto
+                  </label>
                   @error('photo')
                     <div class="text-danger small mt-2">{{ $message }}</div>
                   @enderror
-                  <p class="ue-avatar-hint mt-2 mb-0">JPG, PNG atau WEBP. Maksimal 2MB.</p>
+                  <p class="ue-avatar-hint mt-2 mb-0">JPG, PNG atau WEBP. Maksimal 5MB.</p>
                 </div>
               </div>
 

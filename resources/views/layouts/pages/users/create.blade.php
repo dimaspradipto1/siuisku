@@ -45,10 +45,13 @@
                     </div>
                     <input type="file" name="photo" id="createPhotoInput" class="ue-avatar-input" accept="image/png,image/jpeg,image/webp">
                   </div>
+                  <label for="createPhotoInput" class="btn btn-outline-primary btn-sm mt-2">
+                    <i class="bi bi-upload me-1"></i> Pilih Foto Profil
+                  </label>
                   @error('photo')
                     <div class="text-danger small mt-2">{{ $message }}</div>
                   @enderror
-                  <p class="ue-avatar-hint mt-2 mb-0">Opsional. Jika kosong akan otomatis menggunakan avatar inisial nama.</p>
+                  <p class="ue-avatar-hint mt-2 mb-0">Opsional (JPG, PNG, WEBP maks. 5MB). Jika kosong akan otomatis menggunakan avatar inisial nama.</p>
                 </div>
               </div>
 
