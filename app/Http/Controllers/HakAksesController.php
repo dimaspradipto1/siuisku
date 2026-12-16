@@ -139,21 +139,34 @@ class HakAksesController extends Controller
     public function storePlotting(HakAksesRequest $request)
     {
         $validated = $request->validated();
+        $roleIds = ! empty($validated['role_ids'])
+            ? array_values(array_unique(array_map('intval', (array) $validated['role_ids'])))
+            : [(int) $validated['role_id']];
 
-        $plot = UserRole::create($validated);
-        $plot->load(['user', 'role', 'unitKerja', 'modul']);
+        foreach ($roleIds as $roleId) {
+            $plot = UserRole::firstOrCreate([
+                'user_id' => (int) $validated['user_id'],
+                'modul_id' => (int) $validated['modul_id'],
+                'role_id' => $roleId,
+                'unit_kerja_id' => $validated['unit_kerja_id'] ?: null,
+                'jenis_jabatan_struktural_id' => $validated['jenis_jabatan_struktural_id'] ?: null,
+            ]);
+            $plot->load(['user', 'role', 'unitKerja', 'modul']);
 
-        ActivityLog::record(
-            Auth::user(),
-            'security',
-            'Plotting hak akses user',
-            "Menetapkan {$plot->user?->name} sebagai {$plot->displayTitle()} ({$plot->displayUnit()}) pada modul {$plot->modul?->nama}.",
-            'success',
-        );
+            ActivityLog::record(
+                Auth::user(),
+                'security',
+                'Plotting hak akses user',
+                "Menetapkan {$plot->user?->name} sebagai {$plot->displayTitle()} ({$plot->displayUnit()}) pada modul {$plot->modul?->nama}.",
+                'success',
+            );
+        }
 
         return redirect()
             ->route('hak-akses.index', ['tab' => 'plotting'])
-            ->with('success', 'Plotting hak akses pengguna berhasil ditambahkan.');
+            ->with('success', count($roleIds) > 1
+                ? count($roleIds).' plotting hak akses pengguna berhasil ditambahkan.'
+                : 'Plotting hak akses pengguna berhasil ditambahkan.');
     }
 
     public function destroyPlotting(UserRole $userRole)

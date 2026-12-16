@@ -210,18 +210,34 @@ class UserController extends Controller
     {
         $user->userRoles()->delete();
 
+        $seen = [];
         foreach ($assignments as $item) {
-            if (empty($item['modul_id']) || empty($item['role_id'])) {
+            if (empty($item['modul_id'])) {
                 continue;
             }
 
-            UserRole::create([
-                'user_id' => $user->id,
-                'modul_id' => $item['modul_id'],
-                'role_id' => $item['role_id'],
-                'unit_kerja_id' => $item['unit_kerja_id'] ?: null,
-                'jenis_jabatan_struktural_id' => $item['jenis_jabatan_struktural_id'] ?: null,
-            ]);
+            $roleIds = ! empty($item['role_ids'])
+                ? array_values(array_unique(array_filter(array_map('intval', (array) $item['role_ids']))))
+                : (! empty($item['role_id']) ? [(int) $item['role_id']] : []);
+
+            $unitId = ! empty($item['unit_kerja_id']) ? (int) $item['unit_kerja_id'] : null;
+            $jabatanId = ! empty($item['jenis_jabatan_struktural_id']) ? (int) $item['jenis_jabatan_struktural_id'] : null;
+
+            foreach ($roleIds as $roleId) {
+                $key = "{$item['modul_id']}:{$roleId}:{$unitId}:{$jabatanId}";
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
+
+                UserRole::create([
+                    'user_id' => $user->id,
+                    'modul_id' => (int) $item['modul_id'],
+                    'role_id' => $roleId,
+                    'unit_kerja_id' => $unitId,
+                    'jenis_jabatan_struktural_id' => $jabatanId,
+                ]);
+            }
         }
     }
 
@@ -242,8 +258,12 @@ class UserController extends Controller
             }
         }
 
-        if (! empty($first['role_id'])) {
-            $role = Role::find($first['role_id']);
+        $firstRoleId = ! empty($first['role_ids'])
+            ? (int) ((array) $first['role_ids'])[0]
+            : (! empty($first['role_id']) ? (int) $first['role_id'] : null);
+
+        if ($firstRoleId) {
+            $role = Role::find($firstRoleId);
             if ($role) {
                 return $role->nama;
             }

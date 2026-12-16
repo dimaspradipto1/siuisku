@@ -204,8 +204,7 @@
               </div>
               <div class="col-md-6">
                 <label class="form-label">Role Hak Akses <span class="text-danger">*</span></label>
-                <select name="role_id" class="form-select select2" data-placeholder="Pilih role..." required>
-                  <option value="">Pilih role...</option>
+                <select name="role_ids[]" class="form-select select2" multiple data-placeholder="Pilih satu atau lebih role..." required>
                   @foreach ($roles as $r)
                     <option value="{{ $r->id }}">{{ $r->nama }}</option>
                   @endforeach

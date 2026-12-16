@@ -26,7 +26,9 @@ class HakAksesRequest extends FormRequest
             return [
                 'user_id' => ['required', 'exists:users,id'],
                 'modul_id' => ['required', 'exists:moduls,id'],
-                'role_id' => ['required', 'exists:roles,id'],
+                'role_id' => ['nullable', 'exists:roles,id'],
+                'role_ids' => ['required_without:role_id', 'array', 'min:1'],
+                'role_ids.*' => ['integer', 'exists:roles,id'],
                 'unit_kerja_id' => ['nullable', 'exists:unit_kerjas,id'],
                 'jenis_jabatan_struktural_id' => ['nullable', 'exists:jenis_jabatan_strukturals,id'],
             ];
@@ -66,6 +68,8 @@ class HakAksesRequest extends FormRequest
             'user_id.required' => 'Pengguna wajib dipilih.',
             'modul_id.required' => 'Modul wajib dipilih.',
             'role_id.required' => 'Role hak akses wajib dipilih.',
+            'role_ids.required_without' => 'Minimal satu role hak akses wajib dipilih.',
+            'role_ids.min' => 'Minimal satu role hak akses wajib dipilih.',
         ];
     }
 }

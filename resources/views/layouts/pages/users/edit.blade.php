@@ -156,18 +156,28 @@
                   @php
                     $existingAssignments = old('role_assignments');
                     if ($existingAssignments === null) {
-                      $existingAssignments = $user->userRoles->map(fn ($ur) => [
-                        'modul_id' => $ur->modul_id,
-                        'role_id' => $ur->role_id,
-                        'unit_kerja_id' => $ur->unit_kerja_id,
-                        'jenis_jabatan_struktural_id' => $ur->jenis_jabatan_struktural_id,
-                      ])->all();
+                      $grouped = [];
+                      foreach ($user->userRoles as $ur) {
+                        $key = "{$ur->modul_id}:{$ur->unit_kerja_id}:{$ur->jenis_jabatan_struktural_id}";
+                        if (! isset($grouped[$key])) {
+                          $grouped[$key] = [
+                            'modul_id' => $ur->modul_id,
+                            'role_ids' => [],
+                            'unit_kerja_id' => $ur->unit_kerja_id,
+                            'jenis_jabatan_struktural_id' => $ur->jenis_jabatan_struktural_id,
+                          ];
+                        }
+                        if ($ur->role_id) {
+                          $grouped[$key]['role_ids'][] = (int) $ur->role_id;
+                        }
+                      }
+                      $existingAssignments = array_values($grouped);
                     }
                     if (empty($existingAssignments)) {
                       $defaultSimpegId = $modules->firstWhere('kode', 'simpeg')?->id ?? $modules->first()?->id;
                       $existingAssignments = [[
                         'modul_id' => $defaultSimpegId,
-                        'role_id' => '',
+                        'role_ids' => [],
                         'unit_kerja_id' => '',
                         'jenis_jabatan_struktural_id' => '',
                       ]];
@@ -176,6 +186,9 @@
 
                   <div id="roleAssignmentsContainer" class="d-flex flex-column gap-3">
                     @foreach ($existingAssignments as $idx => $assignment)
+                      @php
+                        $selectedRoleIds = array_map('strval', (array) ($assignment['role_ids'] ?? (isset($assignment['role_id']) && $assignment['role_id'] !== '' ? [$assignment['role_id']] : [])));
+                      @endphp
                       <div class="border rounded-3 p-3 bg-light-subtle role-assignment-row">
                         <div class="row g-2 align-items-end">
                           <div class="col-md-6">
@@ -190,10 +203,9 @@
                           </div>
                           <div class="col-md-6">
                             <label class="form-label small mb-1">Role Hak Akses <span class="text-danger">*</span></label>
-                            <select name="role_assignments[{{ $idx }}][role_id]" class="form-select form-select-sm select2" data-placeholder="Pilih role..." required>
-                              <option value="">Pilih role...</option>
+                            <select name="role_assignments[{{ $idx }}][role_ids][]" class="form-select form-select-sm select2" multiple data-placeholder="Pilih satu atau lebih role..." required>
                               @foreach ($roles as $r)
-                                <option value="{{ $r->id }}" {{ (string) ($assignment['role_id'] ?? '') === (string) $r->id ? 'selected' : '' }}>
+                                <option value="{{ $r->id }}" {{ in_array((string) $r->id, $selectedRoleIds, true) ? 'selected' : '' }}>
                                   {{ $r->nama }}
                                 </option>
                               @endforeach
@@ -393,7 +405,11 @@
 
         const clone = firstRow.cloneNode(true);
         clone.querySelectorAll('select').forEach(function (select, idx) {
-          if (idx > 0) select.value = '';
+          if (select.multiple) {
+            Array.from(select.options).forEach(function (opt) { opt.selected = false; });
+          } else if (idx > 0) {
+            select.value = '';
+          }
         });
         roleContainer.appendChild(clone);
         reindexRoleRows();

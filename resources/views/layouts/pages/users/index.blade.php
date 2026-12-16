@@ -155,9 +155,8 @@
                                             </select>
                                         </div>
                                         <div class="col-sm-6">
-                                            <label class="form-label">Role Hak Akses (OTK)</label>
-                                            <select name="role_assignments[0][role_id]" class="form-select select2" data-placeholder="Pilih role..." required>
-                                                <option value="">Pilih role...</option>
+                                            <label class="form-label">Role Hak Akses</label>
+                                            <select name="role_assignments[0][role_ids][]" class="form-select select2" multiple data-placeholder="Pilih satu atau lebih role..." required>
                                                 @foreach ($roles as $r)
                                                     <option value="{{ $r->id }}">{{ $r->nama }}</option>
                                                 @endforeach

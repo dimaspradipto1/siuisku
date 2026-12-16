@@ -70,16 +70,18 @@
 
                   <div class="mb-3">
                     <label class="form-label required">Role Hak Akses</label>
-                    <select name="role_assignments[0][role_id]" class="form-select select2 @error('role_assignments.0.role_id') is-invalid @enderror" data-placeholder="Pilih role..." required>
-                      <option value="">Pilih role...</option>
+                    @php
+                      $oldCreateRoleIds = array_map('strval', (array) old('role_assignments.0.role_ids', []));
+                    @endphp
+                    <select name="role_assignments[0][role_ids][]" class="form-select select2 @error('role_assignments.0.role_ids') is-invalid @enderror" multiple data-placeholder="Pilih satu atau lebih role..." required>
                       @foreach ($roles as $r)
-                        <option value="{{ $r->id }}" {{ (string) old('role_assignments.0.role_id') === (string) $r->id ? 'selected' : '' }}>
+                        <option value="{{ $r->id }}" {{ in_array((string) $r->id, $oldCreateRoleIds, true) ? 'selected' : '' }}>
                           {{ $r->nama }}
                         </option>
                       @endforeach
                     </select>
-                    @error('role_assignments.0.role_id')
-                      <div class="invalid-feedback">{{ $message }}</div>
+                    @error('role_assignments.0.role_ids')
+                      <div class="invalid-feedback d-block">{{ $message }}</div>
                     @enderror
                   </div>
 

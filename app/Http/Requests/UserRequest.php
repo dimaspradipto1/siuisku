@@ -51,7 +51,9 @@ class UserRequest extends FormRequest
             ],
             'role_assignments' => ['nullable', 'array'],
             'role_assignments.*.modul_id' => ['required_with:role_assignments', 'exists:moduls,id'],
-            'role_assignments.*.role_id' => ['required_with:role_assignments', 'exists:roles,id'],
+            'role_assignments.*.role_id' => ['nullable', 'exists:roles,id'],
+            'role_assignments.*.role_ids' => ['required_without:role_assignments.*.role_id', 'array', 'min:1'],
+            'role_assignments.*.role_ids.*' => ['integer', 'exists:roles,id'],
             'role_assignments.*.unit_kerja_id' => ['nullable', 'exists:unit_kerjas,id'],
             'role_assignments.*.jenis_jabatan_struktural_id' => ['nullable', 'exists:jenis_jabatan_strukturals,id'],
             'modul_ids' => ['nullable', 'array'],
@@ -82,6 +84,8 @@ class UserRequest extends FormRequest
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'role_assignments.*.modul_id.required_with' => 'Modul wajib dipilih.',
             'role_assignments.*.role_id.required_with' => 'Role hak akses wajib dipilih.',
+            'role_assignments.*.role_ids.required_without' => 'Minimal satu role hak akses wajib dipilih.',
+            'role_assignments.*.role_ids.min' => 'Minimal satu role hak akses wajib dipilih.',
         ];
     }
 }
