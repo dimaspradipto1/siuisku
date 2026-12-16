@@ -185,7 +185,7 @@ class PegawaiDataTable extends DataTable
 
         return [
             ...$columns,
-            Column::make('nip')->title('NIP'),
+            Column::make('nip')->title('NUP'),
             Column::make('nidn')->title('NIDN'),
             Column::make('nuptk')->title('NUPTK'),
             Column::computed('nama_pegawai')->title('Nama Pegawai'),

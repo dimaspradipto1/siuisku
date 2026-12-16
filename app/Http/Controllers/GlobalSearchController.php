@@ -54,7 +54,7 @@ class GlobalSearchController extends Controller
             'pegawais' => $results['pegawais']->map(fn (Pegawai $p) => [
                 'title' => trim(($p->gelar_depan ? $p->gelar_depan.' ' : '').$p->nama.($p->gelar_belakang ? ', '.$p->gelar_belakang : '')),
                 'subtitle' => implode(' • ', array_filter([
-                    $p->nip ? 'NIP: '.$p->nip : null,
+                    $p->nip ? 'NUP: '.$p->nip : null,
                     $p->unitKerja?->nama,
                 ])),
                 'url' => route('pegawai.show', $p),

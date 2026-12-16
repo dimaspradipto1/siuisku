@@ -144,7 +144,7 @@ class PengajuanCutiService
             foreach ($pengajuans as $pengajuan) {
                 if ($pengajuan->status !== PengajuanCuti::STATUS_DIAJUKAN) {
                     throw ValidationException::withMessages([
-                        'selected_ids' => "Pengajuan NIP {$pengajuan->pegawai->nip} bukan berstatus Diajukan.",
+                        'selected_ids' => "Pengajuan NUP {$pengajuan->pegawai->nip} bukan berstatus Diajukan.",
                     ]);
                 }
 
@@ -182,7 +182,7 @@ class PengajuanCutiService
 
         if ($jatahCuti === null) {
             throw ValidationException::withMessages([
-                'selected_ids' => "Jatah cuti NIP {$pengajuan->pegawai->nip} belum tersedia.",
+                'selected_ids' => "Jatah cuti NUP {$pengajuan->pegawai->nip} belum tersedia.",
             ]);
         }
 
@@ -198,7 +198,7 @@ class PengajuanCutiService
 
         if ($hariTerpesan > (float) $jatahCuti->jumlah_cuti) {
             throw ValidationException::withMessages([
-                'selected_ids' => "Jatah cuti NIP {$pengajuan->pegawai->nip} tidak mencukupi untuk persetujuan.",
+                'selected_ids' => "Jatah cuti NUP {$pengajuan->pegawai->nip} tidak mencukupi untuk persetujuan.",
             ]);
         }
     }

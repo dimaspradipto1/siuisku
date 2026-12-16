@@ -147,7 +147,7 @@ class PengajuanPinjamanController extends Controller
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Report Pinjaman Pegawai');
         $sheet->fromArray([[
-            'No', 'NIP', 'Nama Pegawai', 'Unit Kerja', 'Jenis Pinjaman',
+            'No', 'NUP', 'Nama Pegawai', 'Unit Kerja', 'Jenis Pinjaman',
             'Tgl Ajukan', 'Mulai Potong', 'Pokok (Rp)', 'Tenor (Bln)',
             'Cicilan/Bln (Rp)', 'Sisa Pinjaman (Rp)', 'Status', 'Riwayat Verifikasi',
         ]], null, 'A1');

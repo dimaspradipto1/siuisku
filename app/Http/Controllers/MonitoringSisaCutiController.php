@@ -164,7 +164,7 @@ class MonitoringSisaCutiController extends Controller
             Auth::user(),
             'system',
             'Memperbarui Jatah Cuti Pegawai',
-            "Memperbarui jumlah jatah cuti untuk NIP {$jatahCuti->pegawai()->value('nip')}.",
+            "Memperbarui jumlah jatah cuti untuk NUP {$jatahCuti->pegawai()->value('nip')}.",
             'info',
         );
 

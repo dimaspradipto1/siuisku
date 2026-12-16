@@ -150,7 +150,7 @@ class ValidasiHomebaseDataTable extends DataTable
                 ->width(40)
                 ->addClass('text-center'),
             Column::make('nip')
-                ->title('NIP')
+                ->title('NUP')
                 ->width(120)
                 ->addClass('text-nowrap'),
             Column::make('nama_pegawai')

@@ -28,7 +28,7 @@
       <div class="card border-top border-success">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
           <form method="GET" action="{{ route('payroll-profile.index') }}" class="d-flex gap-2">
-            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm" placeholder="Cari NIP atau Nama Pegawai..." style="min-width: 260px;">
+            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm" placeholder="Cari NUP atau Nama Pegawai..." style="min-width: 260px;">
             <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-search"></i></button>
             @if ($search !== '')<a href="{{ route('payroll-profile.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>@endif
           </form>
@@ -39,7 +39,7 @@
             <table class="table table-striped table-hover table-sm align-middle" style="font-size: 11px;">
               <thead class="table-light">
                 <tr>
-                  <th>NIP</th>
+                  <th>NUP</th>
                   <th>Nama Pegawai</th>
                   <th>Pendidikan</th>
                   <th>TMT Masuk</th>

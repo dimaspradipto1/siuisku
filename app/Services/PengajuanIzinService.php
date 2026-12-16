@@ -145,7 +145,7 @@ class PengajuanIzinService
             foreach ($pengajuans as $pengajuan) {
                 if ($pengajuan->status !== PengajuanIzin::STATUS_DIAJUKAN) {
                     throw ValidationException::withMessages([
-                        'selected_ids' => "Permohonan izin NIP {$pengajuan->pegawai->nip} bukan berstatus Diajukan.",
+                        'selected_ids' => "Permohonan izin NUP {$pengajuan->pegawai->nip} bukan berstatus Diajukan.",
                     ]);
                 }
 
@@ -214,7 +214,7 @@ class PengajuanIzinService
 
         if ($jenisCutiTahunan === null || $pengajuan->periode_cuti_id === null) {
             throw ValidationException::withMessages([
-                'selected_ids' => "Jatah cuti Tahunan NIP {$pengajuan->pegawai->nip} belum tersedia.",
+                'selected_ids' => "Jatah cuti Tahunan NUP {$pengajuan->pegawai->nip} belum tersedia.",
             ]);
         }
 
@@ -226,7 +226,7 @@ class PengajuanIzinService
 
         if ($jatahCuti === null) {
             throw ValidationException::withMessages([
-                'selected_ids' => "Jatah cuti Tahunan NIP {$pengajuan->pegawai->nip} belum tersedia.",
+                'selected_ids' => "Jatah cuti Tahunan NUP {$pengajuan->pegawai->nip} belum tersedia.",
             ]);
         }
 
@@ -238,7 +238,7 @@ class PengajuanIzinService
 
         if ($hariTerpesan > (float) $jatahCuti->jumlah_cuti) {
             throw ValidationException::withMessages([
-                'selected_ids' => "Jatah cuti Tahunan NIP {$pengajuan->pegawai->nip} tidak mencukupi untuk persetujuan.",
+                'selected_ids' => "Jatah cuti Tahunan NUP {$pengajuan->pegawai->nip} tidak mencukupi untuk persetujuan.",
             ]);
         }
     }

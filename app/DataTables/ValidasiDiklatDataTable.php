@@ -167,7 +167,7 @@ class ValidasiDiklatDataTable extends DataTable
                 ->width(38)
                 ->addClass('text-center'),
             Column::make('nip')
-                ->title('NIP')
+                ->title('NUP')
                 ->width(105)
                 ->addClass('text-nowrap'),
             Column::make('nama_pegawai')

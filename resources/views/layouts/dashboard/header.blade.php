@@ -19,7 +19,7 @@
           type="search"
           name="q"
           value="{{ request()->routeIs('global-search.*') ? request('q') : '' }}"
-          placeholder="Cari menu, pegawai (NIP/Nama), unit kerja..."
+          placeholder="Cari menu, pegawai (NUP/Nama), unit kerja..."
           autocomplete="off"
           data-suggest-url="{{ route('global-search.suggest') }}"
           data-search-url="{{ route('global-search.index') }}"

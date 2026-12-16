@@ -159,8 +159,8 @@ class PegawaiRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nip.required' => 'NIP wajib diisi.',
-            'nip.unique' => 'NIP sudah digunakan oleh pegawai lain.',
+            'nip.required' => 'NUP wajib diisi.',
+            'nip.unique' => 'NUP sudah digunakan oleh pegawai lain.',
             'nama.required' => 'Nama lengkap wajib diisi.',
             'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
             'agama_id.required' => 'Agama wajib dipilih.',

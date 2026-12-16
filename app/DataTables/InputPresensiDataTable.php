@@ -200,7 +200,7 @@ class InputPresensiDataTable extends DataTable
     public function getColumns(): array
     {
         return [
-            Column::make('nip')->title('NIP')->searchable(true),
+            Column::make('nip')->title('NUP')->searchable(true),
             Column::make('pegawai_nama')->title('Pegawai')->searchable(true),
             Column::computed('status')->title('Status')->searchable(false),
             Column::make('jam_datang')->title('Jam Datang')->searchable(false),

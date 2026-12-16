@@ -92,7 +92,7 @@
               <option value="2" @selected($tahap === 2)>Tahap 2 (Keuangan)</option>
               <option value="3" @selected($tahap === 3)>Tahap 3 (WR II)</option>
             </select>
-            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm" placeholder="Cari NIP / Nama Pegawai..." style="width: 220px;">
+            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm" placeholder="Cari NUP / Nama Pegawai..." style="width: 220px;">
             <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i></button>
             @if ($status !== '' || $tahap > 0 || $search !== '')
               <a href="{{ route('pengajuan-pinjaman.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>

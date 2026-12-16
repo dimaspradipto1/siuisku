@@ -282,10 +282,10 @@
               <div class="mb-3">
                 <label for="pegawaiImportFile" class="form-label fw-semibold text-primary">File Excel</label>
                 <input type="file" id="pegawaiImportFile" name="file" class="form-control" accept=".xlsx" required>
-                <small class="text-muted">Format .xlsx, maksimal 10 MB. Kolom wajib hanya Nama Pegawai; kolom lain (NIP, NIDN, NUPTK, Jenis Kelamin, dll.) yang kosong otomatis ditampilkan tanda <code>-</code>.</small>
+                <small class="text-muted">Format .xlsx, maksimal 10 MB. Kolom wajib hanya Nama Pegawai; kolom lain (NUP, NIDN, NUPTK, Jenis Kelamin, dll.) yang kosong otomatis ditampilkan tanda <code>-</code>.</small>
               </div>
               <p class="text-muted mb-2">
-                Gunakan <strong>Nama</strong> (atau kode) relasi pada sheet Referensi (contoh: <code>Islam</code>, <code>Aktif</code>, <code>Tetap Yayasan</code>). Jenis kelamin diisi <code>L</code> atau <code>P</code>. Kolom tambahan profil pegawai (gelar, tempat lahir, kontak, KTP, NPWP, bank, dll.) bersifat opsional. Jika NIP, NIDN, atau NUPTK duplikat atau ada baris tidak valid, seluruh import dibatalkan.
+                Gunakan <strong>Nama</strong> (atau kode) relasi pada sheet Referensi (contoh: <code>Islam</code>, <code>Aktif</code>, <code>Tetap Yayasan</code>). Jenis kelamin diisi <code>L</code> atau <code>P</code>. Kolom tambahan profil pegawai (gelar, tempat lahir, kontak, KTP, NPWP, bank, dll.) bersifat opsional. Jika NUP, NIDN, atau NUPTK duplikat atau ada baris tidak valid, seluruh import dibatalkan.
               </p>
               <a href="{{ route('pegawai.import-template') }}" class="btn btn-info btn-sm text-white">
                 <i class="fa-solid fa-download me-1" aria-hidden="true"></i>Download Template

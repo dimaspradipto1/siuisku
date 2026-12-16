@@ -74,7 +74,7 @@ class PegawaiTest extends TestCase
             $headers = $workbook->getSheetByName('Format Isian')->rangeToArray('A1:K1', null, true, false)[0];
 
             $this->assertSame([
-                'NIP',
+                'NUP',
                 'NIDN',
                 'NUPTK',
                 'Nama Pegawai',

@@ -118,7 +118,7 @@ class RiwayatPelanggaranDataTable extends DataTable
     {
         return [
             Column::make('nip')
-                ->title('NIP')
+                ->title('NUP')
                 ->name('pegawais.nip')
                 ->addClass('text-nowrap'),
             Column::make('nama_pegawai')

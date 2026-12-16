@@ -200,7 +200,7 @@ class MonitoringKegiatanDataTable extends DataTable
     public function getColumns(): array
     {
         return [
-            Column::make('nip')->title('NIP')->searchable(true),
+            Column::make('nip')->title('NUP')->searchable(true),
             Column::make('pegawai_nama')->title('Nama')->searchable(true),
             Column::computed('jam_masuk')->title('Jam Masuk')->searchable(false),
             Column::make('jam_keluar')->title('Jam Keluar')->searchable(false),

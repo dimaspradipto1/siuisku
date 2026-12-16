@@ -278,7 +278,7 @@ class PayrollProcessController extends Controller
         $sheet->setTitle('Rekap Payroll');
 
         $headers = [
-            'No', 'NIP/NUP', 'Nama Pegawai', 'Unit Kerja', 'Pendidikan', 'MK (Th)', 'PTKP', 'Level',
+            'No', 'NUP', 'Nama Pegawai', 'Unit Kerja', 'Pendidikan', 'MK (Th)', 'PTKP', 'Level',
             'Gaji Pokok', 'Tunj. Struktural', 'Tunj. Fungsional', 'Tunj. Keluarga', 'Tunj. Transport', 'Tunj. Rumah', 'Insentif',
             'Penghasilan Bruto', 'JHT (2%)', 'JP (1%)', 'BPJS Kes', 'PPh 21', 'Pot. Pengajian', 'Pot. Infaq',
             'Pot. Kehadiran', 'Pinjaman Bank', 'Pinjaman Yayasan', 'Pot. Lainnya', 'Total Potongan', 'Take Home Pay (THP)',

@@ -21,7 +21,7 @@
               name="q"
               value="{{ $query }}"
               class="form-control"
-              placeholder="Cari menu, pegawai (NIP/NIDN/Nama), unit kerja, atau pengguna..."
+              placeholder="Cari menu, pegawai (NUP/NIDN/Nama), unit kerja, atau pengguna..."
               autofocus
             >
             <button type="submit" class="btn btn-primary text-nowrap">
@@ -89,7 +89,7 @@
                     <a href="{{ route('pegawai.show', $pegawai) }}" class="list-group-item list-group-item-action">
                       <div class="fw-semibold">{{ $fullName }}</div>
                       <div class="small text-muted">
-                        NIP: {{ $pegawai->nip ?: '-' }}
+                        NUP: {{ $pegawai->nip ?: '-' }}
                         @if ($pegawai->unitKerja?->nama)
                           • {{ $pegawai->unitKerja->nama }}
                         @endif

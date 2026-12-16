@@ -241,7 +241,7 @@
         </div>
         <div class="modal-body">
           <dl class="row mb-3">
-            <dt class="col-sm-4">NIP</dt>
+            <dt class="col-sm-4">NUP</dt>
             <dd class="col-sm-8" data-detail="nip">-</dd>
             <dt class="col-sm-4">Nama Pegawai</dt>
             <dd class="col-sm-8" data-detail="nama">-</dd>

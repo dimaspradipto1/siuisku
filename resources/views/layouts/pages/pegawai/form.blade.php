@@ -50,7 +50,7 @@
             <h4 class="text-success border-bottom border-success pb-2 mb-3">Biodata</h4>
             <div class="row g-3">
               <div class="col-12 col-lg-6">
-                <label for="pegawaiNip" class="form-label fw-semibold text-primary">NIP <span class="text-danger">*</span></label>
+                <label for="pegawaiNip" class="form-label fw-semibold text-primary">NUP <span class="text-danger">*</span></label>
                 <input id="pegawaiNip" name="nip" class="form-control @error('nip') is-invalid @enderror" value="{{ old('nip', $pegawai->nip) }}" maxlength="30" required>
                 @error('nip')<div class="invalid-feedback">{{ $message }}</div>@enderror
               </div>

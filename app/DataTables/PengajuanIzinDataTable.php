@@ -187,7 +187,7 @@ class PengajuanIzinDataTable extends DataTable
                 ? '<input type="checkbox" class="form-check-input" id="selectAllPengajuanIzin" aria-label="Pilih semua">'
                 : '')
                 ->exportable(false)->printable(false)->searchable(false)->orderable(false)->width(44)->addClass('text-center'),
-            Column::make('nip')->title('NIP')->searchable(true)->width(100),
+            Column::make('nip')->title('NUP')->searchable(true)->width(100),
             Column::make('nama_pegawai')->title('Nama Pegawai')->searchable(true),
             Column::make('jenis_izin')->title('Jenis Izin')->searchable(true),
             Column::make('keterangan')->title('Keterangan Izin')->searchable(true),

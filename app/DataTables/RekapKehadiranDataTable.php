@@ -164,7 +164,7 @@ class RekapKehadiranDataTable extends DataTable
     public function getColumns(): array
     {
         return [
-            Column::make('nip')->title('NIP'),
+            Column::make('nip')->title('NUP'),
             Column::make('nama')->title('Nama Pegawai'),
             Column::make('unit_kerja')->title('Unit Kerja'),
             Column::make('hari_kerja')->title('Hari Kerja')->searchable(false)->addClass('text-center'),

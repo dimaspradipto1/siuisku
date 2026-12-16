@@ -164,7 +164,7 @@
               <div class="row g-3">
                 <div class="col-12 col-md-6">
                   <dl class="row pegawai-detail-dl">
-                    <dt class="col-sm-5 text-primary">NIP</dt><dd class="col-sm-7">{{ $pegawai->nip ?: '-' }}</dd>
+                    <dt class="col-sm-5 text-primary">NUP</dt><dd class="col-sm-7">{{ $pegawai->nip ?: '-' }}</dd>
                     <dt class="col-sm-5 text-primary">NIDN</dt><dd class="col-sm-7">{{ $pegawai->nidn ?: '-' }}</dd>
                     <dt class="col-sm-5 text-primary">NUPTK</dt><dd class="col-sm-7">{{ $pegawai->nuptk ?: '-' }}</dd>
                     <dt class="col-sm-5 text-primary">Nama Lengkap</dt><dd class="col-sm-7">{{ $pegawai->nama ?: '-' }}</dd>

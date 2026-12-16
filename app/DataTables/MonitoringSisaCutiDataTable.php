@@ -161,7 +161,7 @@ class MonitoringSisaCutiDataTable extends DataTable
     {
         return [
             Column::make('nip')
-                ->title('NIP')
+                ->title('NUP')
                 ->width(140)
                 ->addClass('text-center text-nowrap'),
             Column::make('nama_pegawai')

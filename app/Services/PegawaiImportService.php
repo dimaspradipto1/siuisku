@@ -41,7 +41,7 @@ class PegawaiImportService
      * @var array<string, string>
      */
     private const HEADERS = [
-        'nip' => 'NIP',
+        'nip' => 'NUP',
         'nidn' => 'NIDN',
         'nuptk' => 'NUPTK',
         'nama' => 'Nama Pegawai',
@@ -87,7 +87,7 @@ class PegawaiImportService
      * @var array<string, list<string>>
      */
     private const HEADER_ALIASES = [
-        'nip' => ['NIP', 'NUP'],
+        'nip' => ['NUP', 'NIP'],
         'nidn' => ['NIDN'],
         'nuptk' => ['NUPTK'],
         'nama' => ['Nama Pegawai', 'Nama Lengkap', 'Nama'],
@@ -132,7 +132,7 @@ class PegawaiImportService
      * @var array<string, string>
      */
     private const IDENTIFIER_FIELDS = [
-        'nip' => 'NIP',
+        'nip' => 'NUP',
         'nidn' => 'NIDN',
         'nuptk' => 'NUPTK',
     ];
@@ -556,7 +556,7 @@ class PegawaiImportService
                 : trim((string) $cell->getFormattedValue());
         }
 
-        $nip = $this->optionalIdentifier($values['nip'] ?? '', 30, 'NIP');
+        $nip = $this->optionalIdentifier($values['nip'] ?? '', 30, 'NUP');
         $nama = $this->requiredText($values['nama'] ?? '', 150, 'Nama Pegawai');
         $rawGender = trim((string) ($values['jenis_kelamin'] ?? ''));
         $jenisKelamin = null;

@@ -48,7 +48,7 @@
                 </option>
               @endforeach
             </select>
-            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm" placeholder="Cari NIP / Nama / Unit Kerja..." style="width: 220px;">
+            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm" placeholder="Cari NUP / Nama / Unit Kerja..." style="width: 220px;">
             <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i></button>
           </form>
           @if ($selectedPeriode)
@@ -74,7 +74,7 @@
               <table class="table table-striped table-hover table-sm align-middle" style="font-size: 11px;">
                 <thead class="table-light">
                   <tr>
-                    <th>NIP</th>
+                    <th>NUP</th>
                     <th>Nama Pegawai</th>
                     <th>Pend / MK</th>
                     <th class="text-end">Gaji Pokok</th>

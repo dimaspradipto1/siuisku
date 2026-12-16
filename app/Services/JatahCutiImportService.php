@@ -107,7 +107,7 @@ class JatahCutiImportService
             }
 
             if ($pegawaiId === null) {
-                $errors[] = "Baris {$row['row_number']}: NIP {$row['nip']} tidak ditemukan.";
+                $errors[] = "Baris {$row['row_number']}: NUP {$row['nip']} tidak ditemukan.";
             }
 
             if ($periodId === null || $pegawaiId === null) {
@@ -120,7 +120,7 @@ class JatahCutiImportService
 
             $uniqueKey = "{$pegawaiId}:{$periodId}:{$jenisCutiId}";
             if (isset($seenRows[$uniqueKey])) {
-                $errors[] = "Baris {$row['row_number']}: kombinasi periode dan NIP duplikat di dalam file.";
+                $errors[] = "Baris {$row['row_number']}: kombinasi periode dan NUP duplikat di dalam file.";
                 if (count($errors) >= 20) {
                     break;
                 }
@@ -220,10 +220,10 @@ class JatahCutiImportService
             throw new InvalidArgumentException('Kode Periode Cuti maksimal 20 karakter.');
         }
         if ($nip === '') {
-            throw new InvalidArgumentException('NIP wajib diisi.');
+            throw new InvalidArgumentException('NUP wajib diisi.');
         }
         if (mb_strlen($nip) > 30) {
-            throw new InvalidArgumentException('NIP maksimal 30 karakter.');
+            throw new InvalidArgumentException('NUP maksimal 30 karakter.');
         }
 
         $quantity = str_replace(',', '.', $values['jumlah cuti']);

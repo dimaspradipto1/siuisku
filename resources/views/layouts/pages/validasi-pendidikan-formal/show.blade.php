@@ -39,7 +39,7 @@
               <div class="table-responsive">
 <table class="table table-sm table-borderless mb-0" style="font-size: 12px;">
                 <tr>
-                  <th style="width: 210px;" class="text-muted">NIP Pegawai</th>
+                  <th style="width: 210px;" class="text-muted">NUP Pegawai</th>
                   <td>{{ $riwayatPendidikanFormal->pegawai?->nip ?? '-' }}</td>
                 </tr>
                 <tr>
