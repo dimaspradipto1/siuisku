@@ -317,15 +317,22 @@ class PortalPegawaiTest extends TestCase
         $this->actingAs($staff)->get(route('portal.riwayat', 'penelitian'))->assertForbidden();
         $this->actingAs($staff)->get(route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'homebase']))->assertForbidden();
 
-        // Dosen DOES see all Dosen/Tridharma menus and can access them
+        // Dosen DOES see ONLY Dosen/Tridharma menus (no Staff Kehadiran/Payroll/Keluarga/Dokumen)
         $this->actingAs($dosen)
             ->get(route('dashboard'))
             ->assertOk()
+            ->assertSee('Biodata Dosen')
+            ->assertSee('Karir Dosen')
+            ->assertSee('Homebase')
+            ->assertSee('Jabatan Fungsional')
+            ->assertSee('Kompetensi')
             ->assertSee('Pelaksanaan Pendidikan')
             ->assertSee('Pelaksanaan Penelitian')
             ->assertSee('Pelaksanaan Pengabdian')
-            ->assertSee('Kompetensi')
-            ->assertSee('Jabatan Fungsional');
+            ->assertSee('Penunjang')
+            ->assertDontSee('Payroll Saya')
+            ->assertDontSee('Dokumen Internal')
+            ->assertDontSee('Keluarga');
 
         $this->actingAs($dosen)->get(route('portal.riwayat', 'penelitian'))->assertOk();
         $this->actingAs($dosen)->get(route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'homebase']))->assertOk();

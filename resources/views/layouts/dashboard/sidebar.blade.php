@@ -8,8 +8,58 @@
               @php
                   $isDosenPortal = Auth::user()?->isDosenRole() ?? false;
               @endphp
+              @if ($isDosenPortal)
               {{-- ============================================================
-                   MENU ROLE PENGGUNA / PORTAL PEGAWAI (STAFF & DOSEN)
+                   MENU KHUSUS ROLE DOSEN (AKADEMIK & TRIDHARMA)
+                   ============================================================ --}}
+              <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
+                      <span class="nav-icon"><i class="ph-light ph-squares-four"></i></span>
+                      <span class="nav-text">Beranda</span>
+                  </a>
+              </li>
+
+              <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('portal.biodata') ? 'active' : '' }}" href="{{ route('portal.biodata') }}">
+                      <span class="nav-icon"><i class="ph-light ph-user-circle"></i></span>
+                      <span class="nav-text">Biodata Dosen</span>
+                  </a>
+              </li>
+
+              <li class="nav-heading"><span>Akademik Dosen</span></li>
+              <li class="nav-item has-submenu {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' ? 'active open' : '' }}">
+                  <a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' ? 'true' : 'false' }}">
+                      <span class="nav-icon"><i class="ph-light ph-chalkboard-teacher"></i></span>
+                      <span class="nav-text">Karir Dosen</span>
+                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
+                  </a>
+                  <ul class="nav-submenu {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' ? 'show' : '' }}">
+                      <li><a class="nav-link {{ request('sub') === 'homebase' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'homebase']) }}"><span class="nav-dot"></span>Homebase</a></li>
+                      <li><a class="nav-link {{ request('sub') === 'fungsional' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'fungsional']) }}"><span class="nav-dot"></span>Jabatan Fungsional</a></li>
+                  </ul>
+              </li>
+
+              <li class="nav-item has-submenu {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kompetensi' ? 'active open' : '' }}">
+                  <a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kompetensi' ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kompetensi' ? 'true' : 'false' }}">
+                      <span class="nav-icon"><i class="ph-light ph-certificate"></i></span>
+                      <span class="nav-text">Kompetensi</span>
+                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
+                  </a>
+                  <ul class="nav-submenu {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kompetensi' ? 'show' : '' }}">
+                      <li><a class="nav-link {{ request('sub') === 'sertifikasi' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'kompetensi', 'sub' => 'sertifikasi']) }}"><span class="nav-dot"></span>Sertifikasi</a></li>
+                      <li><a class="nav-link {{ request('sub') === 'tes' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'kompetensi', 'sub' => 'tes']) }}"><span class="nav-dot"></span>Tes</a></li>
+                  </ul>
+              </li>
+
+              <li class="nav-heading"><span>Tridharma</span></li>
+              <li class="nav-item"><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'pendidikan' ? 'active' : '' }}" href="{{ route('portal.riwayat', 'pendidikan') }}"><span class="nav-icon"><i class="ph-light ph-book-open"></i></span><span class="nav-text">Pelaksanaan Pendidikan</span></a></li>
+              <li class="nav-item"><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'penelitian' ? 'active' : '' }}" href="{{ route('portal.riwayat', 'penelitian') }}"><span class="nav-icon"><i class="ph-light ph-flask"></i></span><span class="nav-text">Pelaksanaan Penelitian</span></a></li>
+              <li class="nav-item"><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'pengabdian' ? 'active' : '' }}" href="{{ route('portal.riwayat', 'pengabdian') }}"><span class="nav-icon"><i class="ph-light ph-handshake"></i></span><span class="nav-text">Pelaksanaan Pengabdian</span></a></li>
+              <li class="nav-item"><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'penunjang' ? 'active' : '' }}" href="{{ route('portal.riwayat', 'penunjang') }}"><span class="nav-icon"><i class="ph-light ph-trophy"></i></span><span class="nav-text">Penunjang</span></a></li>
+
+              @else
+              {{-- ============================================================
+                   MENU ROLE STAFF / PORTAL PEGAWAI (ESS)
                    ============================================================ --}}
               <li class="nav-item">
                   <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
@@ -98,14 +148,8 @@
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' ? 'show' : '' }}">
-                      @if ($isDosenPortal)
-                      <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'homebase']) }}"><span class="nav-dot"></span>Homebase</a></li>
-                      @endif
                       <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'pangkat']) }}"><span class="nav-dot"></span>Pangkat</a></li>
                       <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'klasifikasi']) }}"><span class="nav-dot"></span>Klasifikasi SDM</a></li>
-                      @if ($isDosenPortal)
-                      <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'fungsional']) }}"><span class="nav-dot"></span>Jabatan Fungsional</a></li>
-                      @endif
                       <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'struktural']) }}"><span class="nav-dot"></span>Jabatan Struktural</a></li>
                       <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'hubungan-kerja']) }}"><span class="nav-dot"></span>Hubungan Kerja</a></li>
                       <li><a class="nav-link" href="{{ route('portal.slip-gaji') }}"><span class="nav-dot"></span>Riwayat Tunjangan &amp; Gaji</a></li>
@@ -125,26 +169,9 @@
                   </ul>
               </li>
 
-              @if ($isDosenPortal)
-              <li class="nav-item has-submenu {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kompetensi' ? 'active open' : '' }}">
-                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kompetensi' ? 'true' : 'false' }}">
-                      <span class="nav-icon"><i class="ph-light ph-certificate"></i></span>
-                      <span class="nav-text">Kompetensi</span>
-                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
-                  </a>
-                  <ul class="nav-submenu {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kompetensi' ? 'show' : '' }}">
-                      <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kompetensi', 'sub' => 'sertifikasi']) }}"><span class="nav-dot"></span>Sertifikasi</a></li>
-                      <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kompetensi', 'sub' => 'tes']) }}"><span class="nav-dot"></span>Tes</a></li>
-                  </ul>
-              </li>
-
-              <li class="nav-item"><a class="nav-link" href="{{ route('portal.riwayat', 'pendidikan') }}"><span class="nav-icon"><i class="ph-light ph-book-open"></i></span><span class="nav-text">Pelaksanaan Pendidikan</span></a></li>
-              <li class="nav-item"><a class="nav-link" href="{{ route('portal.riwayat', 'penelitian') }}"><span class="nav-icon"><i class="ph-light ph-flask"></i></span><span class="nav-text">Pelaksanaan Penelitian</span></a></li>
-              <li class="nav-item"><a class="nav-link" href="{{ route('portal.riwayat', 'pengabdian') }}"><span class="nav-icon"><i class="ph-light ph-handshake"></i></span><span class="nav-text">Pelaksanaan Pengabdian</span></a></li>
-              <li class="nav-item"><a class="nav-link" href="{{ route('portal.riwayat', 'penunjang') }}"><span class="nav-icon"><i class="ph-light ph-trophy"></i></span><span class="nav-text">Penunjang</span></a></li>
-              @endif
               <li class="nav-item"><a class="nav-link" href="{{ route('portal.riwayat', 'pengembangan') }}"><span class="nav-icon"><i class="ph-light ph-trend-up"></i></span><span class="nav-text">Pengembangan Diri</span></a></li>
               <li class="nav-item"><a class="nav-link" href="{{ route('portal.riwayat', 'kompensasi') }}"><span class="nav-icon"><i class="ph-light ph-medal"></i></span><span class="nav-text">Kompensasi</span></a></li>
+              @endif
 
               @else
               <!-- Main Dashboard -->
