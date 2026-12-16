@@ -61,7 +61,7 @@ class RoleDataTable extends DataTable
      */
     public function query(Role $model): QueryBuilder
     {
-        return $model->newQuery()->withCount(['permissions', 'userRoles']);
+        return $model->newQuery()->withCount(['permissions', 'userRoles'])->orderedByLevel();
     }
 
     public function html(): HtmlBuilder

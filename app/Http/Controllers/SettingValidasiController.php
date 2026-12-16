@@ -49,7 +49,7 @@ class SettingValidasiController extends Controller
     public function show(JenisValidasi $settingValidasi)
     {
         $settingValidasi->load('steps.role');
-        $roles = Role::orderBy('id')->get();
+        $roles = Role::orderedByLevel()->get();
         $nextUrutan = ((int) $settingValidasi->steps->max('urutan')) + 1;
 
         return view('layouts.pages.setting-validasi.show', compact('settingValidasi', 'roles', 'nextUrutan'));
