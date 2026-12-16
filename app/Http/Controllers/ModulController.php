@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ModulRequest;
 use App\Models\ActivityLog;
 use App\Models\Modul;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\UserRole;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +25,8 @@ class ModulController extends Controller
         $assignedUserRoles = UserRole::with(['modul', 'role', 'unitKerja', 'jenisJabatanStruktural'])
             ->where('user_id', $user->id)
             ->get()
+            ->unique(fn (UserRole $ur) => "{$ur->modul_id}:{$ur->role_id}:{$ur->unit_kerja_id}")
+            ->sortBy(fn (UserRole $ur) => Role::HIERARCHY_ORDER[$ur->role?->kode ?? ''] ?? 99)
             ->groupBy('modul_id');
 
         $modules = $user->accessibleModules();

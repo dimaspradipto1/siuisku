@@ -36,6 +36,14 @@ class UserRole extends Model
 
     public function displayTitle(): string
     {
+        $roleKode = $this->role?->kode;
+
+        // Role mandiri (Staff/Dosen) & role fungsional spesifik selalu tampilkan nama rolenya
+        // agar tidak tampil ganda dengan jabatan struktural pada user multi-role.
+        if (in_array($roleKode, ['staff', 'dosen', 'keuangan_bauk', 'operator_sdm', 'staff_kepegawaian', 'admin_kepegawaian', 'super_admin'], true)) {
+            return $this->role?->nama ?? 'Staff';
+        }
+
         return $this->jenisJabatanStruktural?->nama
             ?? $this->role?->nama
             ?? 'Staff';
