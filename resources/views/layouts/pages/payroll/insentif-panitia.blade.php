@@ -1,196 +1,233 @@
 @extends('layouts.dashboard.template')
 
 @section('content')
-  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-      <h1 class="page-title">Insentif Panitia</h1>
-      <nav aria-label="breadcrumb">
-        <ol class="breadcrumb mb-0">
-          <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Beranda</a></li>
-          <li class="breadcrumb-item">Payroll</li>
-          <li class="breadcrumb-item active">Insentif Panitia</li>
-        </ol>
-      </nav>
-    </div>
-    @if ($canManage)
-      <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addInsentifModal">
-        <i class="bi bi-plus-circle me-1"></i>Input Insentif Panitia
-      </button>
-    @endif
-  </div>
+  <main class="main">
+    <div class="main-content">
+      <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h1 class="page-title">Insentif Panitia</h1>
+          <nav class="breadcrumb mb-0">
+            <a href="{{ route('dashboard') }}" class="breadcrumb-item">Beranda</a>
+            <span class="breadcrumb-item">Payroll</span>
+            <span class="breadcrumb-item active">Insentif Panitia</span>
+          </nav>
+        </div>
+        @if ($canManage)
+          <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addInsentifModal">
+            <i class="bi bi-plus-circle me-1"></i>Input Insentif Panitia
+          </button>
+        @endif
+      </div>
 
-  @if (session('success'))
-    <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
-      <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-  @endif
-  @if (session('error'))
-    <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert">
-      <i class="bi bi-exclamation-triangle me-1"></i>{{ session('error') }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-  @endif
-  @if ($errors->any())
-    <div class="alert alert-danger py-2 small">
-      <ul class="mb-0 ps-3">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
-    </div>
-  @endif
+      @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
+          <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      @endif
+      @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert">
+          <i class="bi bi-exclamation-triangle me-1"></i>{{ session('error') }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      @endif
+      @if ($errors->any())
+        <div class="alert alert-danger py-2 small">
+          <ul class="mb-0 ps-3">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+        </div>
+      @endif
 
-  <div class="row g-3 mb-3">
-    <div class="col-md-3 col-6">
-      <div class="card h-100 border-start border-4 border-primary">
-        <div class="card-body py-2 px-3">
-          <div class="small text-muted">Total Transaksi</div>
-          <div class="fs-5 fw-bold text-primary">{{ number_format($summary['count'], 0, ',', '.') }}</div>
+      {{-- KPI Summary Cards --}}
+      <div class="row g-3 mb-3">
+        <div class="col-xl-3 col-sm-6">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between p-3">
+              <div>
+                <div class="text-muted text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: .4px;">Total Transaksi</div>
+                <div class="fs-4 fw-bold mt-1">{{ number_format($summary['count'], 0, ',', '.') }}</div>
+                <div class="text-muted" style="font-size: 11px;">Data insentif tercatat</div>
+              </div>
+              <div class="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 44px; height: 44px; font-size: 20px;">
+                <i class="bi bi-award"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-sm-6">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between p-3">
+              <div>
+                <div class="text-muted text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: .4px;">Total Insentif Bruto</div>
+                <div class="fs-5 fw-bold text-primary mt-1">Rp {{ number_format($summary['total_bruto'], 0, ',', '.') }}</div>
+                <div class="text-muted" style="font-size: 11px;">Akumulasi sebelum potongan</div>
+              </div>
+              <div class="rounded-3 d-flex align-items-center justify-content-center bg-info-subtle text-info" style="width: 44px; height: 44px; font-size: 20px;">
+                <i class="bi bi-wallet2"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-sm-6">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between p-3">
+              <div>
+                <div class="text-muted text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: .4px;">Potongan Pinjaman</div>
+                <div class="fs-5 fw-bold text-warning mt-1">Rp {{ number_format($summary['total_potongan'], 0, ',', '.') }}</div>
+                <div class="text-muted" style="font-size: 11px;">Otomatis ≤ 50% insentif</div>
+              </div>
+              <div class="rounded-3 d-flex align-items-center justify-content-center bg-warning-subtle text-warning" style="width: 44px; height: 44px; font-size: 20px;">
+                <i class="bi bi-percent"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-sm-6">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between p-3">
+              <div>
+                <div class="text-muted text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: .4px;">Total Bersih Diterima</div>
+                <div class="fs-5 fw-bold text-success mt-1">Rp {{ number_format($summary['total_bersih'], 0, ',', '.') }}</div>
+                <div class="text-muted" style="font-size: 11px;">Total dicairkan ke pegawai</div>
+              </div>
+              <div class="rounded-3 d-flex align-items-center justify-content-center bg-success-subtle text-success" style="width: 44px; height: 44px; font-size: 20px;">
+                <i class="bi bi-check2-circle"></i>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="col-md-3 col-6">
-      <div class="card h-100 border-start border-4 border-info">
-        <div class="card-body py-2 px-3">
-          <div class="small text-muted">Total Insentif Bruto</div>
-          <div class="fs-6 fw-bold text-info">Rp {{ number_format($summary['total_bruto'], 0, ',', '.') }}</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-3 col-6">
-      <div class="card h-100 border-start border-4 border-warning">
-        <div class="card-body py-2 px-3">
-          <div class="small text-muted">Potongan Pinjaman (≤ 50%)</div>
-          <div class="fs-6 fw-bold text-warning">Rp {{ number_format($summary['total_potongan'], 0, ',', '.') }}</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-3 col-6">
-      <div class="card h-100 border-start border-4 border-success">
-        <div class="card-body py-2 px-3">
-          <div class="small text-muted">Total Bersih Diterima</div>
-          <div class="fs-6 fw-bold text-success">Rp {{ number_format($summary['total_bersih'], 0, ',', '.') }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <div class="card">
-    <div class="card-header py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <div class="small text-muted">
-        <i class="bi bi-info-circle me-1"></i>Jika pegawai memiliki pinjaman aktif dengan opsi <strong>Potong Insentif Panitia</strong>, pencairan otomatis memotong maksimal <strong>50%</strong> dari nominal bruto dan mencatat ke riwayat pembayaran pinjaman.
-      </div>
-      <form method="GET" action="{{ route('insentif-panitia.index') }}" class="d-flex flex-wrap gap-2 align-items-center">
-        <select name="periode" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
-          <option value="">Semua Periode</option>
-          @foreach ($availablePeriodes as $p)
-            <option value="{{ $p }}" @selected($periode === $p)>{{ $p }}</option>
-          @endforeach
-        </select>
-        <select name="status" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
-          <option value="">Semua Status</option>
-          <option value="dicairkan" @selected($status === 'dicairkan')>Dicairkan</option>
-          <option value="draft" @selected($status === 'draft')>Draft</option>
-        </select>
-        <input type="text" name="q" value="{{ $search }}" class="form-control form-control-sm" style="width:180px;" placeholder="Cari pegawai / kegiatan...">
-        <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-search"></i></button>
-      </form>
-    </div>
+      {{-- Main Data Card --}}
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-transparent py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <h6 class="mb-0 fw-bold">Daftar Insentif Panitia Pegawai</h6>
+            <small class="text-muted">Pencairan otomatis memotong hingga <strong>50%</strong> bila pegawai memiliki pinjaman aktif beropsi <em>Potong Insentif</em>.</small>
+          </div>
+          <form method="GET" action="{{ route('insentif-panitia.index') }}" class="d-flex flex-wrap gap-2 align-items-center">
+            <select name="periode" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+              <option value="">Semua Periode</option>
+              @foreach ($availablePeriodes as $p)
+                <option value="{{ $p }}" @selected($periode === $p)>{{ $p }}</option>
+              @endforeach
+            </select>
+            <select name="status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+              <option value="">Semua Status</option>
+              <option value="dicairkan" @selected($status === 'dicairkan')>Dicairkan</option>
+              <option value="draft" @selected($status === 'draft')>Draft</option>
+            </select>
+            <div class="input-group input-group-sm" style="width: 210px;">
+              <input type="text" name="q" value="{{ $search }}" class="form-control" placeholder="Cari pegawai / kegiatan...">
+              <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+            </div>
+          </form>
+        </div>
 
-    <div class="card-body p-0">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
-          <thead class="table-light">
-            <tr>
-              <th>Tanggal / Periode</th>
-              <th>Pegawai</th>
-              <th>Kegiatan &amp; Jabatan Panitia</th>
-              <th class="text-end">Insentif Bruto</th>
-              <th class="text-end">Potongan Pinjaman</th>
-              <th class="text-end">Bersih Diterima</th>
-              <th>Status</th>
-              @if ($canManage)<th class="text-end">Aksi</th>@endif
-            </tr>
-          </thead>
-          <tbody>
-            @forelse ($items as $item)
-              <tr>
-                <td>
-                  <div class="fw-semibold">{{ $item->tanggal_cair?->format('d/m/Y') }}</div>
-                  <div class="text-muted" style="font-size:11px;">{{ $item->periode_kode }}</div>
-                </td>
-                <td>
-                  <div class="fw-semibold">{{ $item->pegawai?->nama_lengkap ?? $item->pegawai?->nama ?? '-' }}</div>
-                  <div class="text-muted" style="font-size:11px;">{{ $item->pegawai?->nip }} • {{ $item->pegawai?->unitKerja?->nama ?? '-' }}</div>
-                </td>
-                <td>
-                  <div class="fw-semibold">{{ $item->nama_kegiatan }}</div>
-                  @if ($item->jabatan_panitia)
-                    <div class="text-muted" style="font-size:11px;">{{ $item->jabatan_panitia }}</div>
-                  @endif
-                  @if ($item->catatan)
-                    <div class="text-muted fst-italic" style="font-size:10.5px;">{{ $item->catatan }}</div>
-                  @endif
-                </td>
-                <td class="text-end">Rp {{ number_format($item->nominal_bruto, 0, ',', '.') }}</td>
-                <td class="text-end">
-                  @if ($item->potongan_pinjaman > 0)
-                    <div class="fw-semibold text-warning">- Rp {{ number_format($item->potongan_pinjaman, 0, ',', '.') }}</div>
-                    <div class="text-muted" style="font-size:10.5px;">
-                      {{ number_format($item->persen_potongan_pinjaman, 0) }}% • {{ $item->pinjamanPegawai?->jenisPinjaman?->nama ?? 'Pinjaman' }}
-                    </div>
-                  @else
-                    <span class="text-muted">Rp 0</span>
-                  @endif
-                </td>
-                <td class="text-end fw-bold text-success">Rp {{ number_format($item->nominal_bersih, 0, ',', '.') }}</td>
-                <td>
-                  @if ($item->status === 'dicairkan')
-                    <span class="badge bg-success-subtle text-success">Dicairkan</span>
-                  @else
-                    <span class="badge bg-secondary-subtle text-secondary">Draft</span>
-                  @endif
-                </td>
-                @if ($canManage)
-                  <td class="text-end text-nowrap">
-                    @if ($item->status === 'draft')
-                      <form method="POST" action="{{ route('insentif-panitia.cairkan', $item) }}" class="d-inline" data-confirm="Cairkan insentif panitia ini? Jika pegawai memiliki pinjaman aktif (Potong Insentif), sistem otomatis memotong hingga 50%." data-confirm-title="Cairkan Insentif" data-confirm-btn="Ya, Cairkan" data-confirm-type="primary">
-                        @csrf
-                        <button type="submit" class="btn btn-sm btn-outline-success" title="Cairkan & Potong Pinjaman Otomatis">
-                          <i class="bi bi-check2-circle"></i>
-                        </button>
-                      </form>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-3">Tanggal / Periode</th>
+                  <th>Pegawai</th>
+                  <th>Kegiatan &amp; Jabatan Panitia</th>
+                  <th class="text-end">Insentif Bruto</th>
+                  <th class="text-end">Potongan Pinjaman</th>
+                  <th class="text-end">Bersih Diterima</th>
+                  <th class="text-center">Status</th>
+                  @if ($canManage)<th class="text-end pe-3">Aksi</th>@endif
+                </tr>
+              </thead>
+              <tbody>
+                @forelse ($items as $item)
+                  <tr>
+                    <td class="ps-3">
+                      <div class="fw-semibold">{{ $item->tanggal_cair?->format('d M Y') }}</div>
+                      <div class="text-muted" style="font-size: 11px;">{{ $item->periode_kode }}</div>
+                    </td>
+                    <td>
+                      <div class="fw-semibold">{{ $item->pegawai?->nama_lengkap ?? $item->pegawai?->nama ?? '-' }}</div>
+                      <div class="text-muted" style="font-size: 11px;">{{ $item->pegawai?->nip }} • {{ $item->pegawai?->unitKerja?->nama ?? '-' }}</div>
+                    </td>
+                    <td>
+                      <div class="fw-semibold">{{ $item->nama_kegiatan }}</div>
+                      @if ($item->jabatan_panitia)
+                        <div class="text-muted" style="font-size: 11px;"><i class="bi bi-person-badge me-1"></i>{{ $item->jabatan_panitia }}</div>
+                      @endif
+                      @if ($item->catatan)
+                        <div class="text-muted fst-italic" style="font-size: 10.5px;">{{ $item->catatan }}</div>
+                      @endif
+                    </td>
+                    <td class="text-end fw-medium">Rp {{ number_format($item->nominal_bruto, 0, ',', '.') }}</td>
+                    <td class="text-end">
+                      @if ($item->potongan_pinjaman > 0)
+                        <div class="fw-semibold text-warning">- Rp {{ number_format($item->potongan_pinjaman, 0, ',', '.') }}</div>
+                        <div class="text-muted" style="font-size: 10.5px;">
+                          {{ number_format($item->persen_potongan_pinjaman, 0) }}% • {{ $item->pinjamanPegawai?->jenisPinjaman?->nama ?? 'Pinjaman' }}
+                        </div>
+                      @else
+                        <span class="text-muted">Rp 0</span>
+                      @endif
+                    </td>
+                    <td class="text-end fw-bold text-success">Rp {{ number_format($item->nominal_bersih, 0, ',', '.') }}</td>
+                    <td class="text-center">
+                      @if ($item->status === 'dicairkan')
+                        <span class="badge rounded-pill bg-success-subtle text-success px-2 py-1"><i class="bi bi-check-circle me-1"></i>Dicairkan</span>
+                      @else
+                        <span class="badge rounded-pill bg-secondary-subtle text-secondary px-2 py-1"><i class="bi bi-clock me-1"></i>Draft</span>
+                      @endif
+                    </td>
+                    @if ($canManage)
+                      <td class="text-end text-nowrap pe-3">
+                        @if ($item->status === 'draft')
+                          <form method="POST" action="{{ route('insentif-panitia.cairkan', $item) }}" class="d-inline" data-confirm="Cairkan insentif panitia ini? Jika pegawai memiliki pinjaman aktif (Potong Insentif), sistem otomatis memotong hingga 50%." data-confirm-title="Cairkan Insentif" data-confirm-btn="Ya, Cairkan" data-confirm-type="primary">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-outline-success" title="Cairkan & Potong Pinjaman Otomatis">
+                              <i class="bi bi-check2-circle"></i>
+                            </button>
+                          </form>
+                        @endif
+                        @if (! ($item->status === 'dicairkan' && $item->potongan_pinjaman > 0))
+                          <form method="POST" action="{{ route('insentif-panitia.destroy', $item) }}" class="d-inline" data-confirm="Hapus data insentif panitia ini?" data-confirm-title="Hapus Insentif" data-confirm-btn="Ya, Hapus">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
+                              <i class="bi bi-trash"></i>
+                            </button>
+                          </form>
+                        @endif
+                      </td>
                     @endif
-                    @if (! ($item->status === 'dicairkan' && $item->potongan_pinjaman > 0))
-                      <form method="POST" action="{{ route('insentif-panitia.destroy', $item) }}" class="d-inline" data-confirm="Hapus data insentif panitia ini?" data-confirm-title="Hapus Insentif" data-confirm-btn="Ya, Hapus">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
-                          <i class="bi bi-trash"></i>
-                        </button>
-                      </form>
-                    @endif
-                  </td>
-                @endif
-              </tr>
-            @empty
-              <tr>
-                <td colspan="{{ $canManage ? 8 : 7 }}" class="text-center text-muted py-4">Belum ada data insentif panitia.</td>
-              </tr>
-            @endforelse
-          </tbody>
-        </table>
+                  </tr>
+                @empty
+                  <tr>
+                    <td colspan="{{ $canManage ? 8 : 7 }}" class="text-center py-5">
+                      <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light text-muted mb-2" style="width: 52px; height: 52px; font-size: 22px;">
+                        <i class="bi bi-award"></i>
+                      </div>
+                      <div class="fw-semibold text-body">Belum ada data insentif panitia</div>
+                      <div class="text-muted small">Klik <strong>Input Insentif Panitia</strong> untuk mencatat penerimaan insentif kegiatan pegawai.</div>
+                    </td>
+                  </tr>
+                @endforelse
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        @if ($items->hasPages())
+          <div class="card-footer bg-transparent py-2">{{ $items->links() }}</div>
+        @endif
       </div>
     </div>
-
-    @if ($items->hasPages())
-      <div class="card-footer py-2">{{ $items->links() }}</div>
-    @endif
-  </div>
+  </main>
 
   @if ($canManage)
     <div class="modal fade" id="addInsentifModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog">
-        <div class="modal-content">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
           <div class="modal-header py-2">
-            <h5 class="modal-title fs-6"><i class="bi bi-award me-1"></i>Input Insentif Panitia</h5>
+            <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-award text-primary me-1"></i>Input Insentif Panitia</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
           </div>
           <form method="POST" action="{{ route('insentif-panitia.store') }}">
@@ -230,7 +267,7 @@
                 <div class="col-md-6">
                   <label class="form-label small fw-semibold">Status <span class="text-danger">*</span></label>
                   <select name="status" id="insentifStatusSelect" class="form-select form-select-sm" required>
-                    <option value="dicairkan" selected>Langsung Dicairkan (Potong Pinjaman Otomatis)</option>
+                    <option value="dicairkan" selected>Langsung Dicairkan (Potong Otomatis)</option>
                     <option value="draft">Simpan sebagai Draft</option>
                   </select>
                 </div>
@@ -244,7 +281,7 @@
                 <div class="col-md-5">
                   <label class="form-label small fw-semibold">Potong Pinjaman (%)</label>
                   <input type="number" name="persen_potongan_pinjaman" id="insentifPersenInput" class="form-control form-control-sm" min="0" max="50" step="1" value="50">
-                  <div class="form-text" style="font-size:10.5px;">Maks. 50% (hanya berlaku jika ada pinjaman aktif).</div>
+                  <div class="form-text" style="font-size: 10.5px;">Maks. 50% jika ada pinjaman aktif.</div>
                 </div>
               </div>
 
