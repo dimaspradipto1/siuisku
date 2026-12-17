@@ -319,7 +319,7 @@ class PresensiMesinImportService
         return null;
     }
 
-    private static function phoneticName(string $cleanName): string
+    public static function phoneticName(string $cleanName): string
     {
         $s = str_replace(['iy', 'yi', 'oe', 'dj', 'tj', 'ph'], ['i', 'i', 'u', 'j', 'c', 'f'], $cleanName);
         $s = preg_replace('/(.)\1+/', '$1', $s) ?? $s;

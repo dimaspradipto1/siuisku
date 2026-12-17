@@ -233,9 +233,9 @@ class PresensiMesinTest extends TestCase
             ->assertSee('08:15')
             ->assertSee('Mesin Finger');
 
-        // 2. Kepala LPTI visits Monitoring Presensi DataTable AJAX -> sees Staff LPTI ONLY, NOT Staff BAUK
+        // 2. Kepala LPTI visits Monitoring Presensi DataTable AJAX (Dec 2026 period = 25 Nov - 25 Dec) -> sees Staff LPTI ONLY, NOT Staff BAUK
         $this->actingAs($kepalaLpti)
-            ->getJson(route('monitoring-presensi.index', ['tanggal' => '2026-11-27']), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('monitoring-presensi.index', ['month' => 12, 'year' => 2026]), ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertOk()
             ->assertSee('Staff LPTI')
             ->assertDontSee('Staff BAUK');

@@ -104,8 +104,8 @@
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('portal.slip-gaji*') ? 'active' : '' }}" href="{{ route('portal.slip-gaji') }}"><span class="nav-dot"></span>Slip Gaji Saya</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('portal.pinjaman*') ? 'active' : '' }}" href="{{ route('portal.pinjaman') }}"><span class="nav-dot"></span>Pinjaman Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.insentif*') ? 'active' : '' }}" href="{{ route('portal.insentif') }}"><span class="nav-dot"></span>Insentif Saya</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.pinjaman*') ? 'active' : '' }}" href="{{ route('portal.pinjaman') }}"><span class="nav-dot"></span>Pinjaman Saya</a></li>
                   </ul>
               </li>
 

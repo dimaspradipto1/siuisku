@@ -82,13 +82,22 @@ class PortalPegawaiController extends Controller
             ->first();
 
         if (! $pegawai && filled($user->name)) {
-            $clean = preg_replace('/^((?:Assoc\.\s*Prof\.|Prof\.|Dr\.|Dr,|Ir\.|Drs\.|drg\.|dr\.|Hj\.|H\.)\s*)+/i', '', trim((string) $user->name)) ?? $user->name;
-            $clean = rtrim(trim(explode(',', $clean)[0]), '.');
+            $clean = self::cleanPersonName((string) $user->name);
+            $phonetic = \App\Services\PresensiMesinImportService::phoneticName($clean);
             if (mb_strlen($clean) >= 4) {
                 $matched = Pegawai::query()
                     ->whereNull('user_id')
-                    ->where('nama', 'like', "%{$clean}%")
-                    ->first();
+                    ->get(['id', 'nama'])
+                    ->first(function (Pegawai $p) use ($clean, $phonetic): bool {
+                        $pClean = self::cleanPersonName((string) $p->nama);
+
+                        return $pClean !== '' && (
+                            $pClean === $clean
+                            || str_contains($pClean, $clean)
+                            || str_contains($clean, $pClean)
+                            || ($phonetic !== '' && \App\Services\PresensiMesinImportService::phoneticName($pClean) === $phonetic)
+                        );
+                    });
                 if ($matched) {
                     $matched->update(['user_id' => $user->id]);
                     $pegawai = Pegawai::query()
@@ -147,9 +156,12 @@ class PortalPegawaiController extends Controller
                 if ($pClean === '') {
                     continue;
                 }
+                $pPhonetic = \App\Services\PresensiMesinImportService::phoneticName($pClean);
                 foreach ($candidates as $cand) {
+                    $candPhonetic = \App\Services\PresensiMesinImportService::phoneticName($cand);
                     if (
                         $pClean === $cand
+                        || ($pPhonetic !== '' && $pPhonetic === $candPhonetic)
                         || (mb_strlen($pClean) >= 5 && str_contains($cand, $pClean))
                         || (mb_strlen($cand) >= 5 && str_contains($pClean, $cand))
                     ) {
