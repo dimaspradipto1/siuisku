@@ -286,9 +286,11 @@ class PortalPegawaiTest extends TestCase
         $this->actingAs($staffB)->get(route('portal.dokumen.file', $doc))->assertForbidden();
         $this->actingAs($staffB)->delete(route('portal.dokumen.destroy', $doc))->assertForbidden();
 
-        // Staff A can delete own unapproved doc
+        // Staff A can delete own unapproved doc & file is deleted from storage
+        $storedPath = $doc->file_path;
         $this->actingAs($staffA)->delete(route('portal.dokumen.destroy', $doc))->assertRedirect(route('portal.dokumen'));
         $this->assertDatabaseMissing('dokumen_internals', ['id' => $doc->id]);
+        Storage::disk('local')->assertMissing($storedPath);
     }
 
     public function test_dosen_menus_are_hidden_for_staff_and_visible_for_dosen_role(): void

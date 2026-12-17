@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DeletesStoredFiles;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class DokumenInternal extends Model
 {
+    use DeletesStoredFiles;
+
+    /** @return array<int, string> */
+    public function storedFileColumns(): array
+    {
+        return ['file_path'];
+    }
     public const JENIS_DOKUMEN = [
         'Surat Keputusan',
         'Surat Tugas',

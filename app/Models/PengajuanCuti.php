@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DeletesStoredFiles;
 use Database\Factories\PengajuanCutiFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,6 +28,13 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 ])]
 class PengajuanCuti extends Model
 {
+    use DeletesStoredFiles;
+
+    /** @return array<int, string> */
+    public function storedFileColumns(): array
+    {
+        return ['dokumen_path'];
+    }
     public const STATUS_DIAJUKAN = 'diajukan';
 
     public const STATUS_DISETUJUI = 'disetujui';
