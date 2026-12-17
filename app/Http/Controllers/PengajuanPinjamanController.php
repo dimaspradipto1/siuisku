@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\PinjamanPegawai;
+use App\Models\User;
 use App\Services\ApprovalWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,15 +16,29 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PengajuanPinjamanController extends Controller
 {
-    public function index(Request $request, ApprovalWorkflowService $workflow): View
+    public static function canAccessAllPinjaman(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        $activeKode = $user->activeRole()?->kode;
+        if ($activeKode !== null) {
+            return in_array($activeKode, ['keuangan_bauk', 'pimpinan_universitas'], true);
+        }
+
+        return in_array($user->roles, ['keuangan_bauk', 'pimpinan_universitas'], true);
+    }
+
+    public function index(Request $request, ApprovalWorkflowService $workflow): View|RedirectResponse
     {
         $user = $request->user();
-        abort_unless(
-            $user->isSuperAdmin()
-            || $user->hasPermission('validasi.view')
-            || $user->hasPermission('payroll.view'),
-            403
-        );
+        if (! self::canAccessAllPinjaman($user)) {
+            return redirect()->route('portal.pinjaman');
+        }
 
         $scopedUnitIds = $user->scopedUnitKerjaIds();
         $isUnitScoped = is_array($scopedUnitIds);
@@ -89,6 +104,8 @@ class PengajuanPinjamanController extends Controller
 
     public function review(Request $request, PinjamanPegawai $pinjamanPegawai, ApprovalWorkflowService $workflow): RedirectResponse
     {
+        abort_unless(self::canAccessAllPinjaman($request->user()), 403);
+
         $validated = $request->validate([
             'action' => ['required', 'in:disetujui,ditolak'],
             'catatan_validasi' => ['nullable', 'string', 'max:500'],
@@ -128,12 +145,7 @@ class PengajuanPinjamanController extends Controller
     public function exportReport(Request $request): StreamedResponse
     {
         $user = $request->user();
-        abort_unless(
-            $user->isSuperAdmin()
-            || $user->hasPermission('validasi.view')
-            || $user->hasPermission('payroll.view'),
-            403
-        );
+        abort_unless(self::canAccessAllPinjaman($user), 403);
 
         $scopedUnitIds = $user->scopedUnitKerjaIds();
         $rows = PinjamanPegawai::query()

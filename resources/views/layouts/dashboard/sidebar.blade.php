@@ -290,11 +290,22 @@
               </li>
               @endif
 
-              @if ($canPayrollView || $canValidasiView)
+              @php
+                  $canPinjamanGlobal = \App\Http\Controllers\PengajuanPinjamanController::canAccessAllPinjaman(Auth::user());
+              @endphp
+
+              @if ($canPinjamanGlobal)
               <li class="nav-item">
                   <a class="nav-link {{ request()->routeIs('pengajuan-pinjaman.*') ? 'active' : '' }}" href="{{ route('pengajuan-pinjaman.index') }}">
                       <span class="nav-icon"><i class="bi bi-cash-stack"></i></span>
                       <span class="nav-text">Pengajuan Pinjaman</span>
+                  </a>
+              </li>
+              @else
+              <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('portal.pinjaman*') ? 'active' : '' }}" href="{{ route('portal.pinjaman') }}">
+                      <span class="nav-icon"><i class="bi bi-cash-stack"></i></span>
+                      <span class="nav-text">Pinjaman Saya</span>
                   </a>
               </li>
               @endif
@@ -308,7 +319,9 @@
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'proses-payroll.*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('payroll-profile.*') ? 'active' : '' }}" href="{{ route('payroll-profile.index') }}"><span class="nav-dot"></span>Profil Gaji Pegawai</a></li>
+                      @if ($canPinjamanGlobal)
                       <li><a class="nav-link {{ request()->routeIs('pinjaman-pegawai.*') ? 'active' : '' }}" href="{{ route('pinjaman-pegawai.index') }}"><span class="nav-dot"></span>Pinjaman Pegawai</a></li>
+                      @endif
                       <li><a class="nav-link {{ request()->routeIs('insentif-panitia.*') ? 'active' : '' }}" href="{{ route('insentif-panitia.index') }}"><span class="nav-dot"></span>Insentif Panitia</a></li>
                       <li><a class="nav-link {{ request()->routeIs('proses-payroll.*') ? 'active' : '' }}" href="{{ route('proses-payroll.index') }}"><span class="nav-dot"></span>Proses &amp; Slip Gaji</a></li>
                   </ul>

@@ -107,8 +107,12 @@ class PayrollProcessController extends Controller
     // =========================================================================
     // FASE 2B: PINJAMAN PEGAWAI
     // =========================================================================
-    public function pinjamanIndex(Request $request): View
+    public function pinjamanIndex(Request $request): View|RedirectResponse
     {
+        if (! PengajuanPinjamanController::canAccessAllPinjaman($request->user())) {
+            return redirect()->route('portal.pinjaman');
+        }
+
         $sumberFilter = (string) $request->query('sumber', '');
         $statusFilter = (string) $request->query('status', '');
 

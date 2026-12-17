@@ -425,4 +425,52 @@ class PengajuanPinjamanWorkflowTest extends TestCase
         $this->assertSame(InsentifPanitia::STATUS_DRAFT, $draftItem->status);
         $this->assertSame(800000, $draftItem->nominal_bersih);
     }
+
+    public function test_atasan_unit_cannot_see_other_employees_loans_and_only_sees_own_pinjaman(): void
+    {
+        ['pegawaiA' => $pegawaiA, 'jenis' => $jenis, 'unitA' => $unitA, 'modul' => $modul] = $this->seedTwoStageContext();
+
+        $pValidasiView = Permission::firstOrCreate(['kode' => 'validasi.view'], ['modul_kode' => 'simpeg', 'menu' => 'Validasi', 'nama' => 'Lihat Validasi', 'aksi' => 'view']);
+        $roleAtasan = Role::firstOrCreate(['kode' => 'kepala_lembaga'], ['nama' => 'Kepala Lembaga / Biro', 'scope' => 'unit']);
+        $roleAtasan->permissions()->syncWithoutDetaching([$pValidasiView->id]);
+
+        $atasanUser = User::create(['name' => 'Kepala LPTI', 'username' => 'kalpti_iso', 'email' => 'kalpti_iso@uis.ac.id', 'roles' => 'kepala_lembaga', 'password' => 'password']);
+        UserRole::create(['user_id' => $atasanUser->id, 'role_id' => $roleAtasan->id, 'unit_kerja_id' => $unitA->id, 'modul_id' => $modul->id]);
+        Pegawai::create(['user_id' => $atasanUser->id, 'unit_kerja_id' => $unitA->id, 'nip' => '222001', 'nama' => 'Kepala LPTI']);
+
+        $pinjStaff = PinjamanPegawai::create([
+            'pegawai_id' => $pegawaiA->id,
+            'jenis_pinjaman_id' => $jenis->id,
+            'tanggal_pinjam' => '2026-12-01',
+            'pokok_pinjaman' => 2000000,
+            'tenor_bulan' => 6,
+            'cicilan_per_bulan' => 333334,
+            'sisa_pinjaman' => 2000000,
+            'mulai_potong_periode' => '2027-01',
+            'potong_gaji' => true,
+            'komitmen_pembayaran' => 'Potong gaji',
+            'status' => PinjamanPegawai::STATUS_DIAJUKAN,
+        ]);
+
+        // Atasan accessing /pengajuan-pinjaman is redirected to /portal/pinjaman (own data only)
+        $this->actingAs($atasanUser)
+            ->get(route('pengajuan-pinjaman.index'))
+            ->assertRedirect(route('portal.pinjaman'));
+
+        // Atasan viewing /portal/pinjaman does NOT see Staff A's loan
+        $this->actingAs($atasanUser)
+            ->get(route('portal.pinjaman'))
+            ->assertOk()
+            ->assertDontSee('Staff A')
+            ->assertDontSee('333.334');
+
+        // Atasan cannot review or export other employees' loans
+        $this->actingAs($atasanUser)
+            ->post(route('pengajuan-pinjaman.review', $pinjStaff), ['action' => 'disetujui'])
+            ->assertForbidden();
+
+        $this->actingAs($atasanUser)
+            ->get(route('pengajuan-pinjaman.export'))
+            ->assertForbidden();
+    }
 }

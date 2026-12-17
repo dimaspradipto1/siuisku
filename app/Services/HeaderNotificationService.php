@@ -52,10 +52,7 @@ class HeaderNotificationService
             || $user->hasPermission('cuti.approve')
             || $user->hasPermission('validasi.view');
 
-        $canReviewPinjaman = $user->isSuperAdmin()
-            || $user->hasPermission('validasi.view')
-            || $user->hasPermission('payroll.view')
-            || $user->hasPermission('payroll.approve');
+        $canReviewPinjaman = \App\Http\Controllers\PengajuanPinjamanController::canAccessAllPinjaman($user);
 
         // 1. Pengajuan Pinjaman menunggu persetujuan pada tahap user ini
         if ($canReviewPinjaman && Schema::hasTable('pinjaman_pegawais') && Route::has('pengajuan-pinjaman.index')) {
