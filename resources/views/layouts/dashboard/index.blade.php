@@ -427,7 +427,7 @@
                   <div>
                     <div class="small text-muted">Staff Hadir Hari Ini</div>
                     <div class="fs-3 fw-bold text-success mt-1">{{ number_format($adminData['hadir_unit_hari_ini'] ?? 0) }}</div>
-                    <a href="{{ route('monitoring-kegiatan.index') }}" class="small text-decoration-none">Lihat kehadiran unit →</a>
+                    <a href="{{ route('monitoring-presensi.index') }}" class="small text-decoration-none">Lihat kehadiran unit →</a>
                   </div>
                   <span class="uis-kpi-icon teal"><i class="bi bi-calendar-check-fill"></i></span>
                 </div>

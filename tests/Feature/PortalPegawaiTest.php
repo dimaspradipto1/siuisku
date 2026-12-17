@@ -87,7 +87,7 @@ class PortalPegawaiTest extends TestCase
             ->assertOk()
             ->assertSee('Biodata')
             ->assertSee('Riwayat Kehadiran')
-            ->assertSee('Kegiatan Harian')
+            ->assertDontSee('Kegiatan Harian')
             ->assertSee('Payroll Saya')
             ->assertSee('Slip Gaji Saya')
             ->assertSee('Pinjaman Saya')

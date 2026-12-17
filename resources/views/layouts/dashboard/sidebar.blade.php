@@ -76,16 +76,11 @@
               </li>
 
               <li class="nav-heading"><span>Kehadiran</span></li>
-              <li class="nav-item has-submenu {{ request()->routeIs('portal.kehadiran') ? 'active open' : '' }}">
-                  <a class="nav-link {{ request()->routeIs('portal.kehadiran') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('portal.kehadiran') ? 'true' : 'false' }}">
+              <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('portal.kehadiran') ? 'active' : '' }}" href="{{ route('portal.kehadiran', ['mode' => 'riwayat']) }}">
                       <span class="nav-icon"><i class="ph-light ph-calendar-check"></i></span>
-                      <span class="nav-text">Kehadiran</span>
-                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
+                      <span class="nav-text">Riwayat Kehadiran</span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('portal.kehadiran') ? 'show' : '' }}">
-                      <li><a class="nav-link {{ request()->routeIs('portal.kehadiran') && request('mode', 'riwayat') === 'riwayat' ? 'active' : '' }}" href="{{ route('portal.kehadiran', ['mode' => 'riwayat']) }}"><span class="nav-dot"></span>Riwayat Kehadiran</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('portal.kehadiran') && request('mode') === 'kegiatan' ? 'active' : '' }}" href="{{ route('portal.kehadiran', ['mode' => 'kegiatan']) }}"><span class="nav-dot"></span>Kegiatan Harian</a></li>
-                  </ul>
               </li>
 
               <li class="nav-heading"><span>Operasional</span></li>
@@ -259,13 +254,6 @@
                       <li><a class="nav-link {{ request()->routeIs('monitoring-presensi.*') ? 'active' : '' }}" href="{{ route('monitoring-presensi.index') }}"><span class="nav-dot"></span>Monitoring Presensi</a></li>
                       <li><a class="nav-link {{ request()->routeIs('rekap-kehadiran.*') ? 'active' : '' }}" href="{{ route('rekap-kehadiran.index') }}"><span class="nav-dot"></span>Rekap Kehadiran</a></li>
                   </ul>
-              </li>
-
-              <li class="nav-item">
-                  <a class="nav-link {{ request()->routeIs('monitoring-kegiatan.*') ? 'active' : '' }}" href="{{ route('monitoring-kegiatan.index') }}">
-                      <span class="nav-icon"><i class="ph-light ph-chart-line-up"></i></span>
-                      <span class="nav-text">Monitoring Kegiatan</span>
-                  </a>
               </li>
               @endif
 
