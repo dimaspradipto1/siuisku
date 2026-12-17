@@ -224,18 +224,27 @@
 
   @if ($canManage)
     <div class="modal fade" id="addInsentifModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-          <div class="modal-header py-2">
-            <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-award text-primary me-1"></i>Input Insentif Panitia</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 620px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+          <div class="modal-header border-bottom px-4 py-3">
+            <div class="d-flex align-items-center gap-2">
+              <div class="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 38px; height: 38px; font-size: 18px;">
+                <i class="bi bi-award"></i>
+              </div>
+              <div>
+                <h5 class="modal-title fs-6 fw-bold mb-0">Input Insentif Panitia</h5>
+                <div class="text-muted" style="font-size: 11.5px;">Pencairan otomatis memotong pinjaman aktif (maks. 50%) bila ada.</div>
+              </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
           </div>
+
           <form method="POST" action="{{ route('insentif-panitia.store') }}">
             @csrf
-            <div class="modal-body">
-              <div class="mb-2">
-                <label class="form-label small fw-semibold">Pegawai <span class="text-danger">*</span></label>
-                <select name="pegawai_id" id="insentifPegawaiSelect" class="form-select form-select-sm" required>
+            <div class="modal-body px-4 py-3">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Pegawai <span class="text-danger">*</span></label>
+                <select name="pegawai_id" id="insentifPegawaiSelect" class="form-select" required>
                   <option value="">-- Cari &amp; Pilih Pegawai --</option>
                   @foreach ($pegawais as $p)
                     <option value="{{ $p->id }}">{{ $p->nama_lengkap ?? $p->nama }}</option>
@@ -243,67 +252,79 @@
                 </select>
               </div>
 
-              <div id="insentifLoanAlert" class="alert alert-warning py-2 px-3 small d-none mb-2">
-                <div class="fw-semibold"><i class="bi bi-exclamation-circle me-1"></i>Pegawai memiliki Pinjaman Aktif (Potong Insentif):</div>
+              <div id="insentifLoanAlert" class="alert alert-warning border-0 bg-warning-subtle text-warning-emphasis py-2 px-3 small d-none mb-3 rounded-3">
+                <div class="fw-semibold"><i class="bi bi-exclamation-circle-fill me-1"></i>Pegawai memiliki Pinjaman Aktif (Potong Insentif):</div>
                 <div id="insentifLoanDetail" class="mt-1"></div>
               </div>
 
-              <div class="row g-2 mb-2">
+              <div class="row g-3 mb-3">
                 <div class="col-md-7">
-                  <label class="form-label small fw-semibold">Nama Kegiatan / Panitia <span class="text-danger">*</span></label>
-                  <input type="text" name="nama_kegiatan" class="form-control form-control-sm" placeholder="Contoh: Panitia Wisuda 2027" required>
+                  <label class="form-label small fw-semibold mb-1">Nama Kegiatan / Panitia <span class="text-danger">*</span></label>
+                  <input type="text" name="nama_kegiatan" class="form-control" placeholder="Contoh: Panitia Wisuda 2027" required>
                 </div>
                 <div class="col-md-5">
-                  <label class="form-label small fw-semibold">Jabatan Panitia</label>
-                  <input type="text" name="jabatan_panitia" class="form-control form-control-sm" placeholder="Contoh: Sekretaris / Anggota">
+                  <label class="form-label small fw-semibold mb-1">Jabatan Panitia</label>
+                  <input type="text" name="jabatan_panitia" class="form-control" placeholder="Sekretaris / Anggota">
                 </div>
               </div>
 
-              <div class="row g-2 mb-2">
+              <div class="row g-3 mb-3">
                 <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Tanggal Pencairan <span class="text-danger">*</span></label>
-                  <input type="date" name="tanggal_cair" class="form-control form-control-sm" value="{{ now('Asia/Jakarta')->toDateString() }}" required>
+                  <label class="form-label small fw-semibold mb-1">Tanggal Pencairan <span class="text-danger">*</span></label>
+                  <input type="date" name="tanggal_cair" class="form-control" value="{{ now('Asia/Jakarta')->toDateString() }}" required>
                 </div>
                 <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Status <span class="text-danger">*</span></label>
-                  <select name="status" id="insentifStatusSelect" class="form-select form-select-sm" required>
-                    <option value="dicairkan" selected>Langsung Dicairkan (Potong Otomatis)</option>
-                    <option value="draft">Simpan sebagai Draft</option>
+                  <label class="form-label small fw-semibold mb-1">Status Pencairan <span class="text-danger">*</span></label>
+                  <select name="status" id="insentifStatusSelect" class="form-select" required>
+                    <option value="dicairkan" selected>Langsung Dicairkan</option>
+                    <option value="draft">Draft (Belum Cair)</option>
                   </select>
                 </div>
               </div>
 
-              <div class="row g-2 mb-2">
+              <div class="row g-3 mb-3">
                 <div class="col-md-7">
-                  <label class="form-label small fw-semibold">Nominal Insentif Bruto (Rp) <span class="text-danger">*</span></label>
-                  <input type="number" name="nominal_bruto" id="insentifBrutoInput" class="form-control form-control-sm" min="1000" step="1000" placeholder="1000000" required>
+                  <label class="form-label small fw-semibold mb-1">Nominal Insentif Bruto <span class="text-danger">*</span></label>
+                  <div class="input-group">
+                    <span class="input-group-text bg-light fw-semibold text-muted">Rp</span>
+                    <input type="number" name="nominal_bruto" id="insentifBrutoInput" class="form-control" min="1000" step="1000" placeholder="1000000" required>
+                  </div>
                 </div>
                 <div class="col-md-5">
-                  <label class="form-label small fw-semibold">Potong Pinjaman (%)</label>
-                  <input type="number" name="persen_potongan_pinjaman" id="insentifPersenInput" class="form-control form-control-sm" min="0" max="50" step="1" value="50">
-                  <div class="form-text" style="font-size: 10.5px;">Maks. 50% jika ada pinjaman aktif.</div>
+                  <label class="form-label small fw-semibold mb-1">Potong Pinjaman</label>
+                  <div class="input-group">
+                    <input type="number" name="persen_potongan_pinjaman" id="insentifPersenInput" class="form-control" min="0" max="50" step="1" value="50">
+                    <span class="input-group-text bg-light fw-semibold text-muted">%</span>
+                  </div>
+                  <div class="form-text mt-1" style="font-size: 11px;">Maks. 50% (bila ada pinjaman aktif).</div>
                 </div>
               </div>
 
-              <div class="p-2 rounded bg-light border small mb-2">
-                <div class="d-flex justify-content-between">
-                  <span>Estimasi Potongan Pinjaman:</span>
-                  <strong class="text-warning" id="insentifSimPotongan">Rp 0</strong>
+              {{-- Ringkasan Simulasi --}}
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <div class="p-2.5 px-3 py-2 rounded-3 border bg-light h-100">
+                    <div class="text-muted" style="font-size: 11px;">Estimasi Potongan Pinjaman</div>
+                    <div class="fw-bold text-warning fs-6 mt-1" id="insentifSimPotongan">Rp 0</div>
+                  </div>
                 </div>
-                <div class="d-flex justify-content-between">
-                  <span>Insentif Bersih Diterima Pegawai:</span>
-                  <strong class="text-success" id="insentifSimBersih">Rp 0</strong>
+                <div class="col-6">
+                  <div class="p-2.5 px-3 py-2 rounded-3 border border-success-subtle bg-success-subtle bg-opacity-25 h-100">
+                    <div class="text-muted" style="font-size: 11px;">Insentif Bersih Diterima</div>
+                    <div class="fw-bold text-success fs-6 mt-1" id="insentifSimBersih">Rp 0</div>
+                  </div>
                 </div>
               </div>
 
               <div class="mb-0">
-                <label class="form-label small fw-semibold">Catatan</label>
-                <textarea name="catatan" rows="2" class="form-control form-control-sm" placeholder="Opsional (nomor SK panitia / keterangan)..."></textarea>
+                <label class="form-label small fw-semibold mb-1">Catatan <span class="text-muted fw-normal">(opsional)</span></label>
+                <textarea name="catatan" rows="2" class="form-control" placeholder="Nomor SK panitia atau keterangan tambahan..."></textarea>
               </div>
             </div>
-            <div class="modal-footer py-2">
-              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-              <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Simpan Insentif</button>
+
+            <div class="modal-footer border-top bg-light bg-opacity-50 px-4 py-3">
+              <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-primary btn-sm px-3"><i class="bi bi-check2-circle me-1"></i>Simpan Insentif</button>
             </div>
           </form>
         </div>
