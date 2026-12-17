@@ -881,7 +881,7 @@ class PortalPegawaiController extends Controller
         }
 
         $jenis = JenisPinjaman::findOrFail((int) $validated['jenis_pinjaman_id']);
-        $tenor = isset($validated['tenor_bulan']) && (int) $validated['tenor_bulan'] > 0
+        $tenor = isset($validated['tenor_bulan']) && $validated['tenor_bulan'] !== null
             ? (int) $validated['tenor_bulan']
             : max(1, (int) ($jenis->maks_tenor_bulan ?: 12));
 
