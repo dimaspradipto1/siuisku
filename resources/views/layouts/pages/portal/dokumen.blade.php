@@ -3,7 +3,7 @@
 @section('content')
   <main class="main">
     <div class="main-content">
-      <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
           <h1 class="page-title">Dokumen Internal</h1>
           <nav class="breadcrumb mb-0">
@@ -39,64 +39,48 @@
         </div>
       @endif
 
-      <div class="card border-top border-success">
-        <div class="card-body">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
           <div class="table-responsive">
-            <table class="table table-striped table-hover table-sm align-middle" style="font-size: 12px;">
+            <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
               <thead class="table-light">
                 <tr>
-                  <th>No. Dokumen</th>
-                  <th>Nama / Perihal</th>
-                  <th>Jenis &amp; Tingkat</th>
-                  <th>Tanggal</th>
-                  <th>Status</th>
-                  <th class="text-center">Aksi</th>
+                  <th class="ps-3" style="width: 56px;">No</th>
+                  <th>Nama Dokumen</th>
+                  <th>File</th>
+                  <th>Tanggal Upload</th>
+                  <th class="text-end pe-3">Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                @forelse ($items as $doc)
-                  @php
-                    $statusClass = match ($doc->status_dokumen) {
-                        'Disetujui' => 'bg-success-subtle text-success',
-                        'Ditolak' => 'bg-danger-subtle text-danger',
-                        'Dalam Proses' => 'bg-warning-subtle text-warning',
-                        default => 'bg-primary-subtle text-primary',
-                    };
-                    $isOwner = (int) $doc->user_id === (int) Auth::id();
-                  @endphp
+                @forelse ($items as $idx => $doc)
+                  @php $isOwner = (int) $doc->user_id === (int) Auth::id(); @endphp
                   <tr>
-                    <td class="text-nowrap fw-medium">{{ $doc->no_dokumen ?: '-' }}</td>
+                    <td class="ps-3 text-muted">{{ $idx + 1 }}</td>
+                    <td class="fw-semibold">{{ $doc->nama_dokumen ?: '-' }}</td>
                     <td>
-                      <div class="fw-semibold">{{ $doc->nama_dokumen ?: '-' }}</div>
-                      @if ($doc->uraian_singkat)
-                        <div class="text-muted" style="font-size: 11px;">{{ str($doc->uraian_singkat)->limit(80) }}</div>
+                      @if ($doc->file_path)
+                        <a href="{{ route('portal.dokumen.file', $doc) }}" target="_blank" class="text-decoration-none d-inline-flex align-items-center gap-1">
+                          <i class="bi bi-file-earmark-text text-primary"></i>
+                          <span>{{ $doc->file_name ?: 'Lihat Dokumen' }}</span>
+                        </a>
+                      @else
+                        <span class="text-muted">-</span>
                       @endif
                     </td>
-                    <td>
-                      <div>{{ $doc->jenis_dokumen ?: '-' }}</div>
-                      <div class="text-muted" style="font-size: 10.5px;">{{ $doc->menu_referensi ?: '-' }} • {{ $doc->tingkat ?: '-' }}</div>
-                    </td>
-                    <td class="text-nowrap">{{ $doc->tanggal_dokumen?->format('d/m/Y') ?: ($doc->created_at?->format('d/m/Y') ?: '-') }}</td>
-                    <td>
-                      <span class="badge {{ $statusClass }}">{{ $doc->status_dokumen ?: 'Baru' }}</span>
-                    </td>
-                    <td class="text-center text-nowrap">
-                      <div class="d-inline-flex align-items-center justify-content-center gap-1">
+                    <td class="text-nowrap text-muted">{{ $doc->created_at?->format('d M Y') ?: ($doc->tanggal_dokumen?->format('d M Y') ?: '-') }}</td>
+                    <td class="text-end text-nowrap pe-3">
+                      <div class="d-inline-flex align-items-center gap-1">
                         @if ($doc->file_path)
-                          <a href="{{ route('portal.dokumen.file', $doc) }}" target="_blank" class="btn btn-outline-danger btn-sm btn-action-icon" title="Lihat / Unduh Lampiran ({{ $doc->file_name ?: 'File' }})">
-                            <i class="bi bi-file-earmark-pdf"></i>
-                          </a>
-                        @endif
-                        @if ($doc->url_dokumen)
-                          <a href="{{ $doc->url_dokumen }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm btn-action-icon" title="Buka Tautan Dokumen">
-                            <i class="bi bi-link-45deg"></i>
+                          <a href="{{ route('portal.dokumen.file', $doc) }}" target="_blank" class="btn btn-outline-primary btn-sm" title="Lihat / Unduh File">
+                            <i class="bi bi-eye"></i>
                           </a>
                         @endif
                         @if ($isOwner && $doc->status_dokumen !== 'Disetujui')
                           <form action="{{ route('portal.dokumen.destroy', $doc) }}" method="POST" data-confirm="Hapus dokumen internal ini?" data-confirm-title="Hapus Dokumen?" data-confirm-btn="Ya, Hapus">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-danger btn-sm btn-action-icon" title="Hapus Dokumen">
+                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus Dokumen">
                               <i class="bi bi-trash"></i>
                             </button>
                           </form>
@@ -106,8 +90,12 @@
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="6" class="text-center text-muted py-4">
-                      Belum ada dokumen internal. Klik tombol <strong>Tambah Dokumen</strong> untuk mengunggah dokumen Anda.
+                    <td colspan="5" class="text-center py-5">
+                      <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light text-muted mb-2" style="width: 52px; height: 52px; font-size: 22px;">
+                        <i class="bi bi-folder2-open"></i>
+                      </div>
+                      <div class="fw-semibold text-body">Belum ada dokumen internal</div>
+                      <div class="text-muted small">Klik tombol <strong>Tambah Dokumen</strong> untuk mengunggah file dokumen Anda.</div>
                     </td>
                   </tr>
                 @endforelse
@@ -120,75 +108,45 @@
   </main>
 
   <div class="modal fade" id="tambahDokumenModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 540px;">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
         <form action="{{ route('portal.dokumen.store') }}" method="POST" enctype="multipart/form-data">
           @csrf
-          <div class="modal-header">
-            <h5 class="modal-title"><i class="bi bi-file-earmark-plus me-1"></i> Tambah Dokumen Internal</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
-            <div class="row g-3">
-              <div class="col-md-6">
-                <label class="form-label small fw-semibold">No. Dokumen <span class="text-danger">*</span></label>
-                <input type="text" name="no_dokumen" class="form-control form-control-sm" value="{{ old('no_dokumen') }}" placeholder="Contoh: 012/ST/UIS/2026" required>
+          <div class="modal-header border-bottom px-4 py-3">
+            <div class="d-flex align-items-center gap-2">
+              <div class="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 38px; height: 38px; font-size: 18px;">
+                <i class="bi bi-file-earmark-plus"></i>
               </div>
-              <div class="col-md-6">
-                <label class="form-label small fw-semibold">Tanggal Dokumen <span class="text-danger">*</span></label>
-                <input type="date" name="tanggal_dokumen" class="form-control form-control-sm" value="{{ old('tanggal_dokumen', now()->format('Y-m-d')) }}" required>
-              </div>
-              <div class="col-12">
-                <label class="form-label small fw-semibold">Nama / Perihal Dokumen <span class="text-danger">*</span></label>
-                <input type="text" name="nama_dokumen" class="form-control form-control-sm" value="{{ old('nama_dokumen') }}" placeholder="Contoh: Surat Tugas Pelatihan Sistem Informasi" required>
-              </div>
-              <div class="col-md-4">
-                <label class="form-label small fw-semibold">Jenis Dokumen <span class="text-danger">*</span></label>
-                <select name="jenis_dokumen" class="form-select form-select-sm" required>
-                  @foreach ($jenisOptions as $opt)
-                    <option value="{{ $opt }}" {{ old('jenis_dokumen') === $opt ? 'selected' : '' }}>{{ $opt }}</option>
-                  @endforeach
-                </select>
-              </div>
-              <div class="col-md-4">
-                <label class="form-label small fw-semibold">Kategori / Referensi <span class="text-danger">*</span></label>
-                <select name="menu_referensi" class="form-select form-select-sm" required>
-                  @foreach ($menuOptions as $opt)
-                    <option value="{{ $opt }}" {{ old('menu_referensi', 'Penunjang Lain') === $opt ? 'selected' : '' }}>{{ $opt }}</option>
-                  @endforeach
-                </select>
-              </div>
-              <div class="col-md-4">
-                <label class="form-label small fw-semibold">Tingkat <span class="text-danger">*</span></label>
-                <select name="tingkat" class="form-select form-select-sm" required>
-                  @foreach ($tingkatOptions as $opt)
-                    <option value="{{ $opt }}" {{ old('tingkat', 'Universitas') === $opt ? 'selected' : '' }}>{{ $opt }}</option>
-                  @endforeach
-                </select>
-              </div>
-              <div class="col-12">
-                <label class="form-label small fw-semibold">Uraian Singkat <span class="text-muted fw-normal">(Opsional)</span></label>
-                <textarea name="uraian_singkat" rows="2" class="form-control form-control-sm" placeholder="Keterangan ringkas mengenai isi dokumen...">{{ old('uraian_singkat') }}</textarea>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label small fw-semibold">Upload Lampiran <span class="text-muted fw-normal">(Opsional, maks 10 MB)</span></label>
-                <input type="file" name="file" id="portalDokumenFile" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
-                <div class="form-text">Format: PDF, JPG, PNG, DOC, DOCX (maks. 10 MB).</div>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label small fw-semibold">Tautan / URL Dokumen <span class="text-muted fw-normal">(Opsional)</span></label>
-                <input type="url" name="url_dokumen" class="form-control form-control-sm" value="{{ old('url_dokumen') }}" placeholder="https://drive.google.com/...">
-              </div>
-              <div class="col-12 d-none" id="portalDokumenPreviewWrap">
-                <label class="form-label small fw-semibold">Preview PDF</label>
-                <iframe id="portalDokumenPreviewFrame" class="w-100 border rounded" style="height: 260px;"></iframe>
+              <div>
+                <h5 class="modal-title fs-6 fw-bold mb-0">Tambah Dokumen Internal</h5>
+                <div class="text-muted" style="font-size: 11.5px;">Unggah dokumen pendukung Anda (PDF, JPG, PNG, DOC, DOCX — maks. 10 MB).</div>
               </div>
             </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn btn-primary btn-sm">
-              <i class="bi bi-save me-1"></i> Simpan Dokumen
+
+          <div class="modal-body px-4 py-3">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold mb-1">Nama Dokumen <span class="text-danger">*</span></label>
+              <input type="text" name="nama_dokumen" class="form-control" value="{{ old('nama_dokumen') }}" placeholder="Contoh: Surat Tugas Pelatihan / Sertifikat" required>
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label small fw-semibold mb-1">Upload File <span class="text-danger">*</span></label>
+              <input type="file" name="file" id="portalDokumenFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required>
+              <div class="form-text" style="font-size: 11px;">Format: PDF, JPG, PNG, DOC, DOCX (maks. 10 MB).</div>
+            </div>
+
+            <div class="d-none mt-3" id="portalDokumenPreviewWrap">
+              <label class="form-label small fw-semibold mb-1">Preview PDF</label>
+              <iframe id="portalDokumenPreviewFrame" class="w-100 border rounded-3" style="height: 240px;"></iframe>
+            </div>
+          </div>
+
+          <div class="modal-footer border-top bg-light bg-opacity-50 px-4 py-3">
+            <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-primary btn-sm px-3">
+              <i class="bi bi-upload me-1"></i> Simpan Dokumen
             </button>
           </div>
         </form>

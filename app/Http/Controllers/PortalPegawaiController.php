@@ -895,41 +895,29 @@ class PortalPegawaiController extends Controller
         $pegawai = $this->resolvePegawai($request);
 
         $validated = $request->validate([
-            'no_dokumen' => ['required', 'string', 'max:100'],
             'nama_dokumen' => ['required', 'string', 'max:255'],
-            'tanggal_dokumen' => ['required', 'date'],
-            'jenis_dokumen' => ['required', 'in:'.implode(',', DokumenInternal::JENIS_DOKUMEN)],
-            'menu_referensi' => ['required', 'in:'.implode(',', DokumenInternal::MENU_REFERENSI)],
-            'tingkat' => ['required', 'in:'.implode(',', DokumenInternal::TINGKAT)],
-            'uraian_singkat' => ['nullable', 'string', 'max:1000'],
-            'url_dokumen' => ['nullable', 'url', 'max:2048'],
-            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:10240'],
         ], [
-            'no_dokumen.required' => 'Nomor dokumen wajib diisi.',
-            'nama_dokumen.required' => 'Nama / perihal dokumen wajib diisi.',
-            'tanggal_dokumen.required' => 'Tanggal dokumen wajib diisi.',
-            'file.mimes' => 'File lampiran harus berformat PDF, JPG, PNG, DOC, atau DOCX.',
-            'file.max' => 'Ukuran file lampiran maksimal 10 MB.',
+            'nama_dokumen.required' => 'Nama dokumen wajib diisi.',
+            'file.required' => 'File dokumen wajib diunggah.',
+            'file.mimes' => 'File dokumen harus berformat PDF, JPG, PNG, DOC, atau DOCX.',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
         ]);
 
-        $filePath = null;
-        $fileName = null;
-        if ($request->hasFile('file')) {
-            $uploaded = $request->file('file');
-            $filePath = Storage::disk('local')->putFile("dokumen-internal/{$user->id}", $uploaded);
-            $fileName = $uploaded->getClientOriginalName();
-        }
+        $uploaded = $request->file('file');
+        $filePath = Storage::disk('local')->putFile("dokumen-internal/{$user->id}", $uploaded);
+        $fileName = $uploaded->getClientOriginalName();
 
         $doc = DokumenInternal::create([
             'user_id' => $user->id,
-            'no_dokumen' => trim($validated['no_dokumen']),
+            'no_dokumen' => 'DOC-'.now('Asia/Jakarta')->format('Ymd-His').'-'.$user->id,
             'nama_dokumen' => trim($validated['nama_dokumen']),
-            'tanggal_dokumen' => $validated['tanggal_dokumen'],
-            'jenis_dokumen' => $validated['jenis_dokumen'],
-            'menu_referensi' => $validated['menu_referensi'],
-            'tingkat' => $validated['tingkat'],
-            'uraian_singkat' => isset($validated['uraian_singkat']) ? trim($validated['uraian_singkat']) ?: null : null,
-            'url_dokumen' => isset($validated['url_dokumen']) ? trim($validated['url_dokumen']) ?: null : null,
+            'tanggal_dokumen' => now('Asia/Jakarta')->toDateString(),
+            'jenis_dokumen' => DokumenInternal::JENIS_DOKUMEN[0] ?? 'Lainnya',
+            'menu_referensi' => DokumenInternal::MENU_REFERENSI[0] ?? 'Penunjang Lain',
+            'tingkat' => DokumenInternal::TINGKAT[0] ?? 'Universitas',
+            'uraian_singkat' => null,
+            'url_dokumen' => null,
             'status_dokumen' => 'Baru',
             'file_path' => $filePath,
             'file_name' => $fileName,
