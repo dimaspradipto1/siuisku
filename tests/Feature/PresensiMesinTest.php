@@ -146,16 +146,21 @@ class PresensiMesinTest extends TestCase
         ]);
 
         // Finger machine slot ID is 81 (NOT pegawai.id), and Nama has no academic title
+        $rusdi = Pegawai::create([
+            'nip' => '7770925880',
+            'nama' => 'Rusdiyanto, S.Kom',
+        ]);
         $rows = [
             ['C2657C9453333336', '81', 'Dimas Pradipto', '2026-11-27', '08:05', 'Card', 'Absensi Masuk', 'STAF LPTI', 'UIS_BATAM'],
             ['C2657C9453333336', '81', 'Dimas Pradipto', '2026-11-27', '17:02', 'Card', 'Selesai Istirahat', 'STAF LPTI', 'UIS_BATAM'],
+            ['C2657C9453333336', '238', 'RUSDIANTO ', '2026-11-26', '14:01', 'Sidik Jari', 'N/A', 'STAF LPTI', 'UIS_BATAM'],
         ];
         $file = $this->makeExcelUpload($rows);
 
         try {
             $this->post(route('presensi-mesin.import'), ['file' => $file])
                 ->assertRedirect(route('presensi-mesin.index'))
-                ->assertSessionHas('success', 'Impor selesai: 2 log baru disimpan, 0 duplikat dilewati (2 cocok ke data pegawai).');
+                ->assertSessionHas('success', 'Impor selesai: 3 log baru disimpan, 0 duplikat dilewati (3 cocok ke data pegawai).');
         } finally {
             @unlink($file->getPathname());
         }
@@ -164,6 +169,11 @@ class PresensiMesinTest extends TestCase
             'finger_id' => '81',
             'pegawai_id' => $pegawai->id,
             'tanggal_absensi' => '2026-11-27',
+        ]);
+        $this->assertDatabaseHas('presensi_mesins', [
+            'finger_id' => '238',
+            'pegawai_id' => $rusdi->id,
+            'tanggal_absensi' => '2026-11-26',
         ]);
 
         // When no ?tanggal is passed and today has 0 records, default date auto-resolves to 2026-11-27

@@ -285,6 +285,30 @@ class PresensiMesinImportService
                     return (int) $p->id;
                 }
             }
+
+            // Fallback fonetik & toleransi ejaan 1–2 huruf (mis. "RUSDIANTO" <-> "Rusdiyanto")
+            $phoneticTarget = self::phoneticName($cleanName);
+            $bestId = null;
+            $bestDist = 3;
+            foreach ($matcher['pegawais'] as $p) {
+                $pClean = PortalPegawaiController::cleanPersonName((string) $p->nama);
+                if ($pClean === '') {
+                    continue;
+                }
+                if ($phoneticTarget !== '' && self::phoneticName($pClean) === $phoneticTarget) {
+                    return (int) $p->id;
+                }
+                if (mb_strlen($cleanName) >= 6 && mb_strlen($pClean) >= 6) {
+                    $dist = levenshtein($cleanName, $pClean);
+                    if ($dist < $bestDist) {
+                        $bestDist = $dist;
+                        $bestId = (int) $p->id;
+                    }
+                }
+            }
+            if ($bestId !== null) {
+                return $bestId;
+            }
         }
 
         // Fallback terakhir: hanya jika finger_id numerik cocok persis dengan pegawais.id dan nama tidak bentrok
@@ -293,6 +317,14 @@ class PresensiMesinImportService
         }
 
         return null;
+    }
+
+    private static function phoneticName(string $cleanName): string
+    {
+        $s = str_replace(['iy', 'yi', 'oe', 'dj', 'tj', 'ph'], ['i', 'i', 'u', 'j', 'c', 'f'], $cleanName);
+        $s = preg_replace('/(.)\1+/', '$1', $s) ?? $s;
+
+        return trim($s);
     }
 
     /**
