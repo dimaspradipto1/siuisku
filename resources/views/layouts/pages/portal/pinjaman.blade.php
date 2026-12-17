@@ -202,8 +202,8 @@
                   <label class="form-label small fw-semibold">Jenis Pinjaman <span class="text-danger">*</span></label>
                   <select name="jenis_pinjaman_id" id="pinjJenisSelect" class="form-select form-select-sm" required>
                     @foreach ($jenisPinjamans as $j)
-                      <option value="{{ $j->id }}" data-bunga="{{ (float) ($j->bunga_persen ?? 0) }}" data-max-tenor="{{ (int) ($j->maks_tenor_bulan ?? 60) }}">
-                        {{ $j->nama }} (Maks {{ $j->maks_tenor_bulan }} bln{{ $j->bunga_persen > 0 ? ', Bunga '.$j->bunga_persen.'%' : '' }})
+                      <option value="{{ $j->id }}" data-max-tenor="{{ (int) ($j->maks_tenor_bulan ?? 60) }}">
+                        {{ $j->nama }} (Maks {{ $j->maks_tenor_bulan }} bln — Denda Rp {{ number_format((int) ($j->denda_per_bulan ?? 100000), 0, ',', '.') }}/bln)
                       </option>
                     @endforeach
                   </select>

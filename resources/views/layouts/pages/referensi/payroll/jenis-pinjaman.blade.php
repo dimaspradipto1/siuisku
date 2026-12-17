@@ -27,7 +27,7 @@
           <div class="table-responsive">
             <table class="table table-striped table-hover align-middle table-sm">
               <thead class="table-light">
-                <tr><th>Kode</th><th>Nama Jenis Pinjaman</th><th>Sumber Pinjaman</th><th class="text-center">Maks. Tenor</th><th class="text-end">Bunga (%)</th><th>Status</th><th class="text-center">Aksi</th></tr>
+                <tr><th>Kode</th><th>Nama Jenis Pinjaman</th><th>Sumber Pinjaman</th><th class="text-center">Maks. Tenor</th><th class="text-end">Denda Keterlambatan</th><th>Status</th><th class="text-center">Aksi</th></tr>
               </thead>
               <tbody>
                 @forelse ($items as $item)
@@ -36,7 +36,10 @@
                     <td class="fw-semibold">{{ $item->nama }}</td>
                     <td>{{ $item->sumber_pinjaman ?: '-' }}</td>
                     <td class="text-center">{{ $item->maks_tenor_bulan ? $item->maks_tenor_bulan.' bln' : '-' }}</td>
-                    <td class="text-end">{{ number_format($item->bunga_persen, 2) }}%</td>
+                    <td class="text-end">
+                      <div class="fw-semibold text-danger">Rp {{ number_format((int) ($item->denda_per_bulan ?? 100000), 0, ',', '.') }} / bln</div>
+                      <div class="text-muted" style="font-size: 10.5px;">Jika lewat tanggal komitmen pembayaran</div>
+                    </td>
                     <td><span class="badge {{ $item->is_active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $item->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                     <td class="text-center text-nowrap">
                       @if ($canUpdate)<button type="button" class="btn btn-warning btn-sm text-white" data-bs-toggle="modal" data-bs-target="#editJP{{ $item->id }}"><i class="fa-solid fa-pen"></i></button>@endif
@@ -75,7 +78,11 @@
                 <div class="mb-2"><label class="form-label">Sumber Pinjaman</label><input name="sumber_pinjaman" class="form-control form-control-sm" value="{{ $item->sumber_pinjaman }}"></div>
                 <div class="row g-2 mb-2">
                   <div class="col-6"><label class="form-label">Maks. Tenor (Bulan)</label><input type="number" name="maks_tenor_bulan" class="form-control form-control-sm" value="{{ $item->maks_tenor_bulan }}" min="1"></div>
-                  <div class="col-6"><label class="form-label">Bunga (%)</label><input type="number" step="0.01" name="bunga_persen" class="form-control form-control-sm" value="{{ $item->bunga_persen }}" min="0"></div>
+                  <div class="col-6">
+                    <label class="form-label">Denda / Bulan (Rp)</label>
+                    <input type="number" name="denda_per_bulan" class="form-control form-control-sm" value="{{ (int) ($item->denda_per_bulan ?? 100000) }}" min="0" step="10000">
+                    <div class="form-text" style="font-size: 10.5px;">Jika melewati tanggal komitmen pembayaran.</div>
+                  </div>
                 </div>
                 <div class="mb-2"><label class="form-label">Keterangan</label><input name="keterangan" class="form-control form-control-sm" value="{{ $item->keterangan }}"></div>
                 <div class="form-check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="form-check-input" id="jpAct{{ $item->id }}" @checked($item->is_active)><label class="form-check-label" for="jpAct{{ $item->id }}">Aktif</label></div>
@@ -106,7 +113,11 @@
               <div class="mb-2"><label class="form-label">Sumber Pinjaman</label><input name="sumber_pinjaman" class="form-control form-control-sm" placeholder="Yayasan / Bank / Koperasi"></div>
               <div class="row g-2 mb-2">
                 <div class="col-6"><label class="form-label">Maks. Tenor (Bulan)</label><input type="number" name="maks_tenor_bulan" class="form-control form-control-sm" min="1"></div>
-                <div class="col-6"><label class="form-label">Bunga (%)</label><input type="number" step="0.01" name="bunga_persen" class="form-control form-control-sm" value="0" min="0"></div>
+                <div class="col-6">
+                  <label class="form-label">Denda / Bulan (Rp)</label>
+                  <input type="number" name="denda_per_bulan" class="form-control form-control-sm" value="100000" min="0" step="10000">
+                  <div class="form-text" style="font-size: 10.5px;">Jika melewati tanggal komitmen pembayaran.</div>
+                </div>
               </div>
               <div class="mb-2"><label class="form-label">Keterangan</label><input name="keterangan" class="form-control form-control-sm"></div>
             </div>

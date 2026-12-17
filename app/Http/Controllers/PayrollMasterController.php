@@ -543,14 +543,15 @@ class PayrollMasterController extends Controller
             'nama' => ['required', 'string', 'max:150'],
             'sumber_pinjaman' => ['nullable', 'string', 'max:100'],
             'maks_tenor_bulan' => ['nullable', 'integer', 'min:1', 'max:240'],
-            'bunga_persen' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'denda_per_bulan' => ['nullable', 'integer', 'min:0', 'max:10000000'],
             'keterangan' => ['nullable', 'string', 'max:255'],
         ]);
 
         JenisPinjaman::create([
             ...$validated,
             'kode' => strtoupper(trim($validated['kode'])),
-            'bunga_persen' => $validated['bunga_persen'] ?? 0,
+            'denda_per_bulan' => (int) ($validated['denda_per_bulan'] ?? 100000),
+            'bunga_persen' => 0,
             'is_active' => true,
         ]);
 
@@ -564,14 +565,15 @@ class PayrollMasterController extends Controller
             'nama' => ['required', 'string', 'max:150'],
             'sumber_pinjaman' => ['nullable', 'string', 'max:100'],
             'maks_tenor_bulan' => ['nullable', 'integer', 'min:1', 'max:240'],
-            'bunga_persen' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'denda_per_bulan' => ['nullable', 'integer', 'min:0', 'max:10000000'],
             'keterangan' => ['nullable', 'string', 'max:255'],
         ]);
 
         $jenisPinjaman->update([
             ...$validated,
             'kode' => strtoupper(trim($validated['kode'])),
-            'bunga_persen' => $validated['bunga_persen'] ?? 0,
+            'denda_per_bulan' => (int) ($validated['denda_per_bulan'] ?? 100000),
+            'bunga_persen' => 0,
             'is_active' => $request->boolean('is_active', true),
         ]);
 

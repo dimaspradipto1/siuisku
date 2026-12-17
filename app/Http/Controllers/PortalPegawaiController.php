@@ -937,7 +937,7 @@ class PortalPegawaiController extends Controller
             'cicilan_per_bulan' => $cicilan,
             'total_terbayar' => 0,
             'sisa_pinjaman' => $totalDenganBunga,
-            'denda_per_bulan' => PinjamanPegawai::DEFAULT_DENDA_PER_BULAN,
+            'denda_per_bulan' => (int) ($jenis->denda_per_bulan ?? PinjamanPegawai::DEFAULT_DENDA_PER_BULAN),
             'status' => PinjamanPegawai::STATUS_DIAJUKAN,
             'current_step' => $stepMeta['current_step'],
             'total_steps' => $stepMeta['total_steps'],
