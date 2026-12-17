@@ -124,7 +124,15 @@ class RekapKehadiranDataTable extends DataTable
             ->joinSub($summary, 'rekap', fn ($join) => $join->on('rekap.pegawai_id', '=', 'pegawais.id'))
             ->leftJoin('unit_kerjas', 'unit_kerjas.id', '=', 'pegawais.unit_kerja_id')
             ->select($columns)
-            ->when($unitKerjaId, fn (QueryBuilder $query) => $query->where('pegawais.unit_kerja_id', $unitKerjaId))
+            ->when(is_array($scopedUnitIds = auth()->user()?->scopedUnitKerjaIds()), function (QueryBuilder $query) use ($scopedUnitIds): void {
+                if ($scopedUnitIds === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+                $query->inUnitKerjaIds($scopedUnitIds);
+            })
+            ->when($unitKerjaId, fn (QueryBuilder $query) => $query->inUnitKerjaIds([(int) $unitKerjaId]))
             ->orderBy('pegawais.nama')
             ->orderBy('pegawais.id');
     }

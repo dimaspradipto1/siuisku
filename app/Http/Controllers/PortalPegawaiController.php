@@ -362,19 +362,99 @@ class PortalPegawaiController extends Controller
     public function kehadiran(Request $request): View
     {
         $pegawai = $this->resolvePegawai($request);
-        $bulan = (int) $request->query('bulan', now()->month);
-        $tahun = (int) $request->query('tahun', now()->year);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
 
-        $presensis = collect();
-        if ($pegawai && Schema::hasTable('presensi_harians')) {
-            $presensis = PresensiHarian::query()
+        $bulanParam = $request->query('bulan');
+        $tahunParam = $request->query('tahun');
+        $bulan = (int) ($bulanParam ?? now('Asia/Jakarta')->month);
+        $tahun = (int) ($tahunParam ?? now('Asia/Jakarta')->year);
+
+        // Jika user belum memilih bulan/tahun secara eksplisit dan bulan ini kosong,
+        // otomatis arahkan ke bulan terakhir yang memiliki data kehadiran pegawai ini.
+        if ($bulanParam === null && $tahunParam === null && $pegawaiIds !== []) {
+            $hasCurrent = (Schema::hasTable('presensi_harians') && PresensiHarian::query()
+                ->whereIn('pegawai_id', $pegawaiIds)
+                ->whereYear('tanggal', $tahun)
+                ->whereMonth('tanggal', $bulan)
+                ->exists())
+                || (Schema::hasTable('presensi_mesins') && \Illuminate\Support\Facades\DB::table('presensi_mesins')
+                    ->whereIn('pegawai_id', $pegawaiIds)
+                    ->whereYear('tanggal_absensi', $tahun)
+                    ->whereMonth('tanggal_absensi', $bulan)
+                    ->exists());
+
+            if (! $hasCurrent) {
+                $maxHarian = Schema::hasTable('presensi_harians')
+                    ? PresensiHarian::query()->whereIn('pegawai_id', $pegawaiIds)->max('tanggal')
+                    : null;
+                $maxMesin = Schema::hasTable('presensi_mesins')
+                    ? \Illuminate\Support\Facades\DB::table('presensi_mesins')->whereIn('pegawai_id', $pegawaiIds)->max('tanggal_absensi')
+                    : null;
+
+                $dates = array_values(array_filter([
+                    $maxHarian ? substr((string) $maxHarian, 0, 10) : null,
+                    $maxMesin ? substr((string) $maxMesin, 0, 10) : null,
+                ]));
+                if ($dates !== []) {
+                    rsort($dates);
+                    $latest = \Carbon\Carbon::parse($dates[0]);
+                    $bulan = (int) $latest->month;
+                    $tahun = (int) $latest->year;
+                }
+            }
+        }
+
+        $byDate = [];
+
+        if ($pegawaiIds !== [] && Schema::hasTable('presensi_harians')) {
+            $manualRows = PresensiHarian::query()
                 ->with('jenisKehadiran:id,kode,nama')
-                ->where('pegawai_id', $pegawai->id)
+                ->whereIn('pegawai_id', $pegawaiIds)
                 ->whereYear('tanggal', $tahun)
                 ->whereMonth('tanggal', $bulan)
                 ->orderByDesc('tanggal')
                 ->get();
+
+            foreach ($manualRows as $row) {
+                $dateKey = $row->tanggal?->format('Y-m-d');
+                if ($dateKey && ! isset($byDate[$dateKey])) {
+                    $byDate[$dateKey] = $row;
+                }
+            }
         }
+
+        if ($pegawaiIds !== [] && Schema::hasTable('presensi_mesins')) {
+            $fingerRows = \Illuminate\Support\Facades\DB::table('presensi_mesins')
+                ->select('tanggal_absensi')
+                ->selectRaw('COALESCE(MIN(CASE WHEN tipe_absensi = ? THEN jam_absensi END), MIN(jam_absensi)) AS jam_datang', ['Absensi Masuk'])
+                ->selectRaw('COALESCE(MAX(CASE WHEN tipe_absensi = ? THEN jam_absensi END), CASE WHEN COUNT(*) > 1 AND MAX(jam_absensi) <> MIN(jam_absensi) THEN MAX(jam_absensi) END) AS jam_pulang', ['Absensi Pulang'])
+                ->selectRaw('MAX(verifikasi) AS verifikasi')
+                ->selectRaw('MAX(kantor) AS kantor')
+                ->whereIn('pegawai_id', $pegawaiIds)
+                ->whereYear('tanggal_absensi', $tahun)
+                ->whereMonth('tanggal_absensi', $bulan)
+                ->groupBy('tanggal_absensi')
+                ->orderByDesc('tanggal_absensi')
+                ->get();
+
+            foreach ($fingerRows as $f) {
+                $dateKey = substr((string) $f->tanggal_absensi, 0, 10);
+                if (isset($byDate[$dateKey])) {
+                    continue;
+                }
+
+                $entry = new PresensiHarian;
+                $entry->tanggal = \Carbon\Carbon::parse($dateKey);
+                $entry->jam_datang = $f->jam_datang ? substr((string) $f->jam_datang, 0, 5) : null;
+                $entry->jam_pulang = $f->jam_pulang ? substr((string) $f->jam_pulang, 0, 5) : null;
+                $parts = array_filter(['Mesin Finger', $f->verifikasi, $f->kantor]);
+                $entry->keterangan = implode(' • ', $parts);
+                $byDate[$dateKey] = $entry;
+            }
+        }
+
+        krsort($byDate);
+        $presensis = collect(array_values($byDate));
 
         return view('layouts.pages.portal.kehadiran', [
             'pegawai' => $pegawai,

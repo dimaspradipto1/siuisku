@@ -179,7 +179,15 @@ class InputPresensiDataTable extends DataTable
             ->selectRaw('COALESCE(manual.tipe_absensi, logs.tipe_absensi) AS tipe_absensi')
             ->selectRaw('COALESCE(manual.jabatan, logs.jabatan, jabatan_fungsionals.nama) AS jabatan')
             ->selectRaw('COALESCE(manual.kantor, logs.kantor) AS kantor')
-            ->when($unitKerjaId, fn (QueryBuilder $query) => $query->where('pegawais.unit_kerja_id', $unitKerjaId))
+            ->when(is_array($scopedUnitIds = auth()->user()?->scopedUnitKerjaIds()), function (QueryBuilder $query) use ($scopedUnitIds): void {
+                if ($scopedUnitIds === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+                $query->inUnitKerjaIds($scopedUnitIds);
+            })
+            ->when($unitKerjaId, fn (QueryBuilder $query) => $query->inUnitKerjaIds([(int) $unitKerjaId]))
             ->where(function (QueryBuilder $query): void {
                 $query->whereNotNull('manual.id')
                     ->orWhere('logs.total_logs', '>', 0);

@@ -170,6 +170,67 @@ class PresensiMesinTest extends TestCase
         $this->assertSame('2026-11-27', \App\Services\PresensiMesinImportService::resolveDefaultTanggal(null));
     }
 
+    public function test_staff_sees_finger_logs_in_portal_kehadiran_and_unit_leader_only_sees_own_unit(): void
+    {
+        $modul = \App\Models\Modul::firstOrCreate(['kode' => 'simpeg'], ['nama' => 'SIM Kepegawaian', 'is_active' => true]);
+        $pKehadiranView = \App\Models\Permission::firstOrCreate(['kode' => 'kehadiran.view'], ['modul_kode' => 'simpeg', 'menu' => 'Kehadiran', 'nama' => 'Lihat Kehadiran', 'aksi' => 'view']);
+        $roleKepala = \App\Models\Role::firstOrCreate(['kode' => 'kepala_lembaga'], ['nama' => 'Kepala Lembaga / Biro', 'scope' => 'unit']);
+        $roleKepala->permissions()->syncWithoutDetaching([$pKehadiranView->id]);
+        $roleStaff = \App\Models\Role::firstOrCreate(['kode' => 'staff'], ['nama' => 'Staff', 'scope' => 'self']);
+
+        $unitLpti = \App\Models\UnitKerja::create(['kode' => 'LPTI-K', 'nama' => 'LPTI']);
+        $unitBauk = \App\Models\UnitKerja::create(['kode' => 'BAUK-K', 'nama' => 'BAUK']);
+
+        $kepalaLpti = User::create(['name' => 'Kepala LPTI', 'username' => 'kalpti_k', 'email' => 'kalpti_k@uis.ac.id', 'roles' => 'kepala_lembaga', 'password' => 'password']);
+        $staffLpti = User::create(['name' => 'Staff LPTI', 'username' => 'staff_lpti', 'email' => 'staff_lpti@uis.ac.id', 'roles' => 'staff', 'password' => 'password']);
+        $staffBauk = User::create(['name' => 'Staff BAUK', 'username' => 'staff_bauk', 'email' => 'staff_bauk@uis.ac.id', 'roles' => 'staff', 'password' => 'password']);
+
+        \App\Models\UserRole::create(['user_id' => $kepalaLpti->id, 'role_id' => $roleKepala->id, 'unit_kerja_id' => $unitLpti->id, 'modul_id' => $modul->id]);
+        \App\Models\UserRole::create(['user_id' => $staffLpti->id, 'role_id' => $roleStaff->id, 'unit_kerja_id' => $unitLpti->id, 'modul_id' => $modul->id]);
+        \App\Models\UserRole::create(['user_id' => $staffBauk->id, 'role_id' => $roleStaff->id, 'unit_kerja_id' => $unitBauk->id, 'modul_id' => $modul->id]);
+
+        $pegLpti = Pegawai::create(['user_id' => $staffLpti->id, 'unit_kerja_id' => $unitLpti->id, 'nip' => '88801', 'nama' => 'Staff LPTI']);
+        $pegBauk = Pegawai::create(['user_id' => $staffBauk->id, 'unit_kerja_id' => $unitBauk->id, 'nip' => '88802', 'nama' => 'Staff BAUK']);
+
+        PresensiMesin::create([
+            'finger_id' => '81',
+            'pegawai_id' => $pegLpti->id,
+            'nama_pegawai' => 'Staff LPTI',
+            'tanggal_absensi' => '2026-11-27',
+            'jam_absensi' => '08:15:00',
+            'verifikasi' => 'Card',
+            'tipe_absensi' => 'Absensi Masuk',
+            'kantor' => 'UIS_BATAM',
+            'source_hash' => 'hash-lpti-1',
+        ]);
+        PresensiMesin::create([
+            'finger_id' => '82',
+            'pegawai_id' => $pegBauk->id,
+            'nama_pegawai' => 'Staff BAUK',
+            'tanggal_absensi' => '2026-11-27',
+            'jam_absensi' => '08:20:00',
+            'verifikasi' => 'Card',
+            'tipe_absensi' => 'Absensi Masuk',
+            'kantor' => 'UIS_BATAM',
+            'source_hash' => 'hash-bauk-1',
+        ]);
+
+        // 1. Staff LPTI visits /portal/kehadiran (no month param) -> auto-jumps to Nov 2026 & shows 08:15 finger log
+        $this->actingAs($staffLpti)
+            ->get(route('portal.kehadiran'))
+            ->assertOk()
+            ->assertSee('27/11/2026')
+            ->assertSee('08:15')
+            ->assertSee('Mesin Finger');
+
+        // 2. Kepala LPTI visits Monitoring Presensi DataTable AJAX -> sees Staff LPTI ONLY, NOT Staff BAUK
+        $this->actingAs($kepalaLpti)
+            ->getJson(route('monitoring-presensi.index', ['tanggal' => '2026-11-27']), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSee('Staff LPTI')
+            ->assertDontSee('Staff BAUK');
+    }
+
     public function test_export_only_includes_logs_in_the_selected_date_range(): void
     {
         $this->actingAsAdmin();

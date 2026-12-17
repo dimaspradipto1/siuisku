@@ -14,7 +14,12 @@ class RekapKehadiranController extends Controller
         $tanggalAwal = $filters['tanggal_awal'];
         $tanggalAkhir = $filters['tanggal_akhir'];
         $unitKerjaId = $filters['unit_kerja_id'] ?? null;
-        $unitKerjas = UnitKerja::query()->orderBy('urutan')->orderBy('nama')->get(['id', 'kode', 'nama']);
+        $scopedUnitIds = $request->user()?->scopedUnitKerjaIds();
+        $unitKerjas = UnitKerja::query()
+            ->when(is_array($scopedUnitIds), fn ($q) => $q->whereIn('id', $scopedUnitIds ?: [-1]))
+            ->orderBy('urutan')
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama']);
 
         return $dataTable->render('layouts.pages.rekap-kehadiran.index', compact(
             'tanggalAwal',

@@ -100,7 +100,15 @@ class MonitoringPresensiDataTable extends DataTable
                 ['Input Manual', 'Mesin Finger', '-'],
             )
             ->selectRaw("COALESCE(manual.kantor, logs.kantor, '-') AS lokasi")
-            ->when($unitKerjaId, fn (QueryBuilder $query) => $query->where('pegawais.unit_kerja_id', $unitKerjaId))
+            ->when(is_array($scopedUnitIds = auth()->user()?->scopedUnitKerjaIds()), function (QueryBuilder $query) use ($scopedUnitIds): void {
+                if ($scopedUnitIds === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+                $query->inUnitKerjaIds($scopedUnitIds);
+            })
+            ->when($unitKerjaId, fn (QueryBuilder $query) => $query->inUnitKerjaIds([(int) $unitKerjaId]))
             ->when($lokasi, fn (QueryBuilder $query) => $query->whereRaw('COALESCE(manual.kantor, logs.kantor) = ?', [$lokasi]))
             ->where(function (QueryBuilder $query): void {
                 $query->whereNotNull('manual.id')

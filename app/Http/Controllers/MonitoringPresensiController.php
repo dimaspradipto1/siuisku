@@ -18,7 +18,12 @@ class MonitoringPresensiController extends Controller
         $unitKerjaId = $filters['unit_kerja_id'] ?? null;
         $statusId = $filters['status_id'] ?? null;
         $lokasi = $filters['lokasi'] ?? null;
-        $unitKerjas = UnitKerja::query()->orderBy('urutan')->orderBy('nama')->get(['id', 'kode', 'nama']);
+        $scopedUnitIds = $request->user()?->scopedUnitKerjaIds();
+        $unitKerjas = UnitKerja::query()
+            ->when(is_array($scopedUnitIds), fn ($q) => $q->whereIn('id', $scopedUnitIds ?: [-1]))
+            ->orderBy('urutan')
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama']);
         $jenisKehadirans = JenisKehadiran::query()->orderBy('nama')->get(['id', 'kode', 'nama', 'warna']);
         $lokasis = DB::table('presensi_mesins')
             ->whereDate('tanggal_absensi', $tanggal)
