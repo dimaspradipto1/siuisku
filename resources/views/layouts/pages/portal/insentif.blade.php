@@ -85,6 +85,19 @@
             <h6 class="mb-0 fw-bold">Riwayat Penerimaan Insentif Panitia</h6>
             <small class="text-muted">Rincian insentif kegiatan kepanitiaan beserta potongan otomatis pinjaman (maks. 50%) bila ada.</small>
           </div>
+          @if (! empty($activeYears))
+            <form method="GET" action="{{ route('portal.insentif') }}" class="d-flex align-items-center gap-2">
+              <label for="staffInsentifTahun" class="small text-muted mb-0 text-nowrap">Filter Tahun:</label>
+              <select name="tahun" id="staffInsentifTahun" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                @if (count($activeYears) > 1)
+                  <option value="all" @selected($selectedTahun === 'all')>Semua Tahun Aktif</option>
+                @endif
+                @foreach ($activeYears as $yr)
+                  <option value="{{ $yr }}" @selected((string) $selectedTahun === (string) $yr)>Tahun {{ $yr }}</option>
+                @endforeach
+              </select>
+            </form>
+          @endif
         </div>
         <div class="card-body p-0">
           <div class="table-responsive">
@@ -147,6 +160,20 @@
                   </tr>
                 @endforelse
               </tbody>
+              @if ($summary['count'] > 0)
+                <tfoot class="table-light border-top">
+                  <tr class="fw-bold">
+                    <td colspan="2" class="ps-3">
+                      TOTAL {{ ($selectedTahun !== 'all' && $selectedTahun !== '') ? "TAHUN {$selectedTahun}" : 'SEMUA TAHUN AKTIF' }}
+                      <span class="text-muted fw-normal ms-1">({{ number_format($summary['count'], 0, ',', '.') }} kegiatan)</span>
+                    </td>
+                    <td class="text-end text-primary">Rp {{ number_format($summary['bruto'], 0, ',', '.') }}</td>
+                    <td class="text-end text-warning">Rp {{ number_format($summary['potongan'], 0, ',', '.') }}</td>
+                    <td class="text-end text-success">Rp {{ number_format($summary['bersih'], 0, ',', '.') }}</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              @endif
             </table>
           </div>
         </div>

@@ -31,6 +31,7 @@ use App\Models\RiwayatPekerjaan;
 use App\Models\RiwayatPendidikanFormal;
 use App\Models\StatusPernikahan;
 use App\Models\Suku;
+use App\Models\TahunInsentif;
 use App\Services\ApprovalWorkflowService;
 use App\Services\PengajuanCutiService;
 use App\Services\PengajuanIzinService;
@@ -790,13 +791,46 @@ class PortalPegawaiController extends Controller
         $items = collect();
         $summary = ['count' => 0, 'bruto' => 0, 'potongan' => 0, 'bersih' => 0];
 
+        $hasTahunTable = Schema::hasTable('tahun_insentifs');
+        $activeYears = $hasTahunTable ? TahunInsentif::activeYears() : [];
+
+        $tahunParam = $request->query('tahun');
+        if ($tahunParam === null) {
+            $selectedTahun = ! empty($activeYears) ? (string) $activeYears[0] : 'all';
+        } else {
+            $selectedTahun = trim((string) $tahunParam);
+            if ($selectedTahun !== 'all' && $hasTahunTable && ! in_array((int) $selectedTahun, $activeYears, true)) {
+                $selectedTahun = ! empty($activeYears) ? (string) $activeYears[0] : 'all';
+            }
+        }
+
         if ($pegawaiIds !== [] && Schema::hasTable('insentif_panitias')) {
-            $items = InsentifPanitia::query()
-                ->with('pinjamanPegawai.jenisPinjaman:id,nama')
-                ->whereIn('pegawai_id', $pegawaiIds)
-                ->orderByDesc('tanggal_cair')
-                ->orderByDesc('id')
-                ->get();
+            if ($hasTahunTable && empty($activeYears)) {
+                $items = collect();
+            } else {
+                $query = InsentifPanitia::query()
+                    ->with('pinjamanPegawai.jenisPinjaman:id,nama')
+                    ->whereIn('pegawai_id', $pegawaiIds);
+
+                if ($hasTahunTable && ! empty($activeYears)) {
+                    if ($selectedTahun !== 'all' && preg_match('/^\d{4}$/', $selectedTahun)) {
+                        $query->where('periode_kode', 'like', "{$selectedTahun}-%");
+                    } else {
+                        $query->where(function ($q) use ($activeYears): void {
+                            foreach ($activeYears as $yr) {
+                                $q->orWhere('periode_kode', 'like', "{$yr}-%");
+                            }
+                        });
+                    }
+                } elseif ($selectedTahun !== 'all' && preg_match('/^\d{4}$/', $selectedTahun)) {
+                    $query->where('periode_kode', 'like', "{$selectedTahun}-%");
+                }
+
+                $items = $query
+                    ->orderByDesc('tanggal_cair')
+                    ->orderByDesc('id')
+                    ->get();
+            }
 
             $summary = [
                 'count' => $items->count(),
@@ -810,6 +844,8 @@ class PortalPegawaiController extends Controller
             'pegawai' => $pegawai,
             'items' => $items,
             'summary' => $summary,
+            'activeYears' => $activeYears,
+            'selectedTahun' => $selectedTahun,
         ]);
     }
 

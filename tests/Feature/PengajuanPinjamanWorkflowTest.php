@@ -523,4 +523,71 @@ class PengajuanPinjamanWorkflowTest extends TestCase
             ->assertSee('Panitia Wisuda XV')
             ->assertSee('3.500.000');
     }
+
+    public function test_insentif_year_filter_is_active_visibility_and_datatable_totals(): void
+    {
+        ['staffUser' => $staffUser, 'keuanganUser' => $keuanganUser, 'pegawaiA' => $pegawaiA] = $this->seedTwoStageContext();
+
+        $th2025 = \App\Models\TahunInsentif::updateOrCreate(['tahun' => 2025], ['is_active' => true]);
+        \App\Models\TahunInsentif::updateOrCreate(['tahun' => 2026], ['is_active' => true]);
+
+        InsentifPanitia::create([
+            'pegawai_id' => $pegawaiA->id,
+            'nama_kegiatan' => 'Panitia Wisuda 2025',
+            'periode_kode' => '2025-11',
+            'tanggal_cair' => '2025-11-10',
+            'nominal_bruto' => 1000000,
+            'potongan_pinjaman' => 0,
+            'nominal_bersih' => 1000000,
+            'status' => InsentifPanitia::STATUS_DICAIRKAN,
+        ]);
+
+        InsentifPanitia::create([
+            'pegawai_id' => $pegawaiA->id,
+            'nama_kegiatan' => 'Panitia Wisuda 2026',
+            'periode_kode' => '2026-12',
+            'tanggal_cair' => '2026-12-10',
+            'nominal_bruto' => 2500000,
+            'potongan_pinjaman' => 0,
+            'nominal_bersih' => 2500000,
+            'status' => InsentifPanitia::STATUS_DICAIRKAN,
+        ]);
+
+        // Keuangan sees 2026 by default with TOTAL TAHUN 2026
+        $this->actingAs($keuanganUser)
+            ->get(route('insentif-panitia.index'))
+            ->assertOk()
+            ->assertSee('Panitia Wisuda 2026')
+            ->assertDontSee('Panitia Wisuda 2025')
+            ->assertSee('TOTAL TAHUN 2026');
+
+        // Staff sees 2025 when filtering tahun=2025 while 2025 is active
+        $this->actingAs($staffUser)
+            ->get(route('portal.insentif', ['tahun' => 2025]))
+            ->assertOk()
+            ->assertSee('Panitia Wisuda 2025')
+            ->assertSee('TOTAL TAHUN 2025');
+
+        // Keuangan toggles 2025 -> is_active = false
+        $this->actingAs($keuanganUser)
+            ->patch(route('insentif-panitia.tahun.toggle', $th2025))
+            ->assertRedirect();
+
+        $this->assertFalse($th2025->fresh()->is_active);
+
+        // Staff can NO LONGER see 2025 (falls back to active year 2026)
+        $this->actingAs($staffUser)
+            ->get(route('portal.insentif', ['tahun' => 2025]))
+            ->assertOk()
+            ->assertDontSee('Panitia Wisuda 2025')
+            ->assertSee('Panitia Wisuda 2026')
+            ->assertSee('TOTAL TAHUN 2026');
+
+        // Keuangan CAN still audit 2025 via ?tahun=2025
+        $this->actingAs($keuanganUser)
+            ->get(route('insentif-panitia.index', ['tahun' => 2025]))
+            ->assertOk()
+            ->assertSee('Panitia Wisuda 2025')
+            ->assertSee('TOTAL TAHUN 2025');
+    }
 }

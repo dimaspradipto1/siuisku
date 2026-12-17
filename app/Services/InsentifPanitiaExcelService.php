@@ -6,6 +6,7 @@ use App\Http\Controllers\InsentifPanitiaController;
 use App\Models\InsentifPanitia;
 use App\Models\Pegawai;
 use App\Models\PinjamanPegawai;
+use App\Models\TahunInsentif;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -226,6 +227,7 @@ class InsentifPanitiaExcelService
             $persen = min((float) PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN, max(0.0, $data['persen_potongan']));
 
             DB::transaction(function () use ($pegawai, $data, $tanggalCair, $periodeKode, $status, $persen, $createdBy, &$result): void {
+                TahunInsentif::ensureYear((int) substr($periodeKode, 0, 4));
                 $targetPegawaiId = InsentifPanitiaController::resolveCanonicalPegawaiId((int) $pegawai->id);
 
                 $insentif = InsentifPanitia::create([

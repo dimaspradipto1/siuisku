@@ -8,10 +8,12 @@ use App\Models\InsentifPanitia;
 use App\Models\Pegawai;
 use App\Models\PinjamanPegawai;
 use App\Models\PinjamanPembayaran;
+use App\Models\TahunInsentif;
 use App\Services\InsentifPanitiaExcelService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -21,6 +23,20 @@ class InsentifPanitiaController extends Controller
 {
     public function index(Request $request): View
     {
+        $tahunList = Schema::hasTable('tahun_insentifs')
+            ? TahunInsentif::query()->orderByDesc('tahun')->get()
+            : collect();
+
+        $activeYears = $tahunList->where('is_active', true)->pluck('tahun')->map(fn ($y) => (int) $y)->values()->all();
+
+        $tahunParam = $request->query('tahun');
+        if ($tahunParam === null) {
+            // Default: tampilkan tahun aktif terbaru (atau semua jika belum ada tahun aktif)
+            $tahun = ! empty($activeYears) ? (string) $activeYears[0] : 'all';
+        } else {
+            $tahun = trim((string) $tahunParam);
+        }
+
         $periode = trim((string) $request->query('periode', ''));
         $status = trim((string) $request->query('status', ''));
         $search = trim((string) $request->query('q', ''));
@@ -32,6 +48,7 @@ class InsentifPanitiaController extends Controller
                 'pinjamanPegawai:id,jenis_pinjaman_id,sisa_pinjaman,status',
                 'pinjamanPegawai.jenisPinjaman:id,nama',
             ])
+            ->when($tahun !== '' && $tahun !== 'all' && preg_match('/^\d{4}$/', $tahun), fn ($q) => $q->where('periode_kode', 'like', "{$tahun}-%"))
             ->when($periode !== '', fn ($q) => $q->where('periode_kode', $periode))
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->when($search !== '', function ($q) use ($search) {
@@ -90,6 +107,7 @@ class InsentifPanitiaController extends Controller
             });
 
         $availablePeriodes = InsentifPanitia::query()
+            ->when($tahun !== '' && $tahun !== 'all' && preg_match('/^\d{4}$/', $tahun), fn ($q) => $q->where('periode_kode', 'like', "{$tahun}-%"))
             ->select('periode_kode')
             ->distinct()
             ->orderByDesc('periode_kode')
@@ -103,11 +121,40 @@ class InsentifPanitiaController extends Controller
             'pegawais' => $pegawais,
             'activeLoans' => $activeLoans,
             'availablePeriodes' => $availablePeriodes,
+            'tahunList' => $tahunList,
+            'tahun' => $tahun,
             'periode' => $periode,
             'status' => $status,
             'search' => $search,
             'canManage' => $canManage,
         ]);
+    }
+
+    public function storeTahun(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tahun' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'keterangan' => ['nullable', 'string', 'max:200'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        TahunInsentif::updateOrCreate(
+            ['tahun' => (int) $validated['tahun']],
+            [
+                'is_active' => $request->boolean('is_active', true),
+                'keterangan' => isset($validated['keterangan']) ? trim($validated['keterangan']) ?: null : null,
+            ]
+        );
+
+        return back()->with('success', "Pengaturan Tahun Insentif {$validated['tahun']} berhasil disimpan.");
+    }
+
+    public function toggleTahun(TahunInsentif $tahunInsentif): RedirectResponse
+    {
+        $tahunInsentif->update(['is_active' => ! $tahunInsentif->is_active]);
+        $label = $tahunInsentif->is_active ? 'diaktifkan (tampil di Portal Staff)' : 'dinonaktifkan (disembunyikan dari Portal Staff)';
+
+        return back()->with('success', "Tahun Insentif {$tahunInsentif->tahun} berhasil {$label}.");
     }
 
     public function store(Request $request): RedirectResponse
@@ -135,6 +182,7 @@ class InsentifPanitiaController extends Controller
         $msg = 'Data insentif panitia berhasil disimpan.';
 
         DB::transaction(function () use ($validated, $bruto, $periodeKode, $status, $persenDiminta, &$msg): void {
+            TahunInsentif::ensureYear((int) substr($periodeKode, 0, 4));
             $targetPegawaiId = self::resolveCanonicalPegawaiId((int) $validated['pegawai_id']);
 
             $insentif = InsentifPanitia::create([

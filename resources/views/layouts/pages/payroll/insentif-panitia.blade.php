@@ -14,6 +14,9 @@
         </div>
         @if ($canManage)
           <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#kelolaTahunInsentifModal">
+              <i class="bi bi-calendar-check me-1"></i>Tahun Aktif
+            </button>
             <a href="{{ route('insentif-panitia.template') }}" class="btn btn-outline-success btn-sm">
               <i class="bi bi-file-earmark-excel me-1"></i>Template Excel
             </a>
@@ -113,6 +116,14 @@
             <small class="text-muted">Pencairan otomatis memotong hingga <strong>50%</strong> bila pegawai memiliki pinjaman aktif beropsi <em>Potong Insentif</em>.</small>
           </div>
           <form method="GET" action="{{ route('insentif-panitia.index') }}" class="d-flex flex-wrap gap-2 align-items-center">
+            <select name="tahun" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+              <option value="all" @selected($tahun === 'all' || $tahun === '')>Semua Tahun</option>
+              @foreach ($tahunList as $th)
+                <option value="{{ $th->tahun }}" @selected((string) $tahun === (string) $th->tahun)>
+                  Tahun {{ $th->tahun }} ({{ $th->is_active ? 'Aktif' : 'Nonaktif' }})
+                </option>
+              @endforeach
+            </select>
             <select name="periode" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
               <option value="">Semua Periode</option>
               @foreach ($availablePeriodes as $p)
@@ -245,6 +256,20 @@
                   </tr>
                 @endforelse
               </tbody>
+              @if ($summary['count'] > 0)
+                <tfoot class="table-light border-top">
+                  <tr class="fw-bold">
+                    <td colspan="3" class="ps-3">
+                      TOTAL {{ ($tahun !== '' && $tahun !== 'all') ? "TAHUN {$tahun}" : 'SEMUA TAHUN' }}
+                      <span class="text-muted fw-normal ms-1">({{ number_format($summary['count'], 0, ',', '.') }} transaksi)</span>
+                    </td>
+                    <td class="text-end text-primary">Rp {{ number_format($summary['total_bruto'], 0, ',', '.') }}</td>
+                    <td class="text-end text-warning">Rp {{ number_format($summary['total_potongan'], 0, ',', '.') }}</td>
+                    <td class="text-end text-success">Rp {{ number_format($summary['total_bersih'], 0, ',', '.') }}</td>
+                    <td colspan="{{ $canManage ? 2 : 1 }}"></td>
+                  </tr>
+                </tfoot>
+              @endif
             </table>
           </div>
         </div>
@@ -493,6 +518,89 @@
               <button type="submit" class="btn btn-success btn-sm px-3"><i class="bi bi-upload me-1"></i>Proses Import</button>
             </div>
           </form>
+        </div>
+      </div>
+    </div>
+
+    {{-- Modal Kelola Tahun Aktif Insentif --}}
+    <div class="modal fade" id="kelolaTahunInsentifModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 560px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+          <div class="modal-header border-bottom px-4 py-3">
+            <div class="d-flex align-items-center gap-2">
+              <div class="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 38px; height: 38px; font-size: 18px;">
+                <i class="bi bi-calendar-check"></i>
+              </div>
+              <div>
+                <h5 class="modal-title fs-6 fw-bold mb-0">Pengaturan Tahun Aktif Insentif</h5>
+                <div class="text-muted" style="font-size: 11.5px;">Tahun berstatus <strong>Aktif</strong> tampil di Portal Staff; tahun <strong>Nonaktif</strong> diarsipkan.</div>
+              </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+
+          <div class="modal-body px-4 py-3">
+            <form method="POST" action="{{ route('insentif-panitia.tahun.store') }}" class="row g-2 align-items-end mb-3 pb-3 border-bottom">
+              @csrf
+              <div class="col-4">
+                <label class="form-label small fw-semibold mb-1">Tambah Tahun</label>
+                <input type="number" name="tahun" class="form-control form-control-sm" min="2020" max="2100" value="{{ now('Asia/Jakarta')->format('Y') }}" required>
+              </div>
+              <div class="col-5">
+                <label class="form-label small fw-semibold mb-1">Keterangan</label>
+                <input type="text" name="keterangan" class="form-control form-control-sm" placeholder="Opsional (TA 2026/2027)">
+              </div>
+              <div class="col-3">
+                <input type="hidden" name="is_active" value="1">
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-lg me-1"></i>Simpan</button>
+              </div>
+            </form>
+
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0" style="font-size: 12.5px;">
+                <thead class="table-light">
+                  <tr>
+                    <th>Tahun</th>
+                    <th>Keterangan</th>
+                    <th class="text-center">Status Portal Staff</th>
+                    <th class="text-end">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse ($tahunList as $th)
+                    <tr>
+                      <td class="fw-bold">{{ $th->tahun }}</td>
+                      <td class="text-muted">{{ $th->keterangan ?: '-' }}</td>
+                      <td class="text-center">
+                        @if ($th->is_active)
+                          <span class="badge rounded-pill bg-success-subtle text-success px-2 py-1">Aktif (Tampil)</span>
+                        @else
+                          <span class="badge rounded-pill bg-secondary-subtle text-secondary px-2 py-1">Nonaktif (Arsip)</span>
+                        @endif
+                      </td>
+                      <td class="text-end">
+                        <form method="POST" action="{{ route('insentif-panitia.tahun.toggle', $th) }}" class="d-inline">
+                          @csrf
+                          @method('PATCH')
+                          <button type="submit" class="btn btn-sm {{ $th->is_active ? 'btn-outline-secondary' : 'btn-outline-success' }}">
+                            {{ $th->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  @empty
+                    <tr>
+                      <td colspan="4" class="text-center text-muted py-3">Belum ada pengaturan tahun insentif.</td>
+                    </tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="modal-footer border-top bg-light bg-opacity-50 px-4 py-2">
+            <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
+          </div>
         </div>
       </div>
     </div>
