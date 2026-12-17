@@ -100,6 +100,77 @@ class PortalPegawaiController extends Controller
         return $pegawai;
     }
 
+    /**
+     * Kumpulkan seluruh ID pegawai yang merujuk pada pengguna yang sama
+     * (mengatasi duplikasi baris pegawai di database produksi agar data
+     * Insentif Panitia / Pinjaman / Slip Gaji dari Keuangan selalu sinkron di Portal Staff).
+     *
+     * @return array<int, int>
+     */
+    private function resolvePegawaiIds(Request $request, ?Pegawai $primary = null): array
+    {
+        $user = $request->user();
+        if (! $user || ! Schema::hasTable('pegawais')) {
+            return $primary ? [(int) $primary->id] : [];
+        }
+
+        $ids = [];
+        if ($primary) {
+            $ids[] = (int) $primary->id;
+        }
+
+        $directIds = Pegawai::query()
+            ->where('user_id', $user->id)
+            ->when(filled($user->email), fn ($q) => $q->orWhere('email_perguruan_tinggi', $user->email))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $ids = array_merge($ids, $directIds);
+
+        // Cocokkan juga baris pegawai lain (mis. duplikat tanpa user_id) berdasarkan nama bersih tanpa gelar
+        $candidates = array_values(array_unique(array_filter([
+            self::cleanPersonName((string) $user->name),
+            $primary ? self::cleanPersonName((string) $primary->nama) : '',
+        ], fn (string $n) => mb_strlen($n) >= 4)));
+
+        if ($candidates !== []) {
+            $unlinked = Pegawai::query()
+                ->where(function ($q) use ($user): void {
+                    $q->whereNull('user_id')->orWhere('user_id', $user->id);
+                })
+                ->get(['id', 'nama', 'gelar_depan', 'gelar_belakang']);
+
+            foreach ($unlinked as $p) {
+                $pClean = self::cleanPersonName((string) $p->nama);
+                if ($pClean === '') {
+                    continue;
+                }
+                foreach ($candidates as $cand) {
+                    if (
+                        $pClean === $cand
+                        || (mb_strlen($pClean) >= 5 && str_contains($cand, $pClean))
+                        || (mb_strlen($cand) >= 5 && str_contains($pClean, $cand))
+                    ) {
+                        $ids[] = (int) $p->id;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    public static function cleanPersonName(string $name): string
+    {
+        $clean = preg_replace('/^((?:Assoc\.\s*Prof\.|Prof\.|Dr\.|Dr,|Ir\.|Drs\.|drg\.|dr\.|Hj\.|H\.)\s*)+/i', '', trim($name)) ?? $name;
+        $clean = rtrim(trim(explode(',', $clean)[0]), '.');
+        $clean = preg_replace('/\s+/', ' ', $clean) ?? $clean;
+
+        return mb_strtolower($clean);
+    }
+
     public function biodata(Request $request): View
     {
         $pegawai = $this->resolvePegawai($request);
@@ -684,18 +755,19 @@ class PortalPegawaiController extends Controller
                 ->value('take_home_pay') ?? 0);
         }
 
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
         $latestInsentif = 0;
         $avgInsentif = 0;
-        if ($pegawai && Schema::hasTable('insentif_panitias')) {
+        if ($pegawaiIds !== [] && Schema::hasTable('insentif_panitias')) {
             $latestInsentif = (int) (InsentifPanitia::query()
-                ->where('pegawai_id', $pegawai->id)
+                ->whereIn('pegawai_id', $pegawaiIds)
                 ->where('status', InsentifPanitia::STATUS_DICAIRKAN)
                 ->latest('tanggal_cair')
                 ->latest('id')
                 ->value('nominal_bruto') ?? 0);
 
             $avgInsentif = (int) round((float) (InsentifPanitia::query()
-                ->where('pegawai_id', $pegawai->id)
+                ->whereIn('pegawai_id', $pegawaiIds)
                 ->where('status', InsentifPanitia::STATUS_DICAIRKAN)
                 ->avg('nominal_bruto') ?? 0));
         }
@@ -714,13 +786,14 @@ class PortalPegawaiController extends Controller
     public function insentifSaya(Request $request): View
     {
         $pegawai = $this->resolvePegawai($request);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
         $items = collect();
         $summary = ['count' => 0, 'bruto' => 0, 'potongan' => 0, 'bersih' => 0];
 
-        if ($pegawai && Schema::hasTable('insentif_panitias')) {
+        if ($pegawaiIds !== [] && Schema::hasTable('insentif_panitias')) {
             $items = InsentifPanitia::query()
                 ->with('pinjamanPegawai.jenisPinjaman:id,nama')
-                ->where('pegawai_id', $pegawai->id)
+                ->whereIn('pegawai_id', $pegawaiIds)
                 ->orderByDesc('tanggal_cair')
                 ->orderByDesc('id')
                 ->get();

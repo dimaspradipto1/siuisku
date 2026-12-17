@@ -226,8 +226,10 @@ class InsentifPanitiaExcelService
             $persen = min((float) PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN, max(0.0, $data['persen_potongan']));
 
             DB::transaction(function () use ($pegawai, $data, $tanggalCair, $periodeKode, $status, $persen, $createdBy, &$result): void {
+                $targetPegawaiId = InsentifPanitiaController::resolveCanonicalPegawaiId((int) $pegawai->id);
+
                 $insentif = InsentifPanitia::create([
-                    'pegawai_id' => $pegawai->id,
+                    'pegawai_id' => $targetPegawaiId,
                     'nama_kegiatan' => mb_substr($data['nama_kegiatan'], 0, 200),
                     'jabatan_panitia' => $data['jabatan_panitia'] !== '' ? mb_substr($data['jabatan_panitia'], 0, 120) : null,
                     'periode_kode' => $periodeKode,

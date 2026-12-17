@@ -55,10 +55,16 @@ class InsentifPanitiaController extends Controller
             'total_bersih' => (int) (clone $baseQuery)->sum('nominal_bersih'),
         ];
 
+        // Prioritaskan pegawai yang sudah tertaut user_id / memiliki NUP & deduplikasi nama bersih
         $pegawais = Pegawai::query()
-            ->select(['id', 'nip', 'nama', 'gelar_depan', 'gelar_belakang'])
+            ->select(['id', 'user_id', 'nip', 'nama', 'gelar_depan', 'gelar_belakang'])
+            ->orderByRaw('CASE WHEN user_id IS NOT NULL THEN 0 ELSE 1 END')
+            ->orderByRaw("CASE WHEN nip IS NOT NULL AND nip != '' THEN 0 ELSE 1 END")
             ->orderBy('nama')
-            ->get();
+            ->get()
+            ->unique(fn (Pegawai $p) => PortalPegawaiController::cleanPersonName((string) $p->nama) ?: ('id-'.$p->id))
+            ->sortBy('nama')
+            ->values();
 
         // Map pegawai_id -> pinjaman aktif yang mencentang potong_insentif (untuk preview otomatis di modal input)
         $activeLoans = PinjamanPegawai::query()
@@ -129,8 +135,10 @@ class InsentifPanitiaController extends Controller
         $msg = 'Data insentif panitia berhasil disimpan.';
 
         DB::transaction(function () use ($validated, $bruto, $periodeKode, $status, $persenDiminta, &$msg): void {
+            $targetPegawaiId = self::resolveCanonicalPegawaiId((int) $validated['pegawai_id']);
+
             $insentif = InsentifPanitia::create([
-                'pegawai_id' => (int) $validated['pegawai_id'],
+                'pegawai_id' => $targetPegawaiId,
                 'nama_kegiatan' => trim($validated['nama_kegiatan']),
                 'jabatan_panitia' => isset($validated['jabatan_panitia']) ? trim($validated['jabatan_panitia']) ?: null : null,
                 'periode_kode' => $periodeKode,
@@ -391,5 +399,38 @@ class InsentifPanitiaController extends Controller
         ]);
 
         return $totalBayar;
+    }
+
+    /**
+     * Jika pegawai yang dipilih belum tertaut user_id, arahkan ke baris pegawai
+     * kanonik (yang sudah punya user_id) dengan nama bersih yang sama agar
+     * langsung sinkron dengan Portal Staff & pemotongan pinjaman aktif.
+     */
+    public static function resolveCanonicalPegawaiId(int $pegawaiId): int
+    {
+        $selected = Pegawai::query()->select(['id', 'user_id', 'nama'])->find($pegawaiId);
+        if (! $selected || $selected->user_id !== null) {
+            return $pegawaiId;
+        }
+
+        $clean = PortalPegawaiController::cleanPersonName((string) $selected->nama);
+        if (mb_strlen($clean) < 4) {
+            return $pegawaiId;
+        }
+
+        $linked = Pegawai::query()
+            ->whereNotNull('user_id')
+            ->get(['id', 'nama'])
+            ->first(function (Pegawai $p) use ($clean): bool {
+                $pClean = PortalPegawaiController::cleanPersonName((string) $p->nama);
+
+                return $pClean !== '' && (
+                    $pClean === $clean
+                    || (mb_strlen($pClean) >= 5 && str_contains($clean, $pClean))
+                    || (mb_strlen($clean) >= 5 && str_contains($pClean, $clean))
+                );
+            });
+
+        return $linked ? (int) $linked->id : $pegawaiId;
     }
 }

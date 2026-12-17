@@ -473,4 +473,54 @@ class PengajuanPinjamanWorkflowTest extends TestCase
             ->get(route('pengajuan-pinjaman.export'))
             ->assertForbidden();
     }
+
+    public function test_staff_insentif_saya_syncs_even_when_duplicate_unlinked_pegawai_row_exists(): void
+    {
+        ['modul' => $modul, 'unitA' => $unitA, 'roleStaff' => $roleStaff] = $this->seedTwoStageContext();
+
+        $user = User::create([
+            'name' => 'Dr. Muhammad Ropianto., M.Kom',
+            'username' => 'ropianto_dup',
+            'email' => 'ropianto_dup@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password',
+        ]);
+        UserRole::create(['user_id' => $user->id, 'role_id' => $roleStaff->id, 'unit_kerja_id' => $unitA->id, 'modul_id' => $modul->id]);
+
+        // Linked pegawai row (e.g. from payroll/SISTER)
+        Pegawai::create([
+            'user_id' => $user->id,
+            'unit_kerja_id' => $unitA->id,
+            'nip' => '7771106639',
+            'nama' => 'Ropianto, M.Kom.',
+        ]);
+
+        // Duplicate unlinked pegawai row (where SuperAdmin previously input Insentif Panitia)
+        $dupPegawai = Pegawai::create([
+            'user_id' => null,
+            'unit_kerja_id' => null,
+            'nip' => null,
+            'nama' => 'Dr. Muhammad Ropianto, S.Kom., M.Kom',
+        ]);
+
+        InsentifPanitia::create([
+            'pegawai_id' => $dupPegawai->id,
+            'nama_kegiatan' => 'Panitia Wisuda XV',
+            'jabatan_panitia' => 'Koordinator LPTI',
+            'periode_kode' => '2026-12',
+            'tanggal_cair' => '2026-12-17',
+            'nominal_bruto' => 3500000,
+            'persen_potongan_pinjaman' => 0,
+            'potongan_pinjaman' => 0,
+            'nominal_bersih' => 3500000,
+            'status' => InsentifPanitia::STATUS_DICAIRKAN,
+        ]);
+
+        // Staff logs in -> Insentif Saya MUST show Rp 3.500.000 immediately
+        $this->actingAs($user)
+            ->get(route('portal.insentif'))
+            ->assertOk()
+            ->assertSee('Panitia Wisuda XV')
+            ->assertSee('3.500.000');
+    }
 }
