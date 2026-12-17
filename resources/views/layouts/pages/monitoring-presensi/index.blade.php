@@ -38,8 +38,20 @@
               </select>
             </div>
             <div class="col-12 col-md-6 col-xl-2">
-              <label for="filterMonitoringTanggal" class="form-label fw-semibold text-primary">Tanggal</label>
-              <input type="date" id="filterMonitoringTanggal" name="tanggal" class="form-control form-control-sm" value="{{ $tanggal }}" required>
+              <label for="filterMonitoringMonth" class="form-label fw-semibold text-primary">Bulan</label>
+              <select id="filterMonitoringMonth" name="month" class="form-select form-select-sm" required>
+                @foreach ($months as $monthNumber => $monthName)
+                  <option value="{{ $monthNumber }}" @selected($month === $monthNumber)>{{ $monthName }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-12 col-md-6 col-xl-2">
+              <label for="filterMonitoringYear" class="form-label fw-semibold text-primary">Tahun</label>
+              <select id="filterMonitoringYear" name="year" class="form-select form-select-sm" required>
+                @foreach ($years as $yearOption)
+                  <option value="{{ $yearOption }}" @selected($year === $yearOption)>{{ $yearOption }}</option>
+                @endforeach
+              </select>
             </div>
             <div class="col-12 col-md-6 col-xl-3">
               <label for="filterMonitoringStatus" class="form-label fw-semibold text-primary">Status Presensi</label>
@@ -71,7 +83,7 @@
       </div>
 
       <div class="alert alert-light border py-2 small" role="note">
-        Jam kerja ditampilkan “-” karena shift belum ditetapkan ke pegawai. Status Terlambat hanya berasal dari input presensi manual; status tanpa catatan presensi ditampilkan sebagai Alpha.
+        Periode gaji: {{ $periodStart->locale('id')->translatedFormat('d F Y') }} – {{ $periodEnd->locale('id')->translatedFormat('d F Y') }}. Status harian tanpa catatan ditampilkan sebagai Alpha; pegawai tanpa catatan pada seluruh periode tidak ditampilkan.
       </div>
 
       <div class="card border-top border-success">
@@ -110,7 +122,34 @@
     #monitoring-presensi-table th:first-child,
     #monitoring-presensi-table td:first-child {
       min-width: 220px;
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background-color: #fff;
       white-space: normal;
+    }
+
+    #monitoring-presensi-table thead th:first-child {
+      z-index: 2;
+      background-color: #0b4a81;
+    }
+
+    #monitoring-presensi-table th:not(:first-child),
+    #monitoring-presensi-table td:not(:first-child) {
+      min-width: 92px;
+    }
+
+    .monitoring-attendance-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+    }
+
+    .monitoring-attendance-cell .badge {
+      max-width: 78px;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   </style>
 @endpush

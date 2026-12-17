@@ -14,7 +14,8 @@ class MonitoringPresensiFilterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tanggal' => ['nullable', 'date_format:Y-m-d'],
+            'year' => ['nullable', 'integer', 'between:1900,2100'],
+            'month' => ['nullable', 'integer', 'between:1,12'],
             'unit_kerja_id' => ['nullable', 'integer', 'exists:unit_kerjas,id'],
             'status_id' => ['nullable', 'integer', 'exists:jenis_kehadirans,id'],
             'lokasi' => ['nullable', 'string', 'max:150'],

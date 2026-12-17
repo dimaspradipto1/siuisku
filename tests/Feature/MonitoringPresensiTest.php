@@ -55,14 +55,16 @@ class MonitoringPresensiTest extends TestCase
         ]);
 
         foreach ([
-            ['08:12:00', 'Absensi Masuk', 'monitoring-masuk', 'UIS_BATAM'],
-            ['16:00:00', 'Absensi Pulang', 'monitoring-pulang', 'UIS_BATAM'],
-        ] as [$time, $type, $hash, $office]) {
+            ['2026-10-25', '08:12:00', 'Absensi Masuk', 'monitoring-masuk', 'UIS_BATAM'],
+            ['2026-10-25', '16:00:00', 'Absensi Pulang', 'monitoring-pulang', 'UIS_BATAM'],
+            ['2026-11-25', '08:15:00', 'Absensi Masuk', 'monitoring-masuk-end', 'UIS_BATAM'],
+            ['2026-11-25', '17:00:00', 'Absensi Pulang', 'monitoring-pulang-end', 'UIS_BATAM'],
+        ] as [$date, $time, $type, $hash, $office]) {
             PresensiMesin::create([
                 'pegawai_id' => $pegawaiFinger->id,
                 'finger_id' => (string) $pegawaiFinger->id,
                 'nama_pegawai' => $pegawaiFinger->nama,
-                'tanggal_absensi' => '2026-11-30',
+                'tanggal_absensi' => $date,
                 'jam_absensi' => $time,
                 'tipe_absensi' => $type,
                 'kantor' => $office,
@@ -74,46 +76,62 @@ class MonitoringPresensiTest extends TestCase
             'pegawai_id' => $pegawaiManual->id,
             'nip' => $pegawaiManual->nip,
             'nama_pegawai' => $pegawaiManual->nama,
-            'tanggal' => '2026-11-30',
+            'tanggal' => '2026-11-10',
             'jenis_kehadiran_id' => JenisKehadiran::where('kode', 'T')->value('id'),
             'jam_datang' => '14:30:00',
             'keterangan' => 'Rapat di luar kantor',
             'kantor' => 'Kampus Utama',
         ]);
 
-        $this->get(route('monitoring-presensi.index', ['tanggal' => '2026-11-30']))
+        PresensiMesin::create([
+            'pegawai_id' => $pegawaiAlpha->id,
+            'finger_id' => (string) $pegawaiAlpha->id,
+            'nama_pegawai' => $pegawaiAlpha->nama,
+            'tanggal_absensi' => '2026-11-26',
+            'jam_absensi' => '08:00:00',
+            'tipe_absensi' => 'Absensi Masuk',
+            'kantor' => 'UIS_BATAM',
+            'source_hash' => hash('sha256', 'outside-monitoring-period'),
+        ]);
+
+        $this->get(route('monitoring-presensi.index', ['year' => 2026, 'month' => 11]))
             ->assertOk()
             ->assertSee('Daftar Monitoring Presensi')
-            ->assertSee('Jam kerja ditampilkan')
+            ->assertSee('25 Oktober 2026')
+            ->assertSee('25 November 2026')
+            ->assertSee('name="month"', false)
+            ->assertSee('name="year"', false)
+            ->assertDontSee('name="tanggal"', false)
             ->assertSee('UIS_BATAM')
             ->assertSee('Kampus Utama')
             ->assertSee('monitoring-presensi-table');
 
         $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
-            ->getJson(route('monitoring-presensi.index', ['tanggal' => '2026-11-30', 'draw' => 1]))
+            ->getJson(route('monitoring-presensi.index', ['year' => 2026, 'month' => 11, 'draw' => 1]))
             ->assertOk()
             ->assertJsonPath('recordsTotal', 2)
             ->assertJsonPath('data.0.nip', $pegawaiFinger->nip)
-            ->assertJsonPath('data.0.jam_kerja', '-')
-            ->assertJsonPath('data.0.jam_masuk', '08:12')
-            ->assertJsonPath('data.0.jam_keluar', '16:00')
-            ->assertJsonPath('data.0.sumber_masuk', 'Mesin Finger')
-            ->assertJsonPath('data.0.sumber_keluar', 'Mesin Finger')
+            ->assertJsonPath('data.0.day_20261025_status_id', JenisKehadiran::where('kode', 'H')->value('id'))
+            ->assertJsonPath('data.0.day_20261125_status_id', JenisKehadiran::where('kode', 'H')->value('id'))
             ->assertJsonPath('data.1.nip', $pegawaiManual->nip)
-            ->assertJsonPath('data.1.jam_masuk', '14:30')
-            ->assertJsonPath('data.1.sumber_masuk', 'Input Manual')
-            ->assertJsonPath('data.1.catatan_masuk', 'Rapat di luar kantor')
-            ->assertJsonPath('data.1.jam_keluar', '-');
+            ->assertJsonPath('data.1.day_20261110_status_id', JenisKehadiran::where('kode', 'T')->value('id'));
 
-        $this->assertStringContainsString('Hadir', $response->json('data.0.status_kehadiran'));
-        $this->assertStringContainsString('Terlambat', $response->json('data.1.status_kehadiran'));
+        $this->assertStringContainsString('08:12', $response->json('data.0.day_20261025'));
+        $this->assertStringContainsString('Hadir', $response->json('data.0.day_20261025'));
+        $this->assertStringContainsString('Alpha', $response->json('data.0.day_20261026'));
+        $this->assertStringContainsString('Terlambat', $response->json('data.1.day_20261110'));
+        $calendarColumns = array_filter(
+            array_keys($response->json('data.0')),
+            static fn (string $key): bool => preg_match('/^day_\d{8}$/', $key) === 1,
+        );
+        $this->assertCount(32, $calendarColumns);
 
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('monitoring-presensi.index', [
-                'tanggal' => '2026-11-30',
+                'year' => 2026,
+                'month' => 11,
                 'unit_kerja_id' => $unitKerja->id,
                 'status_id' => JenisKehadiran::where('kode', 'H')->value('id'),
-                'lokasi' => 'UIS_BATAM',
                 'draw' => 2,
             ]))
             ->assertOk()
@@ -122,10 +140,22 @@ class MonitoringPresensiTest extends TestCase
 
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('monitoring-presensi.index', [
-                'tanggal' => '2026-11-30',
+                'year' => 2026,
+                'month' => 11,
+                'lokasi' => 'UIS_BATAM',
+                'draw' => 3,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('recordsTotal', 1)
+            ->assertJsonPath('data.0.nip', $pegawaiFinger->nip);
+
+        $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('monitoring-presensi.index', [
+                'year' => 2026,
+                'month' => 11,
                 'status_id' => JenisKehadiran::where('kode', 'T')->value('id'),
                 'lokasi' => 'Kampus Utama',
-                'draw' => 3,
+                'draw' => 4,
             ]))
             ->assertOk()
             ->assertJsonPath('recordsTotal', 1)
@@ -133,19 +163,27 @@ class MonitoringPresensiTest extends TestCase
 
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('monitoring-presensi.index', [
-                'tanggal' => '2026-11-30',
+                'year' => 2026,
+                'month' => 11,
                 'status_id' => JenisKehadiran::where('kode', 'A')->value('id'),
-                'draw' => 4,
+                'draw' => 5,
             ]))
             ->assertOk()
-            ->assertJsonPath('recordsTotal', 0)
-            ->assertJsonPath('data', []);
+            ->assertJsonPath('recordsTotal', 2);
 
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
-            ->getJson(route('monitoring-presensi.index', ['tanggal' => '2026-12-01', 'draw' => 5]))
+            ->getJson(route('monitoring-presensi.index', ['year' => 2026, 'month' => 12, 'draw' => 6]))
             ->assertOk()
-            ->assertJsonPath('recordsTotal', 0)
-            ->assertJsonPath('data', []);
+            ->assertJsonPath('recordsTotal', 2)
+            ->assertJsonPath('data.1.nip', $pegawaiAlpha->nip);
+    }
+
+    public function test_monitoring_rejects_an_invalid_month_filter(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->get(route('monitoring-presensi.index', ['year' => 2026, 'month' => 13]))
+            ->assertSessionHasErrors('month');
     }
 
     public function test_monitoring_requires_attendance_view_permission(): void
