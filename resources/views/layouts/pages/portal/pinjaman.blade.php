@@ -214,15 +214,9 @@
                 </div>
               </div>
 
-              <div class="row g-2 mb-2">
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Nominal Pinjaman (Rp) <span class="text-danger">*</span></label>
-                  <input type="number" name="pokok_pinjaman" id="pinjPokokInput" class="form-control form-control-sm" min="100000" step="50000" value="{{ old('pokok_pinjaman', 2000000) }}" required>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Tenor (Bulan) <span class="text-danger">*</span></label>
-                  <input type="number" name="tenor_bulan" id="pinjTenorInput" class="form-control form-control-sm" min="1" max="120" value="{{ old('tenor_bulan', 6) }}" required>
-                </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Nominal Pinjaman (Rp) <span class="text-danger">*</span></label>
+                <input type="number" name="pokok_pinjaman" id="pinjPokokInput" class="form-control form-control-sm" min="100000" step="50000" value="{{ old('pokok_pinjaman', 2000000) }}" required>
               </div>
 
               {{-- Multi-Checkbox Sumber Pemotongan --}}
@@ -242,27 +236,6 @@
                     </label>
                   </div>
                 </div>
-              </div>
-
-              {{-- Simulasi Cicilan & Rasio 40% Gaji --}}
-              <div class="p-2 rounded border bg-light mb-2" style="font-size: 11.5px;">
-                <div class="d-flex justify-content-between">
-                  <span>Estimasi Cicilan / Bulan:</span>
-                  <strong class="text-primary" id="pinjSimulasiCicilan">Rp 0</strong>
-                </div>
-                @if ($latestThp > 0)
-                  <div class="d-flex justify-content-between text-muted">
-                    <span>Batas 40% Gaji (THP Rp {{ number_format($latestThp, 0, ',', '.') }}):</span>
-                    <strong id="pinjSimulasiRasio">0%</strong>
-                  </div>
-                  <div id="pinjWarningRasio" class="text-danger fw-semibold mt-1 d-none">
-                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Total cicilan potong gaji melebihi 40% dari gaji! Perkecil nominal atau perpanjang tenor.
-                  </div>
-                @else
-                  <div class="text-muted" style="font-size: 10.5px;">
-                    <i class="bi bi-info-circle me-1"></i>Estimasi gaji bulanan belum tercatat; kelayakan batas 40% akan diverifikasi Keuangan pada Tahap 1.
-                  </div>
-                @endif
               </div>
 
               <div class="mb-2">
@@ -302,60 +275,22 @@
 @push('script')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const jenisEl = document.getElementById('pinjJenisSelect');
-  const pokokEl = document.getElementById('pinjPokokInput');
-  const tenorEl = document.getElementById('pinjTenorInput');
   const chkGaji = document.getElementById('chkPotongGaji');
   const chkInsentif = document.getElementById('chkPotongInsentif');
-  const cicilanOut = document.getElementById('pinjSimulasiCicilan');
-  const rasioOut = document.getElementById('pinjSimulasiRasio');
-  const warningEl = document.getElementById('pinjWarningRasio');
   const submitBtn = document.getElementById('pinjSubmitBtn');
-  const latestThp = {{ (int) $latestThp }};
-  const existingCicilan = {{ (int) $existingCicilan }};
 
-  function updateSimulasi() {
-    if (!pokokEl || !tenorEl || !cicilanOut) return;
-    const pokok = Math.max(0, parseInt(pokokEl.value || '0', 10));
-    const tenor = Math.max(1, parseInt(tenorEl.value || '1', 10));
-    const opt = jenisEl?.options[jenisEl.selectedIndex];
-    const bunga = opt ? parseFloat(opt.dataset.bunga || '0') : 0;
-    const total = Math.round(pokok * (1 + bunga / 100));
-    const cicilan = Math.ceil(total / tenor);
-    cicilanOut.textContent = 'Rp ' + cicilan.toLocaleString('id-ID');
-
-    const isPotongGaji = chkGaji ? chkGaji.checked : true;
-    const isPotongInsentif = chkInsentif ? chkInsentif.checked : false;
-    const anyChecked = isPotongGaji || isPotongInsentif;
-
-    let overCap = false;
-    if (latestThp > 0 && rasioOut) {
-      if (isPotongGaji) {
-        const pct = (((existingCicilan + cicilan) / latestThp) * 100);
-        rasioOut.textContent = pct.toFixed(1) + '% / 40%';
-        overCap = pct > 40;
-        rasioOut.classList.toggle('text-danger', overCap);
-        rasioOut.classList.toggle('text-success', !overCap);
-        if (warningEl) warningEl.classList.toggle('d-none', !overCap);
-      } else {
-        rasioOut.textContent = '0% (Via Insentif Panitia ≤ 50%)';
-        rasioOut.classList.remove('text-danger');
-        rasioOut.classList.add('text-success');
-        if (warningEl) warningEl.classList.add('d-none');
-      }
-    }
-
+  function updateSubmitState() {
+    const anyChecked = (chkGaji && chkGaji.checked) || (chkInsentif && chkInsentif.checked);
     if (submitBtn) {
-      submitBtn.disabled = !anyChecked || overCap;
+      submitBtn.disabled = !anyChecked;
     }
   }
 
-  [jenisEl, pokokEl, tenorEl, chkGaji, chkInsentif].forEach(el => {
+  [chkGaji, chkInsentif].forEach(el => {
     if (!el) return;
-    el.addEventListener('input', updateSimulasi);
-    el.addEventListener('change', updateSimulasi);
+    el.addEventListener('change', updateSubmitState);
   });
-  updateSimulasi();
+  updateSubmitState();
 
   const fileInput = document.getElementById('pinjDokumenInput');
   const wrap = document.getElementById('pinjPdfPreviewWrap');

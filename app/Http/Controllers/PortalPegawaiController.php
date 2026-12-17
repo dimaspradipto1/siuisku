@@ -857,7 +857,7 @@ class PortalPegawaiController extends Controller
         $validated = $request->validate([
             'jenis_pinjaman_id' => ['required', 'exists:jenis_pinjamans,id'],
             'pokok_pinjaman' => ['required', 'integer', 'min:100000', 'max:500000000'],
-            'tenor_bulan' => ['required', 'integer', 'min:1', 'max:120'],
+            'tenor_bulan' => ['nullable', 'integer', 'min:1', 'max:120'],
             'mulai_potong_periode' => ['required', 'regex:/^\d{4}-\d{2}$/'],
             'potong_gaji' => ['nullable', 'boolean'],
             'potong_insentif' => ['nullable', 'boolean'],
@@ -881,14 +881,17 @@ class PortalPegawaiController extends Controller
         }
 
         $jenis = JenisPinjaman::findOrFail((int) $validated['jenis_pinjaman_id']);
-        if ($jenis->maks_tenor_bulan && (int) $validated['tenor_bulan'] > (int) $jenis->maks_tenor_bulan) {
+        $tenor = isset($validated['tenor_bulan']) && (int) $validated['tenor_bulan'] > 0
+            ? (int) $validated['tenor_bulan']
+            : max(1, (int) ($jenis->maks_tenor_bulan ?: 12));
+
+        if ($jenis->maks_tenor_bulan && $tenor > (int) $jenis->maks_tenor_bulan) {
             throw ValidationException::withMessages([
                 'tenor_bulan' => "Tenor melebihi batas maksimal {$jenis->maks_tenor_bulan} bulan untuk {$jenis->nama}.",
             ]);
         }
 
         $pokok = (int) $validated['pokok_pinjaman'];
-        $tenor = (int) $validated['tenor_bulan'];
         $bunga = (float) ($jenis->bunga_persen ?? 0);
         $totalDenganBunga = (int) round($pokok * (1 + ($bunga / 100)));
         $cicilan = (int) ceil($totalDenganBunga / $tenor);
