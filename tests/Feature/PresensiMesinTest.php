@@ -62,12 +62,12 @@ class PresensiMesinTest extends TestCase
                 'file' => $file,
                 'return_to' => 'input-presensi.index',
             ])
-                ->assertRedirect(route('input-presensi.index'))
-                ->assertSessionHas('success', 'Impor selesai: 1 log baru disimpan, 1 duplikat dilewati.');
+                ->assertRedirect(route('input-presensi.index', ['tanggal' => '2026-11-27']))
+                ->assertSessionHas('success', 'Impor selesai: 1 log baru disimpan, 1 duplikat dilewati (0 cocok ke data pegawai).');
 
             $this->post(route('presensi-mesin.import'), ['file' => $file])
                 ->assertRedirect(route('presensi-mesin.index'))
-                ->assertSessionHas('success', 'Impor selesai: 0 log baru disimpan, 2 duplikat dilewati.');
+                ->assertSessionHas('success', 'Impor selesai: 0 log baru disimpan, 2 duplikat dilewati (0 cocok ke data pegawai).');
         } finally {
             @unlink($file->getPathname());
         }
@@ -117,7 +117,7 @@ class PresensiMesinTest extends TestCase
         try {
             $this->post(route('presensi-mesin.import'), ['file' => $file])
                 ->assertRedirect(route('presensi-mesin.index'))
-                ->assertSessionHas('success', 'Impor selesai: 2 log baru disimpan, 0 duplikat dilewati.');
+                ->assertSessionHas('success', 'Impor selesai: 2 log baru disimpan, 0 duplikat dilewati (1 cocok ke data pegawai).');
         } finally {
             @unlink($file->getPathname());
         }
@@ -135,6 +135,39 @@ class PresensiMesinTest extends TestCase
             'pegawai_id' => null,
             'nama_pegawai' => 'Pegawai Tidak Cocok',
         ]);
+    }
+
+    public function test_import_matches_by_employee_name_and_auto_defaults_attendance_date(): void
+    {
+        $this->actingAsAdmin();
+        $pegawai = Pegawai::create([
+            'nip' => '7770824839',
+            'nama' => 'Dimas Pradipto, S.Kom., M.Kom',
+        ]);
+
+        // Finger machine slot ID is 81 (NOT pegawai.id), and Nama has no academic title
+        $rows = [
+            ['C2657C9453333336', '81', 'Dimas Pradipto', '2026-11-27', '08:05', 'Card', 'Absensi Masuk', 'STAF LPTI', 'UIS_BATAM'],
+            ['C2657C9453333336', '81', 'Dimas Pradipto', '2026-11-27', '17:02', 'Card', 'Selesai Istirahat', 'STAF LPTI', 'UIS_BATAM'],
+        ];
+        $file = $this->makeExcelUpload($rows);
+
+        try {
+            $this->post(route('presensi-mesin.import'), ['file' => $file])
+                ->assertRedirect(route('presensi-mesin.index'))
+                ->assertSessionHas('success', 'Impor selesai: 2 log baru disimpan, 0 duplikat dilewati (2 cocok ke data pegawai).');
+        } finally {
+            @unlink($file->getPathname());
+        }
+
+        $this->assertDatabaseHas('presensi_mesins', [
+            'finger_id' => '81',
+            'pegawai_id' => $pegawai->id,
+            'tanggal_absensi' => '2026-11-27',
+        ]);
+
+        // When no ?tanggal is passed and today has 0 records, default date auto-resolves to 2026-11-27
+        $this->assertSame('2026-11-27', \App\Services\PresensiMesinImportService::resolveDefaultTanggal(null));
     }
 
     public function test_export_only_includes_logs_in_the_selected_date_range(): void

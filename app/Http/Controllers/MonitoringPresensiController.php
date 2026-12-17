@@ -6,6 +6,7 @@ use App\DataTables\MonitoringPresensiDataTable;
 use App\Http\Requests\MonitoringPresensiFilterRequest;
 use App\Models\JenisKehadiran;
 use App\Models\UnitKerja;
+use App\Services\PresensiMesinImportService;
 use Illuminate\Support\Facades\DB;
 
 class MonitoringPresensiController extends Controller
@@ -13,7 +14,7 @@ class MonitoringPresensiController extends Controller
     public function index(MonitoringPresensiFilterRequest $request, MonitoringPresensiDataTable $dataTable)
     {
         $filters = $request->validated();
-        $tanggal = $filters['tanggal'] ?? now()->toDateString();
+        $tanggal = PresensiMesinImportService::resolveDefaultTanggal($filters['tanggal'] ?? null);
         $unitKerjaId = $filters['unit_kerja_id'] ?? null;
         $statusId = $filters['status_id'] ?? null;
         $lokasi = $filters['lokasi'] ?? null;

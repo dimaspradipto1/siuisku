@@ -4,6 +4,7 @@ namespace App\DataTables;
 
 use App\Models\JenisKehadiran;
 use App\Models\Pegawai;
+use App\Services\PresensiMesinImportService;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\EloquentDataTable;
@@ -43,15 +44,15 @@ class MonitoringPresensiDataTable extends DataTable
 
     public function query(Pegawai $model): QueryBuilder
     {
-        $tanggal = request()->query('tanggal', now()->toDateString());
+        $tanggal = PresensiMesinImportService::resolveDefaultTanggal(request()->query('tanggal'));
         $unitKerjaId = request()->query('unit_kerja_id');
         $statusId = request()->query('status_id');
         $lokasi = request()->query('lokasi');
 
         $logs = DB::table('presensi_mesins')
             ->select('pegawai_id')
-            ->selectRaw('MIN(CASE WHEN tipe_absensi = ? THEN jam_absensi END) AS jam_masuk', ['Absensi Masuk'])
-            ->selectRaw('MAX(CASE WHEN tipe_absensi = ? THEN jam_absensi END) AS jam_keluar', ['Absensi Pulang'])
+            ->selectRaw('COALESCE(MIN(CASE WHEN tipe_absensi = ? THEN jam_absensi END), MIN(jam_absensi)) AS jam_masuk', ['Absensi Masuk'])
+            ->selectRaw('COALESCE(MAX(CASE WHEN tipe_absensi = ? THEN jam_absensi END), CASE WHEN COUNT(*) > 1 AND MAX(jam_absensi) <> MIN(jam_absensi) THEN MAX(jam_absensi) END) AS jam_keluar', ['Absensi Pulang'])
             ->selectRaw('MAX(kantor) AS kantor')
             ->selectRaw('COUNT(*) AS total_logs')
             ->whereDate('tanggal_absensi', $tanggal)

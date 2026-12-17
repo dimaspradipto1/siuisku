@@ -10,6 +10,7 @@ use App\Models\JenisKehadiran;
 use App\Models\Pegawai;
 use App\Models\PresensiHarian;
 use App\Models\UnitKerja;
+use App\Services\PresensiMesinImportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -21,7 +22,7 @@ class InputPresensiController extends Controller
     public function index(InputPresensiFilterRequest $request, InputPresensiDataTable $dataTable)
     {
         $filters = $request->validated();
-        $tanggal = $filters['tanggal'] ?? now()->toDateString();
+        $tanggal = PresensiMesinImportService::resolveDefaultTanggal($filters['tanggal'] ?? null);
         $unitKerjaId = $filters['unit_kerja_id'] ?? null;
         $statusId = $filters['status_id'] ?? null;
         $unitKerjas = UnitKerja::query()->orderBy('urutan')->orderBy('nama')->get(['id', 'kode', 'nama']);

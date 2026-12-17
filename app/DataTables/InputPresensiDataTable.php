@@ -4,6 +4,7 @@ namespace App\DataTables;
 
 use App\Models\JenisKehadiran;
 use App\Models\Pegawai;
+use App\Services\PresensiMesinImportService;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\EloquentDataTable;
@@ -46,7 +47,7 @@ class InputPresensiDataTable extends DataTable
                             data-pegawai-id="'.e((string) $pegawai->getKey()).'"
                             data-nip="'.e((string) $pegawai->nip).'"
                             data-nama="'.e((string) $pegawai->pegawai_nama).'"
-                            data-tanggal="'.e((string) request()->query('tanggal', now()->toDateString())).'"
+                            data-tanggal="'.e(PresensiMesinImportService::resolveDefaultTanggal(request()->query('tanggal'))).'"
                             data-jenis-kehadiran-id="'.e((string) $pegawai->status_id).'"
                             data-jam-datang="'.e((string) $pegawai->jam_datang).'"
                             data-jam-pulang="'.e((string) $pegawai->jam_pulang).'"
@@ -83,14 +84,14 @@ class InputPresensiDataTable extends DataTable
 
     public function query(Pegawai $model): QueryBuilder
     {
-        $tanggal = request()->query('tanggal', now()->toDateString());
+        $tanggal = PresensiMesinImportService::resolveDefaultTanggal(request()->query('tanggal'));
         $unitKerjaId = request()->query('unit_kerja_id');
         $statusId = request()->query('status_id');
 
         $logs = DB::table('presensi_mesins')
             ->select('pegawai_id')
-            ->selectRaw('MIN(CASE WHEN tipe_absensi = ? THEN jam_absensi END) AS jam_datang', ['Absensi Masuk'])
-            ->selectRaw('MAX(CASE WHEN tipe_absensi = ? THEN jam_absensi END) AS jam_pulang', ['Absensi Pulang'])
+            ->selectRaw('COALESCE(MIN(CASE WHEN tipe_absensi = ? THEN jam_absensi END), MIN(jam_absensi)) AS jam_datang', ['Absensi Masuk'])
+            ->selectRaw('COALESCE(MAX(CASE WHEN tipe_absensi = ? THEN jam_absensi END), CASE WHEN COUNT(*) > 1 AND MAX(jam_absensi) <> MIN(jam_absensi) THEN MAX(jam_absensi) END) AS jam_pulang', ['Absensi Pulang'])
             ->selectRaw('GROUP_CONCAT(DISTINCT verifikasi) AS verifikasi')
             ->selectRaw('GROUP_CONCAT(DISTINCT tipe_absensi) AS tipe_absensi')
             ->selectRaw('MAX(jabatan) AS jabatan')

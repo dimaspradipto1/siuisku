@@ -42,9 +42,15 @@ class PresensiMesinController extends Controller
             'success',
         );
 
+        $returnTo = $validated['return_to'] ?? 'presensi-mesin.index';
+        $routeParams = ($returnTo === 'input-presensi.index' && ! empty($result['latest_date']))
+            ? ['tanggal' => $result['latest_date']]
+            : [];
+        $matchedInfo = isset($result['matched']) ? " ({$result['matched']} cocok ke data pegawai)" : '';
+
         return redirect()
-            ->route($validated['return_to'] ?? 'presensi-mesin.index')
-            ->with('success', "Impor selesai: {$result['imported']} log baru disimpan, {$result['duplicates']} duplikat dilewati.");
+            ->route($returnTo, $routeParams)
+            ->with('success', "Impor selesai: {$result['imported']} log baru disimpan, {$result['duplicates']} duplikat dilewati{$matchedInfo}.");
     }
 
     public function export(PresensiMesinExportRequest $request): StreamedResponse
