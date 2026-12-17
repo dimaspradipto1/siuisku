@@ -384,6 +384,8 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     });
 
     Route::middleware('permission:hak_akses.view')->group(function () {
+        Route::get('hak-akses/otk/template', [HakAksesController::class, 'otkTemplate'])->name('hak-akses.otk.template');
+        Route::post('hak-akses/otk/import', [HakAksesController::class, 'otkImport'])->name('hak-akses.otk.import');
         Route::resource('hak-akses', HakAksesController::class)->except(['show']);
         Route::post('hak-akses/plotting', [HakAksesController::class, 'storePlotting'])->name('hak-akses.plotting.store');
         Route::delete('hak-akses/plotting/{userRole}', [HakAksesController::class, 'destroyPlotting'])->name('hak-akses.plotting.destroy');

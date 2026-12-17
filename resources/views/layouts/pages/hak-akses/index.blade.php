@@ -55,7 +55,7 @@
       <ul class="nav nav-tabs mb-3" role="tablist">
         <li class="nav-item" role="presentation">
           <button
-            class="nav-link {{ $activeTab !== 'plotting' ? 'active' : '' }}"
+            class="nav-link {{ ! in_array($activeTab, ['plotting', 'import-otk'], true) ? 'active' : '' }}"
             id="tab-roles"
             data-bs-toggle="tab"
             data-bs-target="#pane-roles"
@@ -78,11 +78,23 @@
             <span class="badge bg-primary-subtle text-primary ms-1">{{ $userRoles->count() }}</span>
           </button>
         </li>
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link {{ $activeTab === 'import-otk' ? 'active' : '' }}"
+            id="tab-import-otk"
+            data-bs-toggle="tab"
+            data-bs-target="#pane-import-otk"
+            type="button"
+            role="tab"
+          >
+            <i class="bi bi-file-earmark-excel me-1"></i> Import OTK (Excel)
+          </button>
+        </li>
       </ul>
 
       <div class="tab-content">
         <!-- Tab 1: Master Role -->
-        <div class="tab-pane fade {{ $activeTab !== 'plotting' ? 'show active' : '' }}" id="pane-roles" role="tabpanel">
+        <div class="tab-pane fade {{ ! in_array($activeTab, ['plotting', 'import-otk'], true) ? 'show active' : '' }}" id="pane-roles" role="tabpanel">
           <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
               <h5 class="card-title mb-0">Daftar Role Hak Akses</h5>
@@ -163,6 +175,87 @@
                     @endforelse
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Import OTK (Excel) -->
+        <div class="tab-pane fade {{ $activeTab === 'import-otk' ? 'show active' : '' }}" id="pane-import-otk" role="tabpanel">
+          <div class="row g-3">
+            <div class="col-lg-7">
+              <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent py-3 d-flex align-items-center justify-content-between">
+                  <div>
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-cloud-arrow-up text-primary me-1"></i> Unggah File OTK Terbaru (Excel / CSV)</h6>
+                    <small class="text-muted">Otomatis menyinkronkan Unit Kerja, Jabatan Struktural, Role Hak Akses, dan profil Pegawai.</small>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <form action="{{ route('hak-akses.otk.import') }}" method="POST" enctype="multipart/form-data" data-confirm="Jalankan sinkronisasi struktur OTK dari file Excel ini? Pastikan file sudah sesuai template." data-confirm-title="Konfirmasi Import OTK" data-confirm-btn="Ya, Proses Import" data-confirm-type="primary">
+                    @csrf
+                    <div class="mb-3">
+                      <label for="otkExcelFile" class="form-label small fw-semibold mb-1">Pilih File Excel OTK <span class="text-danger">*</span></label>
+                      <input type="file" name="file" id="otkExcelFile" class="form-control" accept=".xlsx,.xls,.xlsm,.ods,.csv" required>
+                      <div class="form-text" style="font-size: 11.5px;">Mendukung semua format Excel: <code>.xlsx</code>, <code>.xls</code>, <code>.xlsm</code>, <code>.ods</code>, dan <code>.csv</code> (maks. 10 MB).</div>
+                    </div>
+
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold mb-2">Mode Sinkronisasi OTK <span class="text-danger">*</span></label>
+                      <div class="border rounded-3 p-3 mb-2 bg-light">
+                        <div class="form-check mb-0">
+                          <input class="form-check-input" type="radio" name="mode" id="otkModeMerge" value="merge" checked>
+                          <label class="form-check-label" for="otkModeMerge">
+                            <span class="fw-semibold">Update &amp; Tambah (Aman — Rekomendasi)</span>
+                            <div class="text-muted small">Memperbarui unit kerja, jabatan struktural, dan role khusus pegawai yang ada di dalam file Excel tanpa menghapus plotting pegawai lainnya.</div>
+                          </label>
+                        </div>
+                      </div>
+                      <div class="border border-warning-subtle rounded-3 p-3 bg-warning-subtle bg-opacity-25">
+                        <div class="form-check mb-0">
+                          <input class="form-check-input" type="radio" name="mode" id="otkModeFull" value="full_sync">
+                          <label class="form-check-label" for="otkModeFull">
+                            <span class="fw-semibold text-warning-emphasis">Sinkronisasi Penuh OTK Baru (Full Sync)</span>
+                            <div class="text-muted small">Mengganti seluruh plotting jabatan struktural lama agar 100% mengikuti OTK baru. Role <strong>Super Admin</strong>, <strong>Staff</strong>, <strong>Dosen</strong>, serta akun inti (<code>superadmin</code>, <code>admin</code>, <code>dimas</code>, <code>rusdi</code>) tetap diproteksi.</div>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                      <button type="submit" class="btn btn-primary btn-sm px-3">
+                        <i class="bi bi-upload me-1"></i> Proses Import &amp; Sinkronkan OTK
+                      </button>
+                      <a href="{{ route('hak-akses.otk.template') }}" class="btn btn-outline-success btn-sm px-3">
+                        <i class="bi bi-file-earmark-excel me-1"></i> Unduh Template OTK (.xlsx)
+                      </a>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-5">
+              <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent py-3">
+                  <h6 class="mb-0 fw-bold"><i class="bi bi-journal-check text-success me-1"></i> Panduan Format Template OTK</h6>
+                </div>
+                <div class="card-body small">
+                  <ul class="ps-3 mb-3 text-muted" style="line-height: 1.6;">
+                    <li><strong>Username / NUP / Nama Pegawai</strong>: boleh diisi username, NUP, atau nama pegawai (otomatis dicocokkan tanpa gelar).</li>
+                    <li><strong>Unit Kerja (OTK)</strong>: nama atau kode unit. Jika ada unit baru di OTK terbaru, sistem <strong>otomatis menambahkannya</strong>.</li>
+                    <li><strong>Jabatan Struktural (OTK)</strong>: nama atau kode jabatan. Jabatan baru otomatis ditambahkan ke master.</li>
+                    <li><strong>Role Hak Akses</strong>: bisa multi-role dipisah koma (mis. <code>Staff, Kepala Bidang</code>). Jika dikosongkan, otomatis dipetakan dari Jabatan Struktural.</li>
+                    <li>Template memiliki sheet <strong>Referensi Kode</strong> berisi daftar lengkap Role, Unit Kerja, dan Jabatan Struktural aktif.</li>
+                  </ul>
+
+                  <div class="fw-semibold mb-1">Daftar Kode Role Aktif:</div>
+                  <div class="d-flex flex-wrap gap-1">
+                    @foreach ($roles as $r)
+                      <span class="badge bg-light text-dark border" style="font-size: 10.5px;"><code>{{ $r->kode }}</code> — {{ $r->nama }}</span>
+                    @endforeach
+                  </div>
+                </div>
               </div>
             </div>
           </div>

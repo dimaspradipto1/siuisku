@@ -12,7 +12,11 @@ use App\Models\Role;
 use App\Models\UnitKerja;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Services\OtkExcelImportService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HakAksesController extends Controller
 {
@@ -186,5 +190,65 @@ class HakAksesController extends Controller
         return redirect()
             ->route('hak-akses.index', ['tab' => 'plotting'])
             ->with('success', "Plotting hak akses ({$label}) berhasil dihapus.");
+    }
+
+    public function otkTemplate(OtkExcelImportService $service): StreamedResponse
+    {
+        return $service->downloadTemplate();
+    }
+
+    public function otkImport(Request $request, OtkExcelImportService $service): RedirectResponse
+    {
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'extensions:xlsx,xls,xlsm,ods,csv,txt', 'max:10240'],
+            'mode' => ['required', 'in:merge,full_sync'],
+        ], [
+            'file.required' => 'Pilih file Excel OTK yang akan diimport.',
+            'file.extensions' => 'Format file harus berupa Excel (.xlsx, .xls, .xlsm, .ods) atau CSV (.csv).',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
+        ]);
+
+        try {
+            $stats = $service->import($request->file('file'), $validated['mode']);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('hak-akses.index', ['tab' => 'import-otk'])
+                ->with('error', 'File Excel OTK tidak dapat dibaca. Pastikan format sesuai template (.xlsx, .xls, .xlsm, .ods, atau .csv).');
+        }
+
+        if ($stats['users_updated'] === 0) {
+            $detail = ! empty($stats['errors']) ? ' '.implode(' | ', array_slice($stats['errors'], 0, 3)) : '';
+
+            return redirect()
+                ->route('hak-akses.index', ['tab' => 'import-otk'])
+                ->with('error', 'Tidak ada data OTK yang berhasil disinkronkan.'.$detail);
+        }
+
+        $modeLabel = $validated['mode'] === 'full_sync' ? 'Sinkronisasi Penuh OTK Baru' : 'Update & Tambah OTK';
+        $msg = "Import OTK ({$modeLabel}) selesai: {$stats['users_updated']} pengguna diperbarui, {$stats['roles_synced']} plotting role disinkronkan";
+        if ($stats['units_created'] > 0) {
+            $msg .= ", {$stats['units_created']} unit kerja baru ditambahkan";
+        }
+        if ($stats['jabatans_created'] > 0) {
+            $msg .= ", {$stats['jabatans_created']} jabatan struktural baru ditambahkan";
+        }
+        $msg .= '.';
+        if (! empty($stats['errors'])) {
+            $msg .= ' ('.count($stats['errors']).' baris dilewati: '.implode(' | ', array_slice($stats['errors'], 0, 3)).')';
+        }
+
+        ActivityLog::record(
+            Auth::user(),
+            'security',
+            'Mengimpor Struktur OTK via Excel',
+            $msg,
+            'success',
+        );
+
+        return redirect()
+            ->route('hak-akses.index', ['tab' => 'plotting'])
+            ->with('success', $msg);
     }
 }
