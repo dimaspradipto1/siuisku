@@ -21,7 +21,7 @@ class InsentifPanitiaController extends Controller
 
         $baseQuery = InsentifPanitia::query()
             ->with([
-                'pegawai:id,nip,nama,gelar_depan,gelar_belakang,unit_kerja_id',
+                'pegawai:id,user_id,nip,nama,gelar_depan,gelar_belakang,unit_kerja_id',
                 'pegawai.unitKerja:id,nama',
                 'pinjamanPegawai:id,jenis_pinjaman_id,sisa_pinjaman,status',
                 'pinjamanPegawai.jenisPinjaman:id,nama',
@@ -143,6 +143,78 @@ class InsentifPanitiaController extends Controller
                 if ($deducted > 0) {
                     $bersih = max(0, $bruto - $deducted);
                     $msg = 'Insentif panitia dicairkan. Potongan pinjaman otomatis Rp '.number_format($deducted, 0, ',', '.').' (bersih diterima pegawai: Rp '.number_format($bersih, 0, ',', '.').').';
+                }
+            }
+        });
+
+        return redirect()->route('insentif-panitia.index')->with('success', $msg);
+    }
+
+    public function update(Request $request, InsentifPanitia $insentifPanitia): RedirectResponse
+    {
+        $hasLoanDeduction = $insentifPanitia->potongan_pinjaman > 0;
+
+        $rules = [
+            'nama_kegiatan' => ['required', 'string', 'max:200'],
+            'jabatan_panitia' => ['nullable', 'string', 'max:120'],
+            'tanggal_cair' => ['required', 'date'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ];
+
+        if (! $hasLoanDeduction) {
+            $rules['pegawai_id'] = ['required', 'exists:pegawais,id'];
+            $rules['nominal_bruto'] = ['required', 'integer', 'min:1000', 'max:500000000'];
+            $rules['status'] = ['required', 'in:draft,dicairkan'];
+            $rules['persen_potongan_pinjaman'] = ['nullable', 'numeric', 'min:0', 'max:'.PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN];
+        }
+
+        $validated = $request->validate($rules, [
+            'persen_potongan_pinjaman.max' => 'Potongan pinjaman dari insentif panitia maksimal 50%.',
+        ]);
+
+        $periodeKode = date('Y-m', strtotime($validated['tanggal_cair']));
+        $msg = 'Data insentif panitia berhasil diperbarui.';
+
+        DB::transaction(function () use ($insentifPanitia, $hasLoanDeduction, $validated, $periodeKode, &$msg): void {
+            if ($hasLoanDeduction) {
+                $insentifPanitia->update([
+                    'nama_kegiatan' => trim($validated['nama_kegiatan']),
+                    'jabatan_panitia' => isset($validated['jabatan_panitia']) ? trim($validated['jabatan_panitia']) ?: null : null,
+                    'tanggal_cair' => $validated['tanggal_cair'],
+                    'periode_kode' => $periodeKode,
+                    'catatan' => isset($validated['catatan']) ? trim($validated['catatan']) ?: null : null,
+                ]);
+
+                return;
+            }
+
+            $bruto = (int) $validated['nominal_bruto'];
+            $wasDraft = $insentifPanitia->status === InsentifPanitia::STATUS_DRAFT;
+            $newStatus = $validated['status'];
+
+            $insentifPanitia->update([
+                'pegawai_id' => (int) $validated['pegawai_id'],
+                'nama_kegiatan' => trim($validated['nama_kegiatan']),
+                'jabatan_panitia' => isset($validated['jabatan_panitia']) ? trim($validated['jabatan_panitia']) ?: null : null,
+                'tanggal_cair' => $validated['tanggal_cair'],
+                'periode_kode' => $periodeKode,
+                'nominal_bruto' => $bruto,
+                'nominal_bersih' => $bruto,
+                'status' => $newStatus,
+                'catatan' => isset($validated['catatan']) ? trim($validated['catatan']) ?: null : null,
+            ]);
+
+            if ($wasDraft && $newStatus === InsentifPanitia::STATUS_DICAIRKAN) {
+                $persen = isset($validated['persen_potongan_pinjaman']) && $validated['persen_potongan_pinjaman'] !== ''
+                    ? (float) $validated['persen_potongan_pinjaman']
+                    : (float) PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN;
+
+                if ($persen > 0) {
+                    $deducted = $this->applyAutomaticLoanDeduction($insentifPanitia, $persen);
+                    if ($deducted > 0) {
+                        $bersih = max(0, $bruto - $deducted);
+                        $msg = 'Insentif panitia diperbarui & dicairkan dengan potongan pinjaman otomatis Rp '.number_format($deducted, 0, ',', '.').' (bersih diterima: Rp '.number_format($bersih, 0, ',', '.').').';
+                    }
                 }
             }
         });

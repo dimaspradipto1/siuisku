@@ -498,6 +498,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::prefix('payroll/insentif-panitia')->name('insentif-panitia.')->controller(InsentifPanitiaController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->middleware('permission:payroll.process')->name('store');
+            Route::put('{insentifPanitia}', 'update')->middleware('permission:payroll.process')->name('update');
             Route::post('{insentifPanitia}/cairkan', 'cairkan')->middleware('permission:payroll.process')->name('cairkan');
             Route::delete('{insentifPanitia}', 'destroy')->middleware('permission:payroll.process')->name('destroy');
         });

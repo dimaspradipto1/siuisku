@@ -146,8 +146,17 @@
                       <div class="text-muted" style="font-size: 11px;">{{ $item->periode_kode }}</div>
                     </td>
                     <td>
+                      @php
+                        $unitNama = $item->pegawai?->displayUnitName();
+                        $subParts = array_filter([
+                            filled($item->pegawai?->nip) ? $item->pegawai->nip : null,
+                            $unitNama && $unitNama !== '-' ? $unitNama : null,
+                        ]);
+                      @endphp
                       <div class="fw-semibold">{{ $item->pegawai?->nama_lengkap ?? $item->pegawai?->nama ?? '-' }}</div>
-                      <div class="text-muted" style="font-size: 11px;">{{ $item->pegawai?->nip }} • {{ $item->pegawai?->unitKerja?->nama ?? '-' }}</div>
+                      @if (! empty($subParts))
+                        <div class="text-muted" style="font-size: 11px;">{{ implode(' • ', $subParts) }}</div>
+                      @endif
                     </td>
                     <td>
                       <div class="fw-semibold">{{ $item->nama_kegiatan }}</div>
@@ -187,6 +196,23 @@
                             </button>
                           </form>
                         @endif
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-primary btn-edit-insentif"
+                          title="Edit Insentif"
+                          data-action="{{ route('insentif-panitia.update', $item) }}"
+                          data-pegawai-id="{{ $item->pegawai_id }}"
+                          data-nama-kegiatan="{{ $item->nama_kegiatan }}"
+                          data-jabatan-panitia="{{ $item->jabatan_panitia ?? '' }}"
+                          data-tanggal-cair="{{ $item->tanggal_cair?->format('Y-m-d') }}"
+                          data-nominal-bruto="{{ $item->nominal_bruto }}"
+                          data-status="{{ $item->status }}"
+                          data-catatan="{{ $item->catatan ?? '' }}"
+                          data-has-deduction="{{ $item->potongan_pinjaman > 0 ? '1' : '0' }}"
+                          data-bs-toggle="modal"
+                          data-bs-target="#editInsentifModal">
+                          <i class="bi bi-pencil-square"></i>
+                        </button>
                         @if (! ($item->status === 'dicairkan' && $item->potongan_pinjaman > 0))
                           <form method="POST" action="{{ route('insentif-panitia.destroy', $item) }}" class="d-inline" data-confirm="Hapus data insentif panitia ini?" data-confirm-title="Hapus Insentif" data-confirm-btn="Ya, Hapus">
                             @csrf
@@ -330,6 +356,89 @@
         </div>
       </div>
     </div>
+
+    {{-- Modal Edit Insentif Panitia --}}
+    <div class="modal fade" id="editInsentifModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 620px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+          <div class="modal-header border-bottom px-4 py-3">
+            <div class="d-flex align-items-center gap-2">
+              <div class="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 38px; height: 38px; font-size: 18px;">
+                <i class="bi bi-pencil-square"></i>
+              </div>
+              <div>
+                <h5 class="modal-title fs-6 fw-bold mb-0">Edit Insentif Panitia</h5>
+                <div class="text-muted" style="font-size: 11.5px;">Perbarui rincian kegiatan, jabatan panitia, atau nominal insentif.</div>
+              </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+
+          <form method="POST" id="editInsentifForm" action="">
+            @csrf
+            @method('PUT')
+            <div class="modal-body px-4 py-3">
+              <div id="editInsentifLockedNote" class="alert alert-info border-0 bg-info-subtle text-info-emphasis py-2 px-3 small d-none mb-3 rounded-3">
+                <i class="bi bi-lock-fill me-1"></i>Insentif ini sudah memotong pinjaman pegawai. Pegawai &amp; nominal bruto dikunci demi integritas riwayat pembayaran; Anda tetap dapat mengubah kegiatan, jabatan, tanggal, dan catatan.
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Pegawai <span class="text-danger">*</span></label>
+                <select name="pegawai_id" id="editInsentifPegawai" class="form-select" required>
+                  <option value="">-- Cari &amp; Pilih Pegawai --</option>
+                  @foreach ($pegawais as $p)
+                    <option value="{{ $p->id }}">{{ $p->nama_lengkap ?? $p->nama }}</option>
+                  @endforeach
+                </select>
+              </div>
+
+              <div class="row g-3 mb-3">
+                <div class="col-md-7">
+                  <label class="form-label small fw-semibold mb-1">Nama Kegiatan / Panitia <span class="text-danger">*</span></label>
+                  <input type="text" name="nama_kegiatan" id="editInsentifKegiatan" class="form-control" required>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label small fw-semibold mb-1">Jabatan Panitia</label>
+                  <input type="text" name="jabatan_panitia" id="editInsentifJabatan" class="form-control" placeholder="Sekretaris / Anggota">
+                </div>
+              </div>
+
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold mb-1">Tanggal Pencairan <span class="text-danger">*</span></label>
+                  <input type="date" name="tanggal_cair" id="editInsentifTanggal" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold mb-1">Status Pencairan <span class="text-danger">*</span></label>
+                  <select name="status" id="editInsentifStatus" class="form-select" required>
+                    <option value="dicairkan">Langsung Dicairkan</option>
+                    <option value="draft">Draft (Belum Cair)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Nominal Insentif Bruto <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light fw-semibold text-muted">Rp</span>
+                  <input type="number" name="nominal_bruto" id="editInsentifBruto" class="form-control" min="1000" step="1000" required>
+                </div>
+              </div>
+
+              <div class="mb-0">
+                <label class="form-label small fw-semibold mb-1">Catatan <span class="text-muted fw-normal">(opsional)</span></label>
+                <textarea name="catatan" id="editInsentifCatatan" rows="2" class="form-control" placeholder="Nomor SK panitia atau keterangan tambahan..."></textarea>
+              </div>
+            </div>
+
+            <div class="modal-footer border-top bg-light bg-opacity-50 px-4 py-3">
+              <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-primary btn-sm px-3"><i class="bi bi-check2-circle me-1"></i>Simpan Perubahan</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
   @endif
 @endsection
 
@@ -389,6 +498,54 @@ document.addEventListener('DOMContentLoaded', function () {
     el.addEventListener('change', updatePreview);
   });
   updatePreview();
+
+  // Edit modal initialization + Select2
+  const editForm = document.getElementById('editInsentifForm');
+  const editPegEl = document.getElementById('editInsentifPegawai');
+  const editKegiatanEl = document.getElementById('editInsentifKegiatan');
+  const editJabatanEl = document.getElementById('editInsentifJabatan');
+  const editTanggalEl = document.getElementById('editInsentifTanggal');
+  const editStatusEl = document.getElementById('editInsentifStatus');
+  const editBrutoEl = document.getElementById('editInsentifBruto');
+  const editCatatanEl = document.getElementById('editInsentifCatatan');
+  const editLockedNote = document.getElementById('editInsentifLockedNote');
+
+  if (window.jQuery && jQuery.fn.select2 && editPegEl) {
+    jQuery(editPegEl).select2({
+      dropdownParent: jQuery('#editInsentifModal'),
+      placeholder: '-- Cari & Pilih Pegawai --',
+      width: '100%',
+    });
+  }
+
+  document.querySelectorAll('.btn-edit-insentif').forEach(btn => {
+    btn.addEventListener('click', function () {
+      if (!editForm) return;
+      editForm.action = this.dataset.action || '';
+      const locked = this.dataset.hasDeduction === '1';
+
+      if (editPegEl) {
+        editPegEl.value = this.dataset.pegawaiId || '';
+        editPegEl.disabled = locked;
+        if (window.jQuery && jQuery.fn.select2) {
+          jQuery(editPegEl).val(this.dataset.pegawaiId || '').trigger('change');
+        }
+      }
+      if (editKegiatanEl) editKegiatanEl.value = this.dataset.namaKegiatan || '';
+      if (editJabatanEl) editJabatanEl.value = this.dataset.jabatanPanitia || '';
+      if (editTanggalEl) editTanggalEl.value = this.dataset.tanggalCair || '';
+      if (editStatusEl) {
+        editStatusEl.value = this.dataset.status || 'dicairkan';
+        editStatusEl.disabled = locked;
+      }
+      if (editBrutoEl) {
+        editBrutoEl.value = this.dataset.nominalBruto || '';
+        editBrutoEl.disabled = locked;
+      }
+      if (editCatatanEl) editCatatanEl.value = this.dataset.catatan || '';
+      if (editLockedNote) editLockedNote.classList.toggle('d-none', !locked);
+    });
+  });
 });
 </script>
 @endpush
