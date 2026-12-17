@@ -359,7 +359,7 @@ class PengajuanPinjamanWorkflowTest extends TestCase
         $this->actingAs($staffUser)
             ->get(route('portal.pinjaman'))
             ->assertOk()
-            ->assertSee('Simulasi Potongan Insentif Panitia');
+            ->assertSee('Potong dari Insentif Panitia');
     }
 
     public function test_insentif_panitia_excel_template_download_and_multi_format_import_work(): void

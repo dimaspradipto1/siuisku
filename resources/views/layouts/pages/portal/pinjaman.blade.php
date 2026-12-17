@@ -263,31 +263,6 @@
                     <i class="bi bi-info-circle me-1"></i>Estimasi gaji bulanan belum tercatat; kelayakan batas 40% akan diverifikasi Keuangan pada Tahap 1.
                   </div>
                 @endif
-
-                <div id="pinjSimulasiInsentifWrap" class="mt-2 pt-2 border-top d-none">
-                  <div class="d-flex justify-content-between align-items-center mb-1">
-                    <span class="fw-semibold text-success"><i class="bi bi-award me-1"></i>Simulasi Potongan Insentif Panitia (Maks. 50%)</span>
-                    @if (($latestInsentif ?? 0) > 0)
-                      <span class="badge bg-info-subtle text-info">Terakhir: Rp {{ number_format($latestInsentif, 0, ',', '.') }}</span>
-                    @endif
-                  </div>
-                  <div class="input-group input-group-sm mb-1">
-                    <span class="input-group-text">Estimasi Insentif (Rp)</span>
-                    <input type="number" id="pinjSimulasiInsentifInput" class="form-control" min="0" step="50000" value="{{ ($latestInsentif ?? 0) > 0 ? $latestInsentif : 1000000 }}" placeholder="Masukkan perkiraan insentif">
-                  </div>
-                  <div class="d-flex justify-content-between text-muted">
-                    <span>Maks. Potongan 50% dari Insentif:</span>
-                    <strong class="text-warning" id="pinjSimulasiInsentifPotong">Rp 0</strong>
-                  </div>
-                  <div class="d-flex justify-content-between text-muted">
-                    <span>Estimasi Insentif Bersih Diterima:</span>
-                    <strong class="text-success" id="pinjSimulasiInsentifBersih">Rp 0</strong>
-                  </div>
-                  <div class="d-flex justify-content-between text-muted">
-                    <span>Minimal Insentif untuk 1× Cicilan Penuh:</span>
-                    <strong class="text-dark" id="pinjSimulasiInsentifMin">Rp 0</strong>
-                  </div>
-                </div>
               </div>
 
               <div class="mb-2">
@@ -338,11 +313,6 @@ document.addEventListener('DOMContentLoaded', function () {
   const submitBtn = document.getElementById('pinjSubmitBtn');
   const latestThp = {{ (int) $latestThp }};
   const existingCicilan = {{ (int) $existingCicilan }};
-  const insentifWrap = document.getElementById('pinjSimulasiInsentifWrap');
-  const insentifInput = document.getElementById('pinjSimulasiInsentifInput');
-  const insentifPotongOut = document.getElementById('pinjSimulasiInsentifPotong');
-  const insentifBersihOut = document.getElementById('pinjSimulasiInsentifBersih');
-  const insentifMinOut = document.getElementById('pinjSimulasiInsentifMin');
 
   function updateSimulasi() {
     if (!pokokEl || !tenorEl || !cicilanOut) return;
@@ -375,25 +345,12 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
 
-    if (insentifWrap) {
-      insentifWrap.classList.toggle('d-none', !isPotongInsentif);
-      if (isPotongInsentif) {
-        const estInsentif = Math.max(0, parseInt(insentifInput?.value || '0', 10));
-        const maxPotong50 = Math.round(estInsentif * 0.5);
-        const potongAktual = Math.min(maxPotong50, total);
-        const bersih = Math.max(0, estInsentif - potongAktual);
-        if (insentifPotongOut) insentifPotongOut.textContent = 'Rp ' + potongAktual.toLocaleString('id-ID');
-        if (insentifBersihOut) insentifBersihOut.textContent = 'Rp ' + bersih.toLocaleString('id-ID');
-        if (insentifMinOut) insentifMinOut.textContent = 'Rp ' + (cicilan * 2).toLocaleString('id-ID');
-      }
-    }
-
     if (submitBtn) {
       submitBtn.disabled = !anyChecked || overCap;
     }
   }
 
-  [jenisEl, pokokEl, tenorEl, chkGaji, chkInsentif, insentifInput].forEach(el => {
+  [jenisEl, pokokEl, tenorEl, chkGaji, chkInsentif].forEach(el => {
     if (!el) return;
     el.addEventListener('input', updateSimulasi);
     el.addEventListener('change', updateSimulasi);
