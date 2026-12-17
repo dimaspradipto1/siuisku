@@ -20,7 +20,7 @@
       @else
         <div class="card border-top border-success">
           <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0">Riwayat Slip Gaji — {{ $pegawai->nama }}</h5>
+            <h5 class="card-title mb-0">Riwayat Slip Gaji</h5>
             <span class="small text-muted">{{ $items->count() }} periode</span>
           </div>
           <div class="card-body">
