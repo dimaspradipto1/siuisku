@@ -88,7 +88,7 @@
 
       <div class="card border-top border-success">
         <div class="card-body">
-          <div class="table-responsive monitoring-presensi-table-wrap">
+          <div class="monitoring-presensi-table-wrap">
             {!! $dataTable->table() !!}
           </div>
         </div>

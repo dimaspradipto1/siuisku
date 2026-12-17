@@ -210,6 +210,7 @@ class MonitoringPresensiDataTable extends DataTable
             ->lengthMenu([[10, 25, 50, 100], [10, 25, 50, 100]])
             ->parameters([
                 'ordering' => false,
+                'scrollX' => true,
                 'language' => [
                     'search' => 'Cari Daftar Monitoring Presensi:',
                     'lengthMenu' => '_MENU_ baris',
