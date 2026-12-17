@@ -2,6 +2,7 @@
 
 namespace App\DataTables;
 
+use App\Http\Controllers\PortalPegawaiController;
 use App\Models\JenisKehadiran;
 use App\Models\Pegawai;
 use App\Services\PresensiMesinImportService;
@@ -20,7 +21,41 @@ class InputPresensiDataTable extends DataTable
         $canUpdate = auth()->user()->hasPermission('kehadiran.update');
         $canDelete = auth()->user()->hasPermission('kehadiran.delete');
 
+        // Peta NUP otomatis berdasarkan nama bersih pegawai (fallback bila baris pegawai tidak memiliki nip langsung)
+        $nupByCleanName = [];
+        Pegawai::query()
+            ->where(function ($q): void {
+                $q->where(fn ($w) => $w->whereNotNull('nip')->where('nip', '<>', ''))
+                    ->orWhere(fn ($w) => $w->whereNotNull('nidn')->where('nidn', '<>', ''))
+                    ->orWhere(fn ($w) => $w->whereNotNull('nuptk')->where('nuptk', '<>', ''));
+            })
+            ->get(['nama', 'nip', 'nidn', 'nuptk'])
+            ->each(function (Pegawai $p) use (&$nupByCleanName): void {
+                $val = trim((string) ($p->nip ?: $p->nidn ?: $p->nuptk));
+                if ($val === '') {
+                    return;
+                }
+                $clean = PortalPegawaiController::cleanPersonName((string) $p->nama);
+                if ($clean !== '' && ! isset($nupByCleanName[$clean])) {
+                    $nupByCleanName[$clean] = $val;
+                }
+            });
+
+        $resolveNup = static function (Pegawai $pegawai) use ($nupByCleanName): string {
+            $direct = trim((string) ($pegawai->nip ?: $pegawai->nidn ?: $pegawai->nuptk));
+            if ($direct !== '') {
+                return $direct;
+            }
+            $clean = PortalPegawaiController::cleanPersonName((string) ($pegawai->pegawai_nama ?? $pegawai->nama ?? ''));
+            if ($clean !== '' && isset($nupByCleanName[$clean])) {
+                return $nupByCleanName[$clean];
+            }
+
+            return '-';
+        };
+
         return (new EloquentDataTable($query))
+            ->editColumn('nip', fn (Pegawai $pegawai): string => $resolveNup($pegawai))
             ->addColumn('status', function (Pegawai $pegawai): string {
                 $status = $pegawai->status ?? 'Data belum dimasukkan';
                 $color = $pegawai->status_warna ?? '#6C757D';
@@ -29,7 +64,7 @@ class InputPresensiDataTable extends DataTable
             })
             ->editColumn('jam_datang', fn (Pegawai $pegawai): string => $this->formatTime($pegawai->jam_datang))
             ->editColumn('jam_pulang', fn (Pegawai $pegawai): string => $this->formatTime($pegawai->jam_pulang))
-            ->addColumn('action', function (Pegawai $pegawai) use ($canCreate, $canUpdate, $canDelete): string {
+            ->addColumn('action', function (Pegawai $pegawai) use ($canCreate, $canUpdate, $canDelete, $resolveNup): string {
                 $actions = '<div class="d-inline-flex align-items-center justify-content-center gap-1">';
 
                 if (($pegawai->presensi_harian_id && $canUpdate) || (! $pegawai->presensi_harian_id && $canCreate)) {
@@ -45,7 +80,7 @@ class InputPresensiDataTable extends DataTable
                             data-url="'.e($url).'"
                             data-method="'.$method.'"
                             data-pegawai-id="'.e((string) $pegawai->getKey()).'"
-                            data-nip="'.e((string) $pegawai->nip).'"
+                            data-nip="'.e($resolveNup($pegawai)).'"
                             data-nama="'.e((string) $pegawai->pegawai_nama).'"
                             data-tanggal="'.e(PresensiMesinImportService::resolveDefaultTanggal(request()->query('tanggal'))).'"
                             data-jenis-kehadiran-id="'.e((string) $pegawai->status_id).'"
@@ -128,6 +163,8 @@ class InputPresensiDataTable extends DataTable
             ->select([
                 'pegawais.id',
                 'pegawais.nip',
+                'pegawais.nidn',
+                'pegawais.nuptk',
                 'pegawais.nama as pegawai_nama',
                 'unit_kerjas.nama as unit_kerja',
                 'manual.id as presensi_harian_id',

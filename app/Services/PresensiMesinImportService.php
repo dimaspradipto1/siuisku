@@ -228,11 +228,10 @@ class PresensiMesinImportService
      */
     private static function buildPegawaiMatcher(): array
     {
-        // Prioritaskan baris pegawai yang sudah tertaut user_id / memiliki NUP
+        // Prioritaskan baris pegawai yang sudah memiliki NUP & tertaut user_id
         $pegawais = Pegawai::query()
             ->select(['id', 'user_id', 'nip', 'nama'])
-            ->orderByRaw('CASE WHEN user_id IS NOT NULL THEN 0 ELSE 1 END')
-            ->orderByRaw("CASE WHEN nip IS NOT NULL AND nip != '' THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN user_id IS NOT NULL AND nip IS NOT NULL AND nip != '' THEN 0 WHEN nip IS NOT NULL AND nip != '' THEN 1 WHEN user_id IS NOT NULL THEN 2 ELSE 3 END")
             ->orderBy('id')
             ->get();
 
