@@ -8,12 +8,14 @@ use App\Models\InsentifPanitia;
 use App\Models\Pegawai;
 use App\Models\PinjamanPegawai;
 use App\Models\PinjamanPembayaran;
+use App\Services\InsentifPanitiaExcelService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InsentifPanitiaController extends Controller
 {
@@ -269,12 +271,16 @@ class InsentifPanitiaController extends Controller
         return redirect()->route('insentif-panitia.index')->with('success', 'Data insentif panitia berhasil dihapus.');
     }
 
-    public function template(): BinaryFileResponse
+    public function template(InsentifPanitiaExcelService $excelService): BinaryFileResponse|StreamedResponse
     {
-        return Excel::download(new InsentifPanitiaTemplateExport, 'template-insentif-panitia.xlsx');
+        if (class_exists(Excel::class)) {
+            return Excel::download(new InsentifPanitiaTemplateExport, 'template-insentif-panitia.xlsx');
+        }
+
+        return $excelService->downloadTemplateFallback();
     }
 
-    public function import(Request $request): RedirectResponse
+    public function import(Request $request, InsentifPanitiaExcelService $excelService): RedirectResponse
     {
         $request->validate([
             'file' => ['required', 'file', 'extensions:xlsx,xls,xlsm,ods,csv,txt', 'max:10240'],
@@ -284,29 +290,38 @@ class InsentifPanitiaController extends Controller
             'file.max' => 'Ukuran file maksimal 10 MB.',
         ]);
 
-        $import = new InsentifPanitiaImport(auth()->id());
-
         try {
-            Excel::import($import, $request->file('file'));
+            if (class_exists(Excel::class)) {
+                $import = new InsentifPanitiaImport(auth()->id());
+                Excel::import($import, $request->file('file'));
+                $result = [
+                    'imported' => $import->imported,
+                    'deductedCount' => $import->deductedCount,
+                    'totalDeducted' => $import->totalDeducted,
+                    'errors' => $import->errors,
+                ];
+            } else {
+                $result = $excelService->importFileFallback($request->file('file'), auth()->id());
+            }
         } catch (\Throwable $e) {
             report($e);
 
             return back()->with('error', 'File Excel tidak dapat dibaca. Pastikan format sesuai template (.xlsx, .xls, .ods, atau .csv).');
         }
 
-        if ($import->imported === 0) {
-            $detail = ! empty($import->errors) ? ' '.implode(' | ', array_slice($import->errors, 0, 3)) : '';
+        if ($result['imported'] === 0) {
+            $detail = ! empty($result['errors']) ? ' '.implode(' | ', array_slice($result['errors'], 0, 3)) : '';
 
             return back()->with('error', 'Tidak ada baris yang berhasil diimport.'.$detail);
         }
 
-        $msg = "Berhasil mengimport {$import->imported} data insentif panitia.";
-        if ($import->deductedCount > 0) {
-            $msg .= " {$import->deductedCount} data otomatis memotong pinjaman aktif sebesar Rp ".number_format($import->totalDeducted, 0, ',', '.').'.';
+        $msg = "Berhasil mengimport {$result['imported']} data insentif panitia.";
+        if ($result['deductedCount'] > 0) {
+            $msg .= " {$result['deductedCount']} data otomatis memotong pinjaman aktif sebesar Rp ".number_format($result['totalDeducted'], 0, ',', '.').'.';
         }
-        if (! empty($import->errors)) {
-            $skipped = count($import->errors);
-            $msg .= " ({$skipped} baris dilewati: ".implode(' | ', array_slice($import->errors, 0, 3)).')';
+        if (! empty($result['errors'])) {
+            $skipped = count($result['errors']);
+            $msg .= " ({$skipped} baris dilewati: ".implode(' | ', array_slice($result['errors'], 0, 3)).')';
         }
 
         return redirect()->route('insentif-panitia.index')->with('success', $msg);
