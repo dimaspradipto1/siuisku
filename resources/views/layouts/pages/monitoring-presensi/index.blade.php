@@ -87,6 +87,12 @@
       </div>
 
       <div class="card border-top border-success">
+        <div class="card-header">
+          <div>
+            <h5 class="card-title mb-1">Rincian Kehadiran</h5>
+            <p class="small text-muted mb-0">Status dan jam presensi pegawai per hari pada periode terpilih.</p>
+          </div>
+        </div>
         <div class="card-body">
           <div class="monitoring-presensi-table-wrap">
             {!! $dataTable->table() !!}
@@ -99,23 +105,55 @@
 
 @push('style')
   <style>
-    .monitoring-presensi-table-wrap,
-    .monitoring-presensi-table-wrap .dt-container,
+    .monitoring-presensi-table-wrap {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .monitoring-presensi-table-wrap .dt-container {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      font-size: 12px !important;
+    }
+
+    .monitoring-presensi-table-wrap .dt-layout-row.dt-layout-table,
+    .monitoring-presensi-table-wrap .dt-layout-cell,
+    .monitoring-presensi-table-wrap .dt-scroll,
+    .monitoring-presensi-table-wrap .dt-scroll-body {
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .monitoring-presensi-table-wrap .dt-layout-row.dt-layout-table {
+      overflow-x: auto;
+    }
+
+    .monitoring-presensi-table-wrap .dt-scroll-body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto !important;
+      scrollbar-color: #94a3b8 #f1f5f9;
+      scrollbar-width: thin;
+    }
+
     #monitoring-presensi-table,
     #monitoring-presensi-table th,
     #monitoring-presensi-table td {
-      font-size: 11px !important;
+      font-size: 12px !important;
     }
 
     #monitoring-presensi-table th,
     #monitoring-presensi-table td {
-      padding: 0.45rem 0.55rem;
+      padding: 0.6rem 0.65rem;
       white-space: nowrap;
     }
 
     #monitoring-presensi-table thead th {
       background-color: #0b4a81;
       color: #fff;
+      font-weight: 600;
+      letter-spacing: 0.02em;
       vertical-align: middle;
     }
 
@@ -149,7 +187,28 @@
     .monitoring-attendance-cell .badge {
       max-width: 78px;
       overflow: hidden;
+      padding: 0.3rem 0.6rem;
+      border-radius: 999px;
       text-overflow: ellipsis;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .monitoring-attendance-cell .text-muted {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+    }
+
+    [data-theme="dark"] .monitoring-presensi-table-wrap .dt-scroll-body {
+      scrollbar-color: #475569 #111a2e;
+    }
+
+    [data-theme="dark"] #monitoring-presensi-table td:first-child {
+      background-color: #111a2e;
+    }
+
+    [data-theme="dark"] #monitoring-presensi-table thead th:first-child {
+      background-color: #0b4a81;
     }
   </style>
 @endpush
