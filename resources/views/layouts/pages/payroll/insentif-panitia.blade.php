@@ -236,9 +236,9 @@
               <div class="mb-2">
                 <label class="form-label small fw-semibold">Pegawai <span class="text-danger">*</span></label>
                 <select name="pegawai_id" id="insentifPegawaiSelect" class="form-select form-select-sm" required>
-                  <option value="">-- Pilih Pegawai --</option>
+                  <option value="">-- Cari &amp; Pilih Pegawai --</option>
                   @foreach ($pegawais as $p)
-                    <option value="{{ $p->id }}">{{ $p->nip }} - {{ $p->nama_lengkap ?? $p->nama }}</option>
+                    <option value="{{ $p->id }}">{{ $p->nama_lengkap ?? $p->nama }}</option>
                   @endforeach
                 </select>
               </div>
@@ -350,6 +350,16 @@ document.addEventListener('DOMContentLoaded', function () {
     const bersih = Math.max(0, bruto - potongan);
     if (simPot) simPot.textContent = 'Rp ' + potongan.toLocaleString('id-ID');
     if (simBersih) simBersih.textContent = 'Rp ' + bersih.toLocaleString('id-ID');
+  }
+
+  if (window.jQuery && jQuery.fn.select2 && pegEl) {
+    const $peg = jQuery(pegEl);
+    $peg.select2({
+      dropdownParent: jQuery('#addInsentifModal'),
+      placeholder: '-- Cari & Pilih Pegawai --',
+      allowClear: true,
+      width: '100%',
+    }).on('change', updatePreview);
   }
 
   [pegEl, brutoEl, persenEl, statusEl].forEach(el => {
