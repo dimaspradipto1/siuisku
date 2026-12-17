@@ -598,52 +598,85 @@ body {
 }
 
 /* ==========================================================================
-   SWEETALERT2 — Compact Typography & Modern Sizing (Light + Dark Mode)
+   SWEETALERT2 — Modern, Crisp & Proportional (Light + Dark Mode)
    ========================================================================== */
 .swal2-popup {
-  width: 24em !important;
+  width: 24.5em !important;
   max-width: calc(100vw - 2rem) !important;
-  padding: 1.25rem 1.25rem 1.15rem !important;
-  border-radius: 14px !important;
+  padding: 1.5rem 1.5rem 1.35rem !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.22) !important;
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif !important;
   font-size: 0.92rem !important;
 }
 
+/* Skala proporsional agar animasi centang/silang SweetAlert2 tetap presisi */
 .swal2-popup .swal2-icon {
-  width: 3.6em !important;
-  height: 3.6em !important;
-  margin: 0.35rem auto 0.65rem !important;
-  font-size: 0.85rem !important;
+  transform: scale(0.72);
+  transform-origin: center center;
+  margin: -0.45rem auto -0.15rem !important;
 }
 
 .swal2-popup .swal2-title {
-  font-size: 1.05rem !important;
+  font-size: 1.04rem !important;
   font-weight: 700 !important;
-  line-height: 1.4 !important;
-  padding: 0.25rem 0.5rem 0 !important;
+  color: #0F172A !important;
+  letter-spacing: -0.01em;
+  line-height: 1.45 !important;
+  padding: 0.25rem 0.25rem 0 !important;
 }
 
 .swal2-popup .swal2-html-container {
   font-size: 0.86rem !important;
-  line-height: 1.5 !important;
-  margin: 0.5rem 0.5rem 0 !important;
+  color: #475569 !important;
+  line-height: 1.55 !important;
+  margin: 0.45rem 0.25rem 0 !important;
 }
 
 .swal2-popup .swal2-actions {
-  margin-top: 1rem !important;
-  gap: 0.45rem;
+  margin-top: 1.15rem !important;
+  gap: 0.5rem;
 }
 
 .swal2-popup .swal2-styled {
   font-size: 0.84rem !important;
   font-weight: 600 !important;
-  padding: 0.45rem 1.1rem !important;
-  border-radius: 8px !important;
+  padding: 0.5rem 1.35rem !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  transition: transform 0.12s ease, filter 0.12s ease !important;
+}
+
+.swal2-popup .swal2-styled.swal2-confirm {
+  background-color: #1D3A8A;
+  color: #FFFFFF !important;
+}
+
+.swal2-popup .swal2-styled.swal2-confirm:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.swal2-popup .swal2-styled.swal2-confirm:focus {
+  box-shadow: 0 0 0 3px rgba(29, 58, 138, 0.25) !important;
+}
+
+.swal2-popup .swal2-styled.swal2-cancel {
+  background-color: #F1F5F9 !important;
+  color: #334155 !important;
+  border: 1px solid #CBD5E1 !important;
+}
+
+.swal2-popup .swal2-styled.swal2-cancel:hover {
+  background-color: #E2E8F0 !important;
 }
 
 [data-theme="dark"] .swal2-popup {
   background: #111A2E !important;
   color: #F1F5F9 !important;
   border: 1px solid #24375C !important;
+  box-shadow: 0 24px 55px -12px rgba(0, 0, 0, 0.55) !important;
 }
 
 [data-theme="dark"] .swal2-popup .swal2-title {
@@ -652,4 +685,16 @@ body {
 
 [data-theme="dark"] .swal2-popup .swal2-html-container {
   color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .swal2-popup .swal2-success-circular-line-left,
+[data-theme="dark"] .swal2-popup .swal2-success-circular-line-right,
+[data-theme="dark"] .swal2-popup .swal2-success-fix {
+  background-color: #111A2E !important;
+}
+
+[data-theme="dark"] .swal2-popup .swal2-styled.swal2-cancel {
+  background-color: #1E293B !important;
+  color: #E2E8F0 !important;
+  border-color: #334155 !important;
 }
