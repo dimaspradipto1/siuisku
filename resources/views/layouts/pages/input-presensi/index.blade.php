@@ -24,9 +24,12 @@
           @endif
           @if (auth()->user()->hasPermission('kehadiran.update'))
             <button type="button" class="btn btn-info btn-sm text-white" data-bs-toggle="modal" data-bs-target="#importPresensiModal">
-              <i class="fa-solid fa-cloud-arrow-up me-1"></i> Import
+              <i class="fa-solid fa-cloud-arrow-up me-1"></i> Import Excel
             </button>
           @endif
+          <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#exportPresensiModal">
+            <i class="fa-solid fa-file-excel me-1"></i> Ekspor Log
+          </button>
         </div>
       </div>
 
@@ -208,13 +211,13 @@
             </div>
             <div class="modal-body">
               <div class="mb-3">
-                <label for="presensiFile" class="form-label fw-semibold text-primary">File Upload</label>
+                <label for="presensiFile" class="form-label fw-semibold text-primary">File Excel Mesin Finger</label>
                 <input type="file" id="presensiFile" name="file" class="form-control" accept=".xlsx,.xls,.xlsm,.ods,.csv" required>
-                <small class="text-muted">Format .xlsx, maksimal 10 MB. Kolom ID, Nama, Tanggal Absensi, dan Jam Absensi wajib tersedia.</small>
+                <small class="text-muted">Mendukung .xlsx, .xls, .xlsm, .ods, &amp; .csv (maks. 10 MB). Kolom ID, Nama, Tanggal Absensi, dan Jam Absensi wajib tersedia.</small>
               </div>
               <hr>
               <p class="text-muted mb-2">
-                Kolom Verifikasi, Tipe Absensi, Jabatan, Kantor, dan Cloud ID boleh dikosongkan. ID akan dicocokkan dengan ID pegawai; log yang tidak cocok tetap disimpan tanpa relasi pegawai.
+                Kolom Verifikasi, Tipe Absensi, Jabatan, Kantor, dan Cloud ID boleh dikosongkan. Sistem otomatis mencocokkan log ke data pegawai berdasarkan NUP atau Nama Pegawai.
               </p>
               <a id="input-presensi-template" href="{{ route('input-presensi.template') }}" class="btn btn-info btn-sm text-white">
                 <i class="fa-solid fa-download me-1"></i> Download Template
@@ -233,6 +236,35 @@
       </div>
     </div>
   @endif
+
+  <div class="modal fade" id="exportPresensiModal" tabindex="-1" aria-labelledby="exportPresensiModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form action="{{ route('presensi-mesin.export') }}" method="GET">
+          <div class="modal-header">
+            <h5 class="modal-title" id="exportPresensiModalTitle"><i class="fa-solid fa-file-excel text-success me-1"></i> Ekspor Log Presensi Finger</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Tanggal Mulai</label>
+                <input type="date" name="tanggal_mulai" class="form-control form-control-sm" value="{{ \Carbon\Carbon::parse($tanggal)->startOfMonth()->toDateString() }}" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Tanggal Selesai</label>
+                <input type="date" name="tanggal_selesai" class="form-control form-control-sm" value="{{ $tanggal }}" required>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-success btn-sm"><i class="fa-solid fa-download me-1"></i> Unduh Excel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 @endsection
 
 @push('style')

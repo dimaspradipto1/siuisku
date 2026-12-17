@@ -248,7 +248,6 @@
                   <ul class="nav-submenu {{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'show' : '' }}">
                       @if ($canKehadiranManage)
                       <li><a class="nav-link {{ request()->routeIs('setting-kehadiran.*') ? 'active' : '' }}" href="{{ route('setting-kehadiran.index') }}"><span class="nav-dot"></span>Setting Kehadiran</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('presensi-mesin.*') ? 'active' : '' }}" href="{{ route('presensi-mesin.index') }}"><span class="nav-dot"></span>Data Presensi Finger</a></li>
                       <li><a class="nav-link {{ request()->routeIs('shift-kerja.*') ? 'active' : '' }}" href="{{ route('shift-kerja.index') }}"><span class="nav-dot"></span>Shift Kerja</a></li>
                       <li><a class="nav-link {{ request()->routeIs('input-presensi.*') ? 'active' : '' }}" href="{{ route('input-presensi.index') }}"><span class="nav-dot"></span>Input Presensi</a></li>
                       @endif
