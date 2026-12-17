@@ -14,7 +14,7 @@ class JatahCutiImportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => ['required', 'file', 'mimes:xlsx,xls', 'extensions:xlsx,xls', 'max:10240'],
+            'file' => ['required', 'file', 'extensions:xlsx,xls,xlsm,ods,csv,txt', 'max:10240'],
             'jenis_cuti_id' => ['required', 'integer', 'exists:jenis_cutis,id'],
             'unit_kerja_id' => ['nullable', 'integer', 'exists:unit_kerjas,id'],
             'periode_cuti_id' => ['nullable', 'integer', 'exists:periode_cutis,id'],
@@ -25,8 +25,7 @@ class JatahCutiImportRequest extends FormRequest
     {
         return [
             'file.required' => 'Pilih file Excel terlebih dahulu.',
-            'file.mimes' => 'File harus berformat .xlsx atau .xls.',
-            'file.extensions' => 'Ekstensi file harus .xlsx atau .xls.',
+            'file.extensions' => 'File harus berformat Excel (.xlsx, .xls, .xlsm, .ods) atau CSV (.csv).',
             'file.max' => 'Ukuran file maksimal 10 MB.',
             'jenis_cuti_id.required' => 'Pilih jenis cuti pada filter sebelum mengimpor.',
             'jenis_cuti_id.exists' => 'Jenis cuti yang dipilih tidak ditemukan.',

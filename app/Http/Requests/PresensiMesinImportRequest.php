@@ -15,7 +15,7 @@ class PresensiMesinImportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => ['required', 'file', 'mimes:xlsx', 'max:10240'],
+            'file' => ['required', 'file', 'extensions:xlsx,xls,xlsm,ods,csv,txt', 'max:10240'],
             'return_to' => ['nullable', 'string', Rule::in(['input-presensi.index', 'presensi-mesin.index'])],
         ];
     }
@@ -24,7 +24,7 @@ class PresensiMesinImportRequest extends FormRequest
     {
         return [
             'file.required' => 'Pilih file Excel hasil mesin finger terlebih dahulu.',
-            'file.mimes' => 'File harus berformat .xlsx.',
+            'file.extensions' => 'File harus berformat Excel (.xlsx, .xls, .xlsm, .ods) atau CSV (.csv).',
             'file.max' => 'Ukuran file maksimal 10 MB.',
         ];
     }

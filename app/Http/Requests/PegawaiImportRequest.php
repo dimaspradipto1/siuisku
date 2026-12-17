@@ -14,7 +14,7 @@ class PegawaiImportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => ['required', 'file', 'mimes:xlsx', 'max:10240'],
+            'file' => ['required', 'file', 'extensions:xlsx,xls,xlsm,ods,csv,txt', 'max:10240'],
         ];
     }
 
@@ -25,7 +25,7 @@ class PegawaiImportRequest extends FormRequest
     {
         return [
             'file.required' => 'Pilih file Excel pegawai terlebih dahulu.',
-            'file.mimes' => 'File import harus berformat .xlsx.',
+            'file.extensions' => 'File import harus berformat Excel (.xlsx, .xls, .xlsm, .ods) atau CSV (.csv).',
             'file.max' => 'Ukuran file maksimal 10 MB.',
         ];
     }

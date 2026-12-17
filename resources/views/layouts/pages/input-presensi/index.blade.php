@@ -209,7 +209,7 @@
             <div class="modal-body">
               <div class="mb-3">
                 <label for="presensiFile" class="form-label fw-semibold text-primary">File Upload</label>
-                <input type="file" id="presensiFile" name="file" class="form-control" accept=".xlsx" required>
+                <input type="file" id="presensiFile" name="file" class="form-control" accept=".xlsx,.xls,.xlsm,.ods,.csv" required>
                 <small class="text-muted">Format .xlsx, maksimal 10 MB. Kolom ID, Nama, Tanggal Absensi, dan Jam Absensi wajib tersedia.</small>
               </div>
               <hr>

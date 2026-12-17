@@ -40,8 +40,10 @@ class PresensiMesinImportService
     public function import(UploadedFile $file): array
     {
         try {
-            $reader = IOFactory::createReader('Xlsx');
-            $reader->setReadDataOnly(true);
+            $reader = IOFactory::createReaderForFile($file->getRealPath());
+            if (method_exists($reader, 'setReadDataOnly')) {
+                $reader->setReadDataOnly(true);
+            }
             $workbook = $reader->load($file->getRealPath());
         } catch (ReaderException|SpreadsheetException $exception) {
             report($exception);

@@ -281,7 +281,7 @@
             <div class="modal-body">
               <div class="mb-3">
                 <label for="pegawaiImportFile" class="form-label fw-semibold text-primary">File Excel</label>
-                <input type="file" id="pegawaiImportFile" name="file" class="form-control" accept=".xlsx" required>
+                <input type="file" id="pegawaiImportFile" name="file" class="form-control" accept=".xlsx,.xls,.xlsm,.ods,.csv" required>
                 <small class="text-muted">Format .xlsx, maksimal 10 MB. Kolom wajib hanya Nama Pegawai; kolom lain (NUP, NIDN, NUPTK, Jenis Kelamin, dll.) yang kosong otomatis ditampilkan tanda <code>-</code>.</small>
               </div>
               <p class="text-muted mb-2">

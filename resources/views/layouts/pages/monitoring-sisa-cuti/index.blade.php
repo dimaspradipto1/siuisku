@@ -138,7 +138,7 @@
           </div>
           <div class="modal-body">
             <label for="sisaCutiImportFile" class="form-label fw-semibold text-primary">File Upload</label>
-            <input id="sisaCutiImportFile" type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
+            <input id="sisaCutiImportFile" type="file" name="file" class="form-control" accept=".xlsx,.xls,.xlsm,.ods,.csv" required>
             <div class="form-text">xlsx, xls (maksimal 10 MB)</div>
             <hr>
             <p class="small text-muted mb-2">

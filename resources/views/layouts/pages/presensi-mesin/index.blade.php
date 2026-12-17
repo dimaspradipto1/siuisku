@@ -50,7 +50,7 @@
                   @csrf
                   <div class="mb-3">
                     <label for="file" class="form-label">File Excel</label>
-                    <input type="file" id="file" name="file" class="form-control" accept=".xlsx" required>
+                    <input type="file" id="file" name="file" class="form-control" accept=".xlsx,.xls,.xlsm,.ods,.csv" required>
                     <small class="text-muted">Maksimal 10 MB dan 10.000 baris data. Data yang tidak valid membatalkan seluruh impor.</small>
                   </div>
                   <button type="submit" class="btn btn-primary">

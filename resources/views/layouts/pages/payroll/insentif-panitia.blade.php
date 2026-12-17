@@ -13,9 +13,17 @@
           </nav>
         </div>
         @if ($canManage)
-          <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addInsentifModal">
-            <i class="bi bi-plus-circle me-1"></i>Input Insentif Panitia
-          </button>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{{ route('insentif-panitia.template') }}" class="btn btn-outline-success btn-sm">
+              <i class="bi bi-file-earmark-excel me-1"></i>Template Excel
+            </a>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#importInsentifModal">
+              <i class="bi bi-upload me-1"></i>Import Excel
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addInsentifModal">
+              <i class="bi bi-plus-circle me-1"></i>Input Insentif Panitia
+            </button>
+          </div>
         @endif
       </div>
 
@@ -434,6 +442,55 @@
             <div class="modal-footer border-top bg-light bg-opacity-50 px-4 py-3">
               <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Batal</button>
               <button type="submit" class="btn btn-primary btn-sm px-3"><i class="bi bi-check2-circle me-1"></i>Simpan Perubahan</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    {{-- Modal Import Excel Insentif Panitia --}}
+    <div class="modal fade" id="importInsentifModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 560px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+          <div class="modal-header border-bottom px-4 py-3">
+            <div class="d-flex align-items-center gap-2">
+              <div class="rounded-3 d-flex align-items-center justify-content-center bg-success-subtle text-success" style="width: 38px; height: 38px; font-size: 18px;">
+                <i class="bi bi-file-earmark-spreadsheet"></i>
+              </div>
+              <div>
+                <h5 class="modal-title fs-6 fw-bold mb-0">Import Excel Insentif Panitia</h5>
+                <div class="text-muted" style="font-size: 11.5px;">Mendukung semua format Excel: .xlsx, .xls, .xlsm, .ods, &amp; .csv (maks. 10 MB).</div>
+              </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+
+          <form method="POST" action="{{ route('insentif-panitia.import') }}" enctype="multipart/form-data">
+            @csrf
+            <div class="modal-body px-4 py-3">
+              <div class="p-3 rounded-3 border bg-light mb-3 small">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                  <span class="fw-semibold"><i class="bi bi-info-circle text-primary me-1"></i>Panduan Format Kolom</span>
+                  <a href="{{ route('insentif-panitia.template') }}" class="btn btn-success btn-sm py-1 px-2" style="font-size: 11.5px;">
+                    <i class="bi bi-download me-1"></i>Unduh Template (.xlsx)
+                  </a>
+                </div>
+                <ul class="mb-0 ps-3 text-muted" style="font-size: 11.5px; line-height: 1.55;">
+                  <li><strong>Nama Pegawai / NUP</strong>: bisa diisi Nama Pegawai atau NUP (otomatis dicocokkan).</li>
+                  <li><strong>Tanggal Pencairan</strong>: format <code>YYYY-MM-DD</code> atau format tanggal Excel.</li>
+                  <li><strong>Status</strong>: isi <code>dicairkan</code> (otomatis potong pinjaman aktif ≤ 50%) atau <code>draft</code>.</li>
+                </ul>
+              </div>
+
+              <div class="mb-0">
+                <label class="form-label small fw-semibold mb-1">Pilih File Excel / CSV <span class="text-danger">*</span></label>
+                <input type="file" name="file" class="form-control" accept=".xlsx,.xls,.xlsm,.ods,.csv" required>
+              </div>
+            </div>
+
+            <div class="modal-footer border-top bg-light bg-opacity-50 px-4 py-3">
+              <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-success btn-sm px-3"><i class="bi bi-upload me-1"></i>Proses Import</button>
             </div>
           </form>
         </div>

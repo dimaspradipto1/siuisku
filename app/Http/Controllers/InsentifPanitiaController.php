@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\InsentifPanitiaTemplateExport;
+use App\Imports\InsentifPanitiaImport;
 use App\Models\InsentifPanitia;
 use App\Models\Pegawai;
 use App\Models\PinjamanPegawai;
@@ -10,6 +12,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class InsentifPanitiaController extends Controller
 {
@@ -139,7 +143,7 @@ class InsentifPanitiaController extends Controller
             ]);
 
             if ($status === InsentifPanitia::STATUS_DICAIRKAN && $persenDiminta > 0) {
-                $deducted = $this->applyAutomaticLoanDeduction($insentif, $persenDiminta);
+                $deducted = self::applyAutomaticLoanDeduction($insentif, $persenDiminta, auth()->id());
                 if ($deducted > 0) {
                     $bersih = max(0, $bruto - $deducted);
                     $msg = 'Insentif panitia dicairkan. Potongan pinjaman otomatis Rp '.number_format($deducted, 0, ',', '.').' (bersih diterima pegawai: Rp '.number_format($bersih, 0, ',', '.').').';
@@ -210,7 +214,7 @@ class InsentifPanitiaController extends Controller
                     : (float) PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN;
 
                 if ($persen > 0) {
-                    $deducted = $this->applyAutomaticLoanDeduction($insentifPanitia, $persen);
+                    $deducted = self::applyAutomaticLoanDeduction($insentifPanitia, $persen, auth()->id());
                     if ($deducted > 0) {
                         $bersih = max(0, $bruto - $deducted);
                         $msg = 'Insentif panitia diperbarui & dicairkan dengan potongan pinjaman otomatis Rp '.number_format($deducted, 0, ',', '.').' (bersih diterima: Rp '.number_format($bersih, 0, ',', '.').').';
@@ -241,7 +245,7 @@ class InsentifPanitiaController extends Controller
         DB::transaction(function () use ($insentifPanitia, $persen, &$deducted): void {
             $insentifPanitia->update(['status' => InsentifPanitia::STATUS_DICAIRKAN]);
             if ($persen > 0) {
-                $deducted = $this->applyAutomaticLoanDeduction($insentifPanitia, $persen);
+                $deducted = self::applyAutomaticLoanDeduction($insentifPanitia, $persen, auth()->id());
             }
         });
 
@@ -265,7 +269,50 @@ class InsentifPanitiaController extends Controller
         return redirect()->route('insentif-panitia.index')->with('success', 'Data insentif panitia berhasil dihapus.');
     }
 
-    private function applyAutomaticLoanDeduction(InsentifPanitia $insentif, float $persen): int
+    public function template(): BinaryFileResponse
+    {
+        return Excel::download(new InsentifPanitiaTemplateExport, 'template-insentif-panitia.xlsx');
+    }
+
+    public function import(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'extensions:xlsx,xls,xlsm,ods,csv,txt', 'max:10240'],
+        ], [
+            'file.required' => 'Pilih file Excel/CSV yang akan diimport.',
+            'file.extensions' => 'Format file harus berupa Excel (.xlsx, .xls, .xlsm, .ods) atau CSV (.csv).',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
+        ]);
+
+        $import = new InsentifPanitiaImport(auth()->id());
+
+        try {
+            Excel::import($import, $request->file('file'));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'File Excel tidak dapat dibaca. Pastikan format sesuai template (.xlsx, .xls, .ods, atau .csv).');
+        }
+
+        if ($import->imported === 0) {
+            $detail = ! empty($import->errors) ? ' '.implode(' | ', array_slice($import->errors, 0, 3)) : '';
+
+            return back()->with('error', 'Tidak ada baris yang berhasil diimport.'.$detail);
+        }
+
+        $msg = "Berhasil mengimport {$import->imported} data insentif panitia.";
+        if ($import->deductedCount > 0) {
+            $msg .= " {$import->deductedCount} data otomatis memotong pinjaman aktif sebesar Rp ".number_format($import->totalDeducted, 0, ',', '.').'.';
+        }
+        if (! empty($import->errors)) {
+            $skipped = count($import->errors);
+            $msg .= " ({$skipped} baris dilewati: ".implode(' | ', array_slice($import->errors, 0, 3)).')';
+        }
+
+        return redirect()->route('insentif-panitia.index')->with('success', $msg);
+    }
+
+    public static function applyAutomaticLoanDeduction(InsentifPanitia $insentif, float $persen, ?int $userId = null): int
     {
         $loan = PinjamanPegawai::query()
             ->where('pegawai_id', $insentif->pegawai_id)
@@ -307,7 +354,7 @@ class InsentifPanitiaController extends Controller
             'nominal_denda' => $bayarDenda,
             'total_bayar' => $totalBayar,
             'catatan' => $insentif->catatan,
-            'recorded_by' => auth()->id(),
+            'recorded_by' => $userId ?? auth()->id(),
         ]);
 
         $loan->update([
@@ -317,7 +364,7 @@ class InsentifPanitiaController extends Controller
             'denda_terbayar' => ($loan->denda_terbayar ?? 0) + $bayarDenda,
             'status' => $isLunas ? PinjamanPegawai::STATUS_LUNAS : PinjamanPegawai::STATUS_AKTIF,
             'lunas_at' => $isLunas ? now() : $loan->lunas_at,
-            'lunas_by' => $isLunas ? auth()->id() : $loan->lunas_by,
+            'lunas_by' => $isLunas ? ($userId ?? auth()->id()) : $loan->lunas_by,
         ]);
 
         $insentif->update([
