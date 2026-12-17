@@ -6,6 +6,7 @@ use App\Models\Agama;
 use App\Models\Bank;
 use App\Models\DokumenInternal;
 use App\Models\GolonganDarah;
+use App\Models\InsentifPanitia;
 use App\Models\JenisCuti;
 use App\Models\JenisIzin;
 use App\Models\JenisKehadiran;
@@ -683,12 +684,59 @@ class PortalPegawaiController extends Controller
                 ->value('take_home_pay') ?? 0);
         }
 
+        $latestInsentif = 0;
+        $avgInsentif = 0;
+        if ($pegawai && Schema::hasTable('insentif_panitias')) {
+            $latestInsentif = (int) (InsentifPanitia::query()
+                ->where('pegawai_id', $pegawai->id)
+                ->where('status', InsentifPanitia::STATUS_DICAIRKAN)
+                ->latest('tanggal_cair')
+                ->latest('id')
+                ->value('nominal_bruto') ?? 0);
+
+            $avgInsentif = (int) round((float) (InsentifPanitia::query()
+                ->where('pegawai_id', $pegawai->id)
+                ->where('status', InsentifPanitia::STATUS_DICAIRKAN)
+                ->avg('nominal_bruto') ?? 0));
+        }
+
         return view('layouts.pages.portal.pinjaman', [
             'pegawai' => $pegawai,
             'items' => $items,
             'jenisPinjamans' => $jenisPinjamans,
             'latestThp' => $latestThp,
             'existingCicilan' => $existingCicilan,
+            'latestInsentif' => $latestInsentif,
+            'avgInsentif' => $avgInsentif,
+        ]);
+    }
+
+    public function insentifSaya(Request $request): View
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $items = collect();
+        $summary = ['count' => 0, 'bruto' => 0, 'potongan' => 0, 'bersih' => 0];
+
+        if ($pegawai && Schema::hasTable('insentif_panitias')) {
+            $items = InsentifPanitia::query()
+                ->with('pinjamanPegawai.jenisPinjaman:id,nama')
+                ->where('pegawai_id', $pegawai->id)
+                ->orderByDesc('tanggal_cair')
+                ->orderByDesc('id')
+                ->get();
+
+            $summary = [
+                'count' => $items->count(),
+                'bruto' => (int) $items->sum('nominal_bruto'),
+                'potongan' => (int) $items->sum('potongan_pinjaman'),
+                'bersih' => (int) $items->sum('nominal_bersih'),
+            ];
+        }
+
+        return view('layouts.pages.portal.insentif', [
+            'pegawai' => $pegawai,
+            'items' => $items,
+            'summary' => $summary,
         ]);
     }
 

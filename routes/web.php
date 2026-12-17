@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\InsentifPanitiaController;
 use App\Http\Controllers\PayrollMasterController;
 use App\Http\Controllers\PayrollProcessController;
 use App\Http\Controllers\PortalPegawaiController;
@@ -494,6 +495,13 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::delete('{pinjaman}', 'pinjamanDestroy')->middleware('permission:payroll.process')->name('destroy');
         });
 
+        Route::prefix('payroll/insentif-panitia')->name('insentif-panitia.')->controller(InsentifPanitiaController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('permission:payroll.process')->name('store');
+            Route::post('{insentifPanitia}/cairkan', 'cairkan')->middleware('permission:payroll.process')->name('cairkan');
+            Route::delete('{insentifPanitia}', 'destroy')->middleware('permission:payroll.process')->name('destroy');
+        });
+
         Route::prefix('payroll/proses')->name('proses-payroll.')->group(function () {
             Route::get('/', 'prosesIndex')->name('index');
             Route::post('{periode}/generate', 'generate')->middleware('permission:payroll.process')->name('generate');
@@ -531,6 +539,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::get('pinjaman', 'pinjamanSaya')->name('pinjaman');
         Route::post('pinjaman', 'pinjamanStore')->name('pinjaman.store');
         Route::get('pinjaman/{pinjamanPegawai}/dokumen', 'pinjamanDokumen')->name('pinjaman.dokumen');
+        Route::get('insentif', 'insentifSaya')->name('insentif');
         Route::get('dokumen', 'dokumen')->name('dokumen');
         Route::post('dokumen', 'dokumenStore')->name('dokumen.store');
         Route::get('dokumen/{dokumenInternal}/file', 'dokumenFile')->name('dokumen.file');

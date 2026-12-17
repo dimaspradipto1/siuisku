@@ -96,15 +96,16 @@
                   </ul>
               </li>
 
-              <li class="nav-item has-submenu {{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*') ? 'active open' : '' }}">
-                  <a class="nav-link {{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'active open' : '' }}">
+                  <a class="nav-link {{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="bi bi-wallet2"></i></span>
                       <span class="nav-text">Payroll Saya</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*') ? 'show' : '' }}">
+                  <ul class="nav-submenu {{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('portal.slip-gaji*') ? 'active' : '' }}" href="{{ route('portal.slip-gaji') }}"><span class="nav-dot"></span>Slip Gaji Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.pinjaman*') ? 'active' : '' }}" href="{{ route('portal.pinjaman') }}"><span class="nav-dot"></span>Pinjaman Saya</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.insentif*') ? 'active' : '' }}" href="{{ route('portal.insentif') }}"><span class="nav-dot"></span>Insentif Saya</a></li>
                   </ul>
               </li>
 
@@ -299,15 +300,16 @@
               @endif
 
               @if ($canPayrollView)
-              <li class="nav-item has-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'active open' : '' }}">
-                  <a class="nav-link {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'proses-payroll.*') ? 'active open' : '' }}">
+                  <a class="nav-link {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'proses-payroll.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'proses-payroll.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="bi bi-wallet2"></i></span>
                       <span class="nav-text">Payroll</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'proses-payroll.*') ? 'show' : '' }}">
+                  <ul class="nav-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'proses-payroll.*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('payroll-profile.*') ? 'active' : '' }}" href="{{ route('payroll-profile.index') }}"><span class="nav-dot"></span>Profil Gaji Pegawai</a></li>
                       <li><a class="nav-link {{ request()->routeIs('pinjaman-pegawai.*') ? 'active' : '' }}" href="{{ route('pinjaman-pegawai.index') }}"><span class="nav-dot"></span>Pinjaman Pegawai</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('insentif-panitia.*') ? 'active' : '' }}" href="{{ route('insentif-panitia.index') }}"><span class="nav-dot"></span>Insentif Panitia</a></li>
                       <li><a class="nav-link {{ request()->routeIs('proses-payroll.*') ? 'active' : '' }}" href="{{ route('proses-payroll.index') }}"><span class="nav-dot"></span>Proses &amp; Slip Gaji</a></li>
                   </ul>
               </li>

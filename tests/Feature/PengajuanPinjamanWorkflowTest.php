@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\InsentifPanitia;
 use App\Models\JenisPinjaman;
 use App\Models\JenisValidasi;
 use App\Models\Modul;
@@ -299,5 +300,65 @@ class PengajuanPinjamanWorkflowTest extends TestCase
             ->assertSee('Ajukan Pinjaman');
 
         $this->assertSame($user->id, $pegawai->fresh()->user_id);
+    }
+
+    public function test_insentif_panitia_menu_auto_deducts_active_loan_and_appears_in_portal_staff(): void
+    {
+        ['staffUser' => $staffUser, 'keuanganUser' => $keuanganUser, 'pegawaiA' => $pegawaiA, 'jenis' => $jenis] = $this->seedTwoStageContext();
+
+        $pinj = PinjamanPegawai::create([
+            'pegawai_id' => $pegawaiA->id,
+            'jenis_pinjaman_id' => $jenis->id,
+            'tanggal_pinjam' => '2026-12-01',
+            'pokok_pinjaman' => 2000000,
+            'tenor_bulan' => 4,
+            'cicilan_per_bulan' => 500000,
+            'sisa_pinjaman' => 2000000,
+            'mulai_potong_periode' => '2026-12',
+            'potong_gaji' => false,
+            'potong_insentif' => true,
+            'komitmen_pembayaran' => 'Potong dari insentif panitia',
+            'denda_per_bulan' => 100000,
+            'status' => PinjamanPegawai::STATUS_AKTIF,
+        ]);
+
+        // Keuangan accesses Insentif Panitia menu & records Rp 1.200.000 incentive with 50% deduction
+        $this->actingAs($keuanganUser)
+            ->get(route('insentif-panitia.index'))
+            ->assertOk()
+            ->assertSee('Insentif Panitia');
+
+        $this->actingAs($keuanganUser)
+            ->post(route('insentif-panitia.store'), [
+                'pegawai_id' => $pegawaiA->id,
+                'nama_kegiatan' => 'Panitia Wisuda 2026',
+                'jabatan_panitia' => 'Sekretaris',
+                'tanggal_cair' => '2026-12-20',
+                'nominal_bruto' => 1200000,
+                'persen_potongan_pinjaman' => 50,
+                'status' => 'dicairkan',
+            ])
+            ->assertRedirect(route('insentif-panitia.index'));
+
+        $insentif = InsentifPanitia::where('pegawai_id', $pegawaiA->id)->firstOrFail();
+        $this->assertSame(600000, $insentif->potongan_pinjaman);
+        $this->assertSame(600000, $insentif->nominal_bersih);
+        $this->assertSame($pinj->id, $insentif->pinjaman_pegawai_id);
+
+        $pinj->refresh();
+        $this->assertSame(1400000, $pinj->sisa_pinjaman);
+        $this->assertSame(1, PinjamanPembayaran::where('pinjaman_pegawai_id', $pinj->id)->where('sumber', PinjamanPembayaran::SUMBER_INSENTIF)->count());
+
+        // Staff sees the incentive in Portal "Insentif Saya" and simulation in "Pinjaman Saya"
+        $this->actingAs($staffUser)
+            ->get(route('portal.insentif'))
+            ->assertOk()
+            ->assertSee('Panitia Wisuda 2026')
+            ->assertSee('600.000');
+
+        $this->actingAs($staffUser)
+            ->get(route('portal.pinjaman'))
+            ->assertOk()
+            ->assertSee('Simulasi Potongan Insentif Panitia');
     }
 }

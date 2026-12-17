@@ -1,0 +1,261 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\InsentifPanitia;
+use App\Models\Pegawai;
+use App\Models\PinjamanPegawai;
+use App\Models\PinjamanPembayaran;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class InsentifPanitiaController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $periode = trim((string) $request->query('periode', ''));
+        $status = trim((string) $request->query('status', ''));
+        $search = trim((string) $request->query('q', ''));
+
+        $baseQuery = InsentifPanitia::query()
+            ->with([
+                'pegawai:id,nip,nama,gelar_depan,gelar_belakang,unit_kerja_id',
+                'pegawai.unitKerja:id,nama',
+                'pinjamanPegawai:id,jenis_pinjaman_id,sisa_pinjaman,status',
+                'pinjamanPegawai.jenisPinjaman:id,nama',
+            ])
+            ->when($periode !== '', fn ($q) => $q->where('periode_kode', $periode))
+            ->when($status !== '', fn ($q) => $q->where('status', $status))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($w) use ($search) {
+                    $w->where('nama_kegiatan', 'like', "%{$search}%")
+                        ->orWhere('jabatan_panitia', 'like', "%{$search}%")
+                        ->orWhereHas('pegawai', fn ($pq) => $pq->where('nama', 'like', "%{$search}%")->orWhere('nip', 'like', "%{$search}%"));
+                });
+            });
+
+        $items = (clone $baseQuery)
+            ->orderByDesc('tanggal_cair')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $summary = [
+            'count' => (clone $baseQuery)->count(),
+            'total_bruto' => (int) (clone $baseQuery)->sum('nominal_bruto'),
+            'total_potongan' => (int) (clone $baseQuery)->sum('potongan_pinjaman'),
+            'total_bersih' => (int) (clone $baseQuery)->sum('nominal_bersih'),
+        ];
+
+        $pegawais = Pegawai::query()
+            ->select(['id', 'nip', 'nama', 'gelar_depan', 'gelar_belakang'])
+            ->orderBy('nama')
+            ->get();
+
+        // Map pegawai_id -> pinjaman aktif yang mencentang potong_insentif (untuk preview otomatis di modal input)
+        $activeLoans = PinjamanPegawai::query()
+            ->with('jenisPinjaman:id,nama')
+            ->where('status', PinjamanPegawai::STATUS_AKTIF)
+            ->where('potong_insentif', true)
+            ->where('sisa_pinjaman', '>', 0)
+            ->orderBy('id')
+            ->get()
+            ->groupBy('pegawai_id')
+            ->map(function ($loans) {
+                /** @var PinjamanPegawai $loan */
+                $loan = $loans->first();
+                $denda = $loan->runningLateFee();
+
+                return [
+                    'id' => $loan->id,
+                    'jenis' => $loan->jenisPinjaman?->nama ?? 'Pinjaman',
+                    'sisa' => (int) $loan->sisa_pinjaman,
+                    'denda' => $denda,
+                    'total_tagihan' => (int) $loan->sisa_pinjaman + $denda,
+                ];
+            });
+
+        $availablePeriodes = InsentifPanitia::query()
+            ->select('periode_kode')
+            ->distinct()
+            ->orderByDesc('periode_kode')
+            ->pluck('periode_kode');
+
+        $canManage = auth()->user()?->isSuperAdmin() || auth()->user()?->hasPermission('payroll.process');
+
+        return view('layouts.pages.payroll.insentif-panitia', [
+            'items' => $items,
+            'summary' => $summary,
+            'pegawais' => $pegawais,
+            'activeLoans' => $activeLoans,
+            'availablePeriodes' => $availablePeriodes,
+            'periode' => $periode,
+            'status' => $status,
+            'search' => $search,
+            'canManage' => $canManage,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pegawai_id' => ['required', 'exists:pegawais,id'],
+            'nama_kegiatan' => ['required', 'string', 'max:200'],
+            'jabatan_panitia' => ['nullable', 'string', 'max:120'],
+            'tanggal_cair' => ['required', 'date'],
+            'nominal_bruto' => ['required', 'integer', 'min:1000', 'max:500000000'],
+            'persen_potongan_pinjaman' => ['nullable', 'numeric', 'min:0', 'max:'.PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN],
+            'status' => ['required', 'in:draft,dicairkan'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ], [
+            'persen_potongan_pinjaman.max' => 'Potongan pinjaman dari insentif panitia maksimal 50%.',
+        ]);
+
+        $bruto = (int) $validated['nominal_bruto'];
+        $periodeKode = date('Y-m', strtotime($validated['tanggal_cair']));
+        $status = $validated['status'];
+        $persenDiminta = isset($validated['persen_potongan_pinjaman']) && $validated['persen_potongan_pinjaman'] !== ''
+            ? (float) $validated['persen_potongan_pinjaman']
+            : (float) PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN;
+
+        $msg = 'Data insentif panitia berhasil disimpan.';
+
+        DB::transaction(function () use ($validated, $bruto, $periodeKode, $status, $persenDiminta, &$msg): void {
+            $insentif = InsentifPanitia::create([
+                'pegawai_id' => (int) $validated['pegawai_id'],
+                'nama_kegiatan' => trim($validated['nama_kegiatan']),
+                'jabatan_panitia' => isset($validated['jabatan_panitia']) ? trim($validated['jabatan_panitia']) ?: null : null,
+                'periode_kode' => $periodeKode,
+                'tanggal_cair' => $validated['tanggal_cair'],
+                'nominal_bruto' => $bruto,
+                'persen_potongan_pinjaman' => 0,
+                'potongan_pinjaman' => 0,
+                'nominal_bersih' => $bruto,
+                'status' => $status,
+                'catatan' => isset($validated['catatan']) ? trim($validated['catatan']) ?: null : null,
+                'created_by' => auth()->id(),
+            ]);
+
+            if ($status === InsentifPanitia::STATUS_DICAIRKAN && $persenDiminta > 0) {
+                $deducted = $this->applyAutomaticLoanDeduction($insentif, $persenDiminta);
+                if ($deducted > 0) {
+                    $bersih = max(0, $bruto - $deducted);
+                    $msg = 'Insentif panitia dicairkan. Potongan pinjaman otomatis Rp '.number_format($deducted, 0, ',', '.').' (bersih diterima pegawai: Rp '.number_format($bersih, 0, ',', '.').').';
+                }
+            }
+        });
+
+        return redirect()->route('insentif-panitia.index')->with('success', $msg);
+    }
+
+    public function cairkan(Request $request, InsentifPanitia $insentifPanitia): RedirectResponse
+    {
+        abort_unless($insentifPanitia->status === InsentifPanitia::STATUS_DRAFT, 422, 'Insentif ini sudah dicairkan.');
+
+        $validated = $request->validate([
+            'persen_potongan_pinjaman' => ['nullable', 'numeric', 'min:0', 'max:'.PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN],
+        ], [
+            'persen_potongan_pinjaman.max' => 'Potongan pinjaman dari insentif panitia maksimal 50%.',
+        ]);
+
+        $persen = isset($validated['persen_potongan_pinjaman']) && $validated['persen_potongan_pinjaman'] !== ''
+            ? (float) $validated['persen_potongan_pinjaman']
+            : (float) PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN;
+
+        $deducted = 0;
+
+        DB::transaction(function () use ($insentifPanitia, $persen, &$deducted): void {
+            $insentifPanitia->update(['status' => InsentifPanitia::STATUS_DICAIRKAN]);
+            if ($persen > 0) {
+                $deducted = $this->applyAutomaticLoanDeduction($insentifPanitia, $persen);
+            }
+        });
+
+        $msg = 'Insentif panitia berhasil dicairkan.';
+        if ($deducted > 0) {
+            $bersih = max(0, $insentifPanitia->nominal_bruto - $deducted);
+            $msg = 'Insentif panitia berhasil dicairkan dengan potongan pinjaman otomatis Rp '.number_format($deducted, 0, ',', '.').' (bersih diterima: Rp '.number_format($bersih, 0, ',', '.').').';
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    public function destroy(InsentifPanitia $insentifPanitia): RedirectResponse
+    {
+        if ($insentifPanitia->status === InsentifPanitia::STATUS_DICAIRKAN && $insentifPanitia->potongan_pinjaman > 0) {
+            return back()->with('error', 'Insentif yang sudah dicairkan dan memotong pinjaman tidak dapat dihapus demi integritas riwayat pembayaran.');
+        }
+
+        $insentifPanitia->delete();
+
+        return redirect()->route('insentif-panitia.index')->with('success', 'Data insentif panitia berhasil dihapus.');
+    }
+
+    private function applyAutomaticLoanDeduction(InsentifPanitia $insentif, float $persen): int
+    {
+        $loan = PinjamanPegawai::query()
+            ->where('pegawai_id', $insentif->pegawai_id)
+            ->where('status', PinjamanPegawai::STATUS_AKTIF)
+            ->where('potong_insentif', true)
+            ->where('sisa_pinjaman', '>', 0)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+
+        if (! $loan) {
+            return 0;
+        }
+
+        $persenAman = min((float) PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN, max(0.0, $persen));
+        $dendaBerjalan = $loan->runningLateFee($insentif->periode_kode);
+        $totalTagihan = (int) $loan->sisa_pinjaman + $dendaBerjalan;
+        $potonganTarget = (int) round($insentif->nominal_bruto * ($persenAman / 100));
+        $totalBayar = min($potonganTarget, $totalTagihan);
+
+        if ($totalBayar <= 0) {
+            return 0;
+        }
+
+        $bayarDenda = min($dendaBerjalan, $totalBayar);
+        $bayarPokok = max(0, $totalBayar - $bayarDenda);
+        $sisaBaru = max(0, (int) $loan->sisa_pinjaman - $bayarPokok);
+        $isLunas = $sisaBaru === 0;
+
+        $pembayaran = PinjamanPembayaran::create([
+            'pinjaman_pegawai_id' => $loan->id,
+            'periode_kode' => $insentif->periode_kode,
+            'tanggal_bayar' => $insentif->tanggal_cair,
+            'sumber' => PinjamanPembayaran::SUMBER_INSENTIF,
+            'sumber_keterangan' => $insentif->nama_kegiatan.($insentif->jabatan_panitia ? " ({$insentif->jabatan_panitia})" : ''),
+            'nominal_insentif_bruto' => $insentif->nominal_bruto,
+            'persen_potongan' => $persenAman,
+            'nominal_pokok' => $bayarPokok,
+            'nominal_denda' => $bayarDenda,
+            'total_bayar' => $totalBayar,
+            'catatan' => $insentif->catatan,
+            'recorded_by' => auth()->id(),
+        ]);
+
+        $loan->update([
+            'total_terbayar' => $loan->total_terbayar + $bayarPokok,
+            'sisa_pinjaman' => $sisaBaru,
+            'terakhir_bayar_periode' => $insentif->periode_kode,
+            'denda_terbayar' => ($loan->denda_terbayar ?? 0) + $bayarDenda,
+            'status' => $isLunas ? PinjamanPegawai::STATUS_LUNAS : PinjamanPegawai::STATUS_AKTIF,
+            'lunas_at' => $isLunas ? now() : $loan->lunas_at,
+            'lunas_by' => $isLunas ? auth()->id() : $loan->lunas_by,
+        ]);
+
+        $insentif->update([
+            'persen_potongan_pinjaman' => $persenAman,
+            'potongan_pinjaman' => $totalBayar,
+            'nominal_bersih' => max(0, $insentif->nominal_bruto - $totalBayar),
+            'pinjaman_pegawai_id' => $loan->id,
+            'pinjaman_pembayaran_id' => $pembayaran->id,
+        ]);
+
+        return $totalBayar;
+    }
+}
