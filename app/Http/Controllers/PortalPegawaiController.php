@@ -50,32 +50,53 @@ class PortalPegawaiController extends Controller
             return null;
         }
 
-        return Pegawai::query()
-            ->with([
-                'unitKerja',
-                'statusAktif',
-                'hubunganKerja',
-                'klasifikasiSdm',
-                'jabatanFungsional',
-                'jabatanStruktural',
-                'agama',
-                'statusPernikahan',
-                'bank',
-                'golonganDarah',
-                'suku',
-                'atasanPegawai',
-                'alamatProvinsi',
-                'alamatKabupatenKota',
-                'alamatKecamatan',
-                'negara',
-                'ktpProvinsi',
-                'ktpKabupatenKota',
-                'ktpKecamatan',
-                'currentHomebase.homebaseUnit',
-            ])
+        $relations = [
+            'unitKerja',
+            'statusAktif',
+            'hubunganKerja',
+            'klasifikasiSdm',
+            'jabatanFungsional',
+            'jabatanStruktural',
+            'agama',
+            'statusPernikahan',
+            'bank',
+            'golonganDarah',
+            'suku',
+            'atasanPegawai',
+            'alamatProvinsi',
+            'alamatKabupatenKota',
+            'alamatKecamatan',
+            'negara',
+            'ktpProvinsi',
+            'ktpKabupatenKota',
+            'ktpKecamatan',
+            'currentHomebase.homebaseUnit',
+        ];
+
+        $pegawai = Pegawai::query()
+            ->with($relations)
             ->where('user_id', $user->id)
             ->orWhere('email_perguruan_tinggi', $user->email)
             ->first();
+
+        if (! $pegawai && filled($user->name)) {
+            $clean = preg_replace('/^((?:Assoc\.\s*Prof\.|Prof\.|Dr\.|Dr,|Ir\.|Drs\.|drg\.|dr\.|Hj\.|H\.)\s*)+/i', '', trim((string) $user->name)) ?? $user->name;
+            $clean = rtrim(trim(explode(',', $clean)[0]), '.');
+            if (mb_strlen($clean) >= 4) {
+                $matched = Pegawai::query()
+                    ->whereNull('user_id')
+                    ->where('nama', 'like', "%{$clean}%")
+                    ->first();
+                if ($matched) {
+                    $matched->update(['user_id' => $user->id]);
+                    $pegawai = Pegawai::query()
+                        ->with($relations)
+                        ->find($matched->id);
+                }
+            }
+        }
+
+        return $pegawai;
     }
 
     public function biodata(Request $request): View
@@ -637,8 +658,13 @@ class PortalPegawaiController extends Controller
         $existingCicilan = 0;
 
         if ($pegawai && Schema::hasTable('pinjaman_pegawais')) {
+            $withRelations = ['jenisPinjaman:id,kode,nama', 'approvalLogs.approver:id,name'];
+            if (Schema::hasTable('pinjaman_pembayarans')) {
+                $withRelations[] = 'pembayarans.recorder:id,name';
+            }
+
             $items = PinjamanPegawai::query()
-                ->with(['jenisPinjaman:id,kode,nama', 'approvalLogs.approver:id,name'])
+                ->with($withRelations)
                 ->where('pegawai_id', $pegawai->id)
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')
@@ -646,6 +672,7 @@ class PortalPegawaiController extends Controller
 
             $existingCicilan = (int) $items
                 ->whereIn('status', [PinjamanPegawai::STATUS_AKTIF, PinjamanPegawai::STATUS_DIAJUKAN])
+                ->filter(fn (PinjamanPegawai $p) => (bool) ($p->potong_gaji ?? true))
                 ->sum('cicilan_per_bulan');
         }
 
@@ -674,14 +701,27 @@ class PortalPegawaiController extends Controller
             'jenis_pinjaman_id' => ['required', 'exists:jenis_pinjamans,id'],
             'pokok_pinjaman' => ['required', 'integer', 'min:100000', 'max:500000000'],
             'tenor_bulan' => ['required', 'integer', 'min:1', 'max:120'],
-            'mulai_potong_periode' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'mulai_potong_periode' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'potong_gaji' => ['nullable', 'boolean'],
+            'potong_insentif' => ['nullable', 'boolean'],
             'catatan' => ['required', 'string', 'max:1000'],
+            'komitmen_pembayaran' => ['required', 'string', 'max:1000'],
             'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ], [
             'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
             'dokumen.max' => 'Ukuran dokumen PDF maksimal 10 MB.',
+            'mulai_potong_periode.required' => 'Bulan komitmen mulai pemotongan wajib diisi.',
             'mulai_potong_periode.regex' => 'Format mulai potong harus YYYY-MM (contoh: 2027-01).',
+            'komitmen_pembayaran.required' => 'Keterangan komitmen mulai pemotongan wajib diisi.',
         ]);
+
+        $potongGaji = $request->boolean('potong_gaji');
+        $potongInsentif = $request->boolean('potong_insentif');
+        if (! $potongGaji && ! $potongInsentif) {
+            throw ValidationException::withMessages([
+                'potong_gaji' => 'Pilih minimal satu sumber pemotongan (Potong Gaji dan/atau Potong Insentif Panitia).',
+            ]);
+        }
 
         $jenis = JenisPinjaman::findOrFail((int) $validated['jenis_pinjaman_id']);
         if ($jenis->maks_tenor_bulan && (int) $validated['tenor_bulan'] > (int) $jenis->maks_tenor_bulan) {
@@ -696,6 +736,29 @@ class PortalPegawaiController extends Controller
         $totalDenganBunga = (int) round($pokok * (1 + ($bunga / 100)));
         $cicilan = (int) ceil($totalDenganBunga / $tenor);
 
+        // Validasi agregat batas maksimal 40% dari gaji/THP jika mencentang Potong Gaji
+        if ($potongGaji && Schema::hasTable('payroll_items')) {
+            $latestThp = (int) (PayrollItem::query()
+                ->where('pegawai_id', $pegawai->id)
+                ->latest('id')
+                ->value('take_home_pay') ?? 0);
+
+            if ($latestThp > 0) {
+                $existingGajiCicilan = (int) PinjamanPegawai::query()
+                    ->where('pegawai_id', $pegawai->id)
+                    ->whereIn('status', [PinjamanPegawai::STATUS_AKTIF, PinjamanPegawai::STATUS_DIAJUKAN])
+                    ->where('potong_gaji', true)
+                    ->sum('cicilan_per_bulan');
+
+                $maxCicilan = (int) floor($latestThp * (PinjamanPegawai::MAX_GAJI_RATIO_PERSEN / 100));
+                if (($existingGajiCicilan + $cicilan) > $maxCicilan) {
+                    throw ValidationException::withMessages([
+                        'pokok_pinjaman' => 'Total cicilan potong gaji (Rp '.number_format($existingGajiCicilan + $cicilan, 0, ',', '.').'/bln) melebihi batas maksimal 40% dari gaji (Rp '.number_format($maxCicilan, 0, ',', '.').'/bln). Silakan perkecil nominal atau perpanjang tenor.',
+                    ]);
+                }
+            }
+        }
+
         $dokumenPath = $request->hasFile('dokumen')
             ? Storage::disk('local')->putFile("pinjaman/{$pegawai->id}", $request->file('dokumen'))
             : null;
@@ -706,20 +769,24 @@ class PortalPegawaiController extends Controller
             'pegawai_id' => $pegawai->id,
             'jenis_pinjaman_id' => $jenis->id,
             'tanggal_pinjam' => now('Asia/Jakarta')->toDateString(),
-            'mulai_potong_periode' => $validated['mulai_potong_periode'] ?: now('Asia/Jakarta')->addMonth()->format('Y-m'),
+            'mulai_potong_periode' => $validated['mulai_potong_periode'],
+            'potong_gaji' => $potongGaji,
+            'potong_insentif' => $potongInsentif,
             'pokok_pinjaman' => $pokok,
             'tenor_bulan' => $tenor,
             'cicilan_per_bulan' => $cicilan,
             'total_terbayar' => 0,
             'sisa_pinjaman' => $totalDenganBunga,
+            'denda_per_bulan' => PinjamanPegawai::DEFAULT_DENDA_PER_BULAN,
             'status' => PinjamanPegawai::STATUS_DIAJUKAN,
             'current_step' => $stepMeta['current_step'],
             'total_steps' => $stepMeta['total_steps'],
             'catatan' => trim($validated['catatan']),
+            'komitmen_pembayaran' => trim($validated['komitmen_pembayaran']),
             'dokumen_path' => $dokumenPath,
         ]);
 
-        return redirect()->route('portal.pinjaman')->with('success', 'Pengajuan pinjaman berhasil dikirim dan menunggu verifikasi Atasan Unit (Tahap 1/'.$stepMeta['total_steps'].').');
+        return redirect()->route('portal.pinjaman')->with('success', 'Pengajuan pinjaman berhasil dikirim dan menunggu verifikasi Keuangan (Tahap 1/'.$stepMeta['total_steps'].').');
     }
 
     public function pinjamanDokumen(Request $request, PinjamanPegawai $pinjamanPegawai): BinaryFileResponse

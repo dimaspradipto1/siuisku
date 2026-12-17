@@ -72,7 +72,7 @@ class HeaderNotificationService
             foreach ($pendingPinjaman as $pinjaman) {
                 $timestamp = $pinjaman->updated_at ?? $pinjaman->created_at ?? now();
                 $step = max(1, (int) ($pinjaman->current_step ?: 1));
-                $total = max(1, (int) ($pinjaman->total_steps ?: 3));
+                $total = max(1, (int) ($pinjaman->total_steps ?: 2));
                 $nominal = number_format((int) $pinjaman->pokok_pinjaman, 0, ',', '.');
                 $jenis = $pinjaman->jenisPinjaman?->nama ?: 'pinjaman';
 

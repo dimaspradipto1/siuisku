@@ -29,11 +29,12 @@ class PengajuanPinjamanController extends Controller
         $isUnitScoped = is_array($scopedUnitIds);
 
         $status = (string) $request->query('status', '');
+        $sumber = (string) $request->query('sumber', '');
         $tahap = $request->integer('tahap');
         $search = trim((string) $request->query('q', ''));
 
         $baseQuery = PinjamanPegawai::query()
-            ->with(['pegawai.unitKerja:id,nama', 'pegawai.user.userRoles.unitKerja:id,nama', 'jenisPinjaman:id,kode,nama', 'approvalLogs.approver:id,name'])
+            ->with(['pegawai.unitKerja:id,nama', 'pegawai.user.userRoles.unitKerja:id,nama', 'jenisPinjaman:id,kode,nama', 'approvalLogs.approver:id,name', 'pembayarans.recorder:id,name'])
             ->when($isUnitScoped, function ($q) use ($scopedUnitIds): void {
                 if ($scopedUnitIds === []) {
                     $q->whereRaw('1 = 0');
@@ -46,14 +47,17 @@ class PengajuanPinjamanController extends Controller
         $summary = [
             'tahap_1' => (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_DIAJUKAN)->where('current_step', 1)->count(),
             'tahap_2' => (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_DIAJUKAN)->where('current_step', 2)->count(),
-            'tahap_3' => (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_DIAJUKAN)->where('current_step', 3)->count(),
             'aktif_count' => (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_AKTIF)->count(),
             'aktif_sisa' => (int) (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_AKTIF)->sum('sisa_pinjaman'),
+            'lunas_count' => (clone $baseQuery)->where('status', PinjamanPegawai::STATUS_LUNAS)->count(),
         ];
 
         $items = (clone $baseQuery)
             ->when($status !== '' && array_key_exists($status, PinjamanPegawai::STATUSES), fn ($q) => $q->where('status', $status))
-            ->when($tahap >= 1 && $tahap <= 3, fn ($q) => $q->where('status', PinjamanPegawai::STATUS_DIAJUKAN)->where('current_step', $tahap))
+            ->when($sumber === 'gaji', fn ($q) => $q->where('potong_gaji', true)->where('potong_insentif', false))
+            ->when($sumber === 'insentif', fn ($q) => $q->where('potong_gaji', false)->where('potong_insentif', true))
+            ->when($sumber === 'keduanya', fn ($q) => $q->where('potong_gaji', true)->where('potong_insentif', true))
+            ->when($tahap >= 1 && $tahap <= 2, fn ($q) => $q->where('status', PinjamanPegawai::STATUS_DIAJUKAN)->where('current_step', $tahap))
             ->when($search !== '', function ($q) use ($search): void {
                 $q->whereHas('pegawai', fn ($pq) => $pq
                     ->where('nama', 'like', "%{$search}%")
@@ -75,9 +79,11 @@ class PengajuanPinjamanController extends Controller
             'summary' => $summary,
             'canApproveMap' => $canApproveMap,
             'status' => $status,
+            'sumber' => $sumber,
             'tahap' => $tahap,
             'search' => $search,
             'steps' => $workflow->stepsFor(ApprovalWorkflowService::KODE_PINJAMAN),
+            'canManagePayment' => $user->isSuperAdmin() || $user->hasPermission('payroll.process'),
         ]);
     }
 
@@ -147,11 +153,11 @@ class PengajuanPinjamanController extends Controller
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Report Pinjaman Pegawai');
         $sheet->fromArray([[
-            'No', 'NUP', 'Nama Pegawai', 'Unit Kerja', 'Jenis Pinjaman',
-            'Tgl Ajukan', 'Mulai Potong', 'Pokok (Rp)', 'Tenor (Bln)',
-            'Cicilan/Bln (Rp)', 'Sisa Pinjaman (Rp)', 'Status', 'Riwayat Verifikasi',
+            'No', 'NUP', 'Nama Pegawai', 'Unit Kerja', 'Jenis Pinjaman', 'Sumber Pemotongan',
+            'Tgl Ajukan', 'Komitmen Mulai Potong', 'Pokok (Rp)', 'Tenor (Bln)',
+            'Cicilan/Bln (Rp)', 'Sisa Pokok (Rp)', 'Denda Berjalan (Rp)', 'Status', 'Riwayat Verifikasi',
         ]], null, 'A1');
-        $sheet->getStyle('A1:M1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:O1')->getFont()->setBold(true);
 
         $line = 2;
         foreach ($rows as $idx => $item) {
@@ -162,18 +168,20 @@ class PengajuanPinjamanController extends Controller
                 $item->pegawai?->nama ?: '-',
                 $item->pegawai?->displayUnitName() ?: '-',
                 $item->jenisPinjaman?->nama ?: '-',
+                $item->sumberPotongLabel(),
                 $item->tanggal_pinjam?->format('d/m/Y') ?: '-',
                 $item->mulai_potong_periode ?: '-',
                 $item->pokok_pinjaman,
                 $item->tenor_bulan,
                 $item->cicilan_per_bulan,
                 $item->sisa_pinjaman,
+                $item->runningLateFee(),
                 $item->statusLabel(),
                 $history ?: '-',
             ]], null, 'A'.$line++);
         }
 
-        foreach (range('A', 'M') as $col) {
+        foreach (range('A', 'O') as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 

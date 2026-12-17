@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Models\JenisPinjaman;
 use App\Models\JenisValidasi;
 use App\Models\Modul;
+use App\Models\PayrollItem;
 use App\Models\Pegawai;
+use App\Models\PeriodePayroll;
 use App\Models\PengajuanApprovalLog;
 use App\Models\Permission;
 use App\Models\PinjamanPegawai;
+use App\Models\PinjamanPembayaran;
 use App\Models\Role;
 use App\Models\SettingValidasiStep;
 use App\Models\UnitKerja;
@@ -24,22 +27,16 @@ class PengajuanPinjamanWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_three_stage_pinjaman_workflow_from_staff_to_atasan_keuangan_and_wr2_activates_loan(): void
+    private function seedTwoStageContext(): array
     {
-        Storage::fake('local');
-
-        $modul = Modul::create(['kode' => 'simpeg', 'nama' => 'SIM Kepegawaian', 'is_active' => true, 'urutan' => 1]);
-        $unitA = UnitKerja::create(['kode' => 'LPTI', 'nama' => 'LPTI']);
-        $unitB = UnitKerja::create(['kode' => 'FT', 'nama' => 'Fakultas Teknik']);
+        $modul = Modul::firstOrCreate(['kode' => 'simpeg'], ['nama' => 'SIM Kepegawaian', 'is_active' => true, 'urutan' => 1]);
+        $unitA = UnitKerja::firstOrCreate(['kode' => 'LPTI'], ['nama' => 'LPTI']);
 
         $pValidasiView = Permission::firstOrCreate(['kode' => 'validasi.view'], ['modul_kode' => 'simpeg', 'menu' => 'Validasi', 'nama' => 'Lihat Validasi', 'aksi' => 'view']);
         $pValidasiApprove = Permission::firstOrCreate(['kode' => 'validasi.approve'], ['modul_kode' => 'simpeg', 'menu' => 'Validasi', 'nama' => 'Approve Validasi', 'aksi' => 'approve']);
         $pPayrollView = Permission::firstOrCreate(['kode' => 'payroll.view'], ['modul_kode' => 'simpeg', 'menu' => 'Payroll', 'nama' => 'Lihat Payroll', 'aksi' => 'view']);
         $pPayrollProcess = Permission::firstOrCreate(['kode' => 'payroll.process'], ['modul_kode' => 'simpeg', 'menu' => 'Payroll', 'nama' => 'Proses Payroll', 'aksi' => 'process']);
         $pPayrollApprove = Permission::firstOrCreate(['kode' => 'payroll.approve'], ['modul_kode' => 'simpeg', 'menu' => 'Payroll', 'nama' => 'Approve Payroll', 'aksi' => 'approve']);
-
-        $roleAtasan = Role::firstOrCreate(['kode' => 'kepala_lembaga'], ['nama' => 'Kepala Lembaga / Biro', 'scope' => 'unit']);
-        $roleAtasan->permissions()->syncWithoutDetaching([$pValidasiView->id, $pValidasiApprove->id]);
 
         $roleKeuangan = Role::firstOrCreate(['kode' => 'keuangan_bauk'], ['nama' => 'Keuangan', 'scope' => 'universitas']);
         $roleKeuangan->permissions()->syncWithoutDetaching([$pPayrollView->id, $pPayrollProcess->id, $pPayrollApprove->id]);
@@ -49,35 +46,61 @@ class PengajuanPinjamanWorkflowTest extends TestCase
 
         $roleStaff = Role::firstOrCreate(['kode' => 'staff'], ['nama' => 'Staff', 'scope' => 'self']);
 
-        // Configure 3-stage PNJ workflow
-        $jv = JenisValidasi::create(['kode' => 'PNJ', 'nama' => 'Pengajuan Pinjaman Pegawai']);
-        SettingValidasiStep::create(['jenis_validasi_id' => $jv->id, 'urutan' => 1, 'nama' => 'Verifikasi Atasan Unit', 'role_id' => $roleAtasan->id]);
-        SettingValidasiStep::create(['jenis_validasi_id' => $jv->id, 'urutan' => 2, 'nama' => 'Verifikasi Keuangan (BAUK)', 'role_id' => $roleKeuangan->id]);
-        SettingValidasiStep::create(['jenis_validasi_id' => $jv->id, 'urutan' => 3, 'nama' => 'Persetujuan & Report WR II', 'role_id' => $roleWr2->id]);
+        // 2-stage PNJ workflow: Tahap 1 Keuangan -> Tahap 2 WR II
+        $jv = JenisValidasi::firstOrCreate(['kode' => 'PNJ'], ['nama' => 'Pengajuan Pinjaman Pegawai']);
+        SettingValidasiStep::where('jenis_validasi_id', $jv->id)->delete();
+        SettingValidasiStep::create(['jenis_validasi_id' => $jv->id, 'urutan' => 1, 'nama' => 'Verifikasi Keuangan', 'role_id' => $roleKeuangan->id]);
+        SettingValidasiStep::create(['jenis_validasi_id' => $jv->id, 'urutan' => 2, 'nama' => 'Persetujuan Wakil Rektor II', 'role_id' => $roleWr2->id]);
 
         $staffUser = User::create(['name' => 'Staff A', 'username' => 'staffa', 'email' => 'staffa@uis.ac.id', 'roles' => 'staff', 'password' => 'password']);
-        $atasanA = User::create(['name' => 'Kepala LPTI', 'username' => 'kalpti', 'email' => 'kalpti@uis.ac.id', 'roles' => 'kepala_lembaga', 'password' => 'password']);
-        $atasanB = User::create(['name' => 'Dekan FT', 'username' => 'dekanft', 'email' => 'dekanft@uis.ac.id', 'roles' => 'kepala_lembaga', 'password' => 'password']);
         $keuanganUser = User::create(['name' => 'Kabid Keuangan', 'username' => 'keuangan', 'email' => 'keu@uis.ac.id', 'roles' => 'keuangan_bauk', 'password' => 'password']);
         $wr2User = User::create(['name' => 'Wakil Rektor II', 'username' => 'wr2', 'email' => 'wr2@uis.ac.id', 'roles' => 'pimpinan_universitas', 'password' => 'password']);
 
         UserRole::create(['user_id' => $staffUser->id, 'role_id' => $roleStaff->id, 'unit_kerja_id' => $unitA->id, 'modul_id' => $modul->id]);
-        UserRole::create(['user_id' => $atasanA->id, 'role_id' => $roleAtasan->id, 'unit_kerja_id' => $unitA->id, 'modul_id' => $modul->id]);
-        UserRole::create(['user_id' => $atasanB->id, 'role_id' => $roleAtasan->id, 'unit_kerja_id' => $unitB->id, 'modul_id' => $modul->id]);
         UserRole::create(['user_id' => $keuanganUser->id, 'role_id' => $roleKeuangan->id, 'unit_kerja_id' => $unitA->id, 'modul_id' => $modul->id]);
         UserRole::create(['user_id' => $wr2User->id, 'role_id' => $roleWr2->id, 'unit_kerja_id' => $unitA->id, 'modul_id' => $modul->id]);
 
         $pegawaiA = Pegawai::create(['user_id' => $staffUser->id, 'unit_kerja_id' => $unitA->id, 'nip' => '111001', 'nama' => 'Staff A']);
+        $periode = PeriodePayroll::create([
+            'kode' => '2026-12',
+            'nama' => 'Desember 2026',
+            'bulan' => 12,
+            'tahun' => 2026,
+            'tanggal_mulai' => '2026-12-01',
+            'tanggal_selesai' => '2026-12-31',
+            'status' => 'final',
+        ]);
+        PayrollItem::create([
+            'periode_payroll_id' => $periode->id,
+            'pegawai_id' => $pegawaiA->id,
+            'nip' => '111001',
+            'nama_pegawai' => 'Staff A',
+            'gaji_pokok' => 4000000,
+            'tunjangan_struktural' => 1000000,
+            'take_home_pay' => 5000000,
+        ]);
+
         $jenis = JenisPinjaman::create(['kode' => 'P-YYS', 'nama' => 'Pinjaman Yayasan', 'maks_tenor_bulan' => 24, 'bunga_persen' => 0, 'is_active' => true]);
 
-        // 1. Staff submits loan via Portal with optional PDF
+        return compact('staffUser', 'keuanganUser', 'wr2User', 'pegawaiA', 'jenis', 'unitA', 'modul', 'roleStaff');
+    }
+
+    public function test_two_stage_pinjaman_workflow_keuangan_to_wr2_activates_loan(): void
+    {
+        Storage::fake('local');
+        ['staffUser' => $staffUser, 'keuanganUser' => $keuanganUser, 'wr2User' => $wr2User, 'pegawaiA' => $pegawaiA, 'jenis' => $jenis] = $this->seedTwoStageContext();
+
+        // 1. Staff submits loan via Portal with multi-checkbox source & commitment
         $pdf = UploadedFile::fake()->create('permohonan.pdf', 100, 'application/pdf');
         $this->actingAs($staffUser)
             ->post(route('portal.pinjaman.store'), [
                 'jenis_pinjaman_id' => $jenis->id,
                 'pokok_pinjaman' => 6000000,
                 'tenor_bulan' => 12,
+                'potong_gaji' => '1',
+                'potong_insentif' => '1',
                 'mulai_potong_periode' => '2027-01',
+                'komitmen_pembayaran' => 'Saya berkomitmen mulai dipotong gaji dan insentif sejak Januari 2027.',
                 'catatan' => 'Biaya pendidikan anak',
                 'dokumen' => $pdf,
             ])
@@ -86,62 +109,50 @@ class PengajuanPinjamanWorkflowTest extends TestCase
         $pinj = PinjamanPegawai::where('pegawai_id', $pegawaiA->id)->firstOrFail();
         $this->assertSame(PinjamanPegawai::STATUS_DIAJUKAN, $pinj->status);
         $this->assertSame(1, $pinj->current_step);
-        $this->assertSame(3, $pinj->total_steps);
+        $this->assertSame(2, $pinj->total_steps);
+        $this->assertTrue($pinj->potong_gaji);
+        $this->assertTrue($pinj->potong_insentif);
         $this->assertSame(500000, $pinj->cicilan_per_bulan);
+        $this->assertSame(100000, $pinj->denda_per_bulan);
         Storage::disk('local')->assertExists($pinj->dokumen_path);
 
-        // Notification check at Tahap 1: Atasan Unit A sees it, Atasan Unit B & Keuangan do NOT
+        // Notification check at Tahap 1: Keuangan sees it, WR II does NOT yet
         $notifService = app(HeaderNotificationService::class);
         $this->assertTrue(
-            $notifService->forUser($atasanA)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap 1/3)'))
+            $notifService->forUser($keuanganUser)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap 1/2)'))
         );
         $this->assertFalse(
-            $notifService->forUser($atasanB)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman'))
-        );
-        $this->assertFalse(
-            $notifService->forUser($keuanganUser)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman'))
+            $notifService->forUser($wr2User)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman'))
         );
 
-        // 2. Unit B leader & Keuangan CANNOT approve at Tahap 1
-        $this->actingAs($atasanB)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui'])->assertSessionHasErrors('selected_ids');
-        $this->actingAs($keuanganUser)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui'])->assertSessionHasErrors('selected_ids');
+        // 2. WR II CANNOT approve at Tahap 1
+        $this->actingAs($wr2User)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui'])->assertSessionHasErrors('selected_ids');
 
-        // 3. Stage 1: Unit A leader approves -> advances to Tahap 2/3
-        $this->actingAs($atasanA)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui', 'catatan_validasi' => 'Direkomendasikan'])->assertRedirect();
+        // 3. Stage 1: Keuangan verifies -> advances to Tahap 2/2 (WR II)
+        $this->actingAs($keuanganUser)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui', 'catatan_validasi' => 'Layak secara THP (<= 40%)'])->assertRedirect();
         $pinj->refresh();
         $this->assertSame(PinjamanPegawai::STATUS_DIAJUKAN, $pinj->status);
         $this->assertSame(2, $pinj->current_step);
 
-        // Notification check: Keuangan sees Tahap 2/3, Unit Leader no longer sees Tahap 1, Staff sees Tahap 1/3 passed!
+        // Notification check: WR II sees Tahap 2/2, Keuangan no longer sees Tahap 1, Staff sees Tahap 1/2 passed
         $this->assertTrue(
-            $notifService->forUser($keuanganUser)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap 2/3)'))
+            $notifService->forUser($wr2User)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap 2/2)'))
         );
         $this->assertFalse(
-            $notifService->forUser($atasanA)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap'))
+            $notifService->forUser($keuanganUser)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap'))
         );
         $this->assertTrue(
-            $notifService->forUser($staffUser)['items']->contains(fn ($n) => $n['title'] === 'Pinjaman Lolos Tahap 1/3')
+            $notifService->forUser($staffUser)['items']->contains(fn ($n) => $n['title'] === 'Pinjaman Lolos Tahap 1/2')
         );
 
-        // 4. Stage 2: Keuangan verifies -> advances to Tahap 3/3 (WR II)
-        $this->actingAs($keuanganUser)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui', 'catatan_validasi' => 'Layak secara THP'])->assertRedirect();
-        $pinj->refresh();
-        $this->assertSame(PinjamanPegawai::STATUS_DIAJUKAN, $pinj->status);
-        $this->assertSame(3, $pinj->current_step);
-
-        // Notification check: WR II sees Tahap 3/3
-        $this->assertTrue(
-            $notifService->forUser($wr2User)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman (Tahap 3/3)'))
-        );
-
-        // 5. Stage 3: WR II views report, exports Excel, and approves final -> status becomes AKTIF!
+        // 4. Stage 2: WR II views report, exports Excel, and approves final -> status becomes AKTIF!
         $this->actingAs($wr2User)->get(route('pengajuan-pinjaman.index'))->assertOk()->assertSee('Staff A');
         $this->actingAs($wr2User)->get(route('pengajuan-pinjaman.export'))->assertOk();
         $this->actingAs($wr2User)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui', 'catatan_validasi' => 'Disetujui cair'])->assertRedirect();
 
         $pinj->refresh();
         $this->assertSame(PinjamanPegawai::STATUS_AKTIF, $pinj->status);
-        $this->assertSame(3, PengajuanApprovalLog::where('approvable_id', $pinj->id)->count());
+        $this->assertSame(2, PengajuanApprovalLog::where('approvable_id', $pinj->id)->count());
 
         // Notification check: Staff receives approved notification
         $this->assertTrue(
@@ -149,48 +160,144 @@ class PengajuanPinjamanWorkflowTest extends TestCase
         );
     }
 
-    public function test_unit_leader_sees_and_approves_loan_when_staff_unit_is_only_on_user_roles(): void
+    public function test_salary_40_percent_cap_and_mandatory_source_and_commitment_are_enforced(): void
     {
-        $modul = Modul::firstOrCreate(['kode' => 'simpeg'], ['nama' => 'SIM Kepegawaian', 'is_active' => true]);
-        $unitLpti = UnitKerja::create(['kode' => 'LPTI-T', 'nama' => 'LPTI Test', 'jenis' => 'lembaga', 'urutan' => 1]);
-        $unitOther = UnitKerja::create(['kode' => 'FT-T', 'nama' => 'FT Test', 'jenis' => 'fakultas', 'urutan' => 2]);
+        ['staffUser' => $staffUser, 'jenis' => $jenis] = $this->seedTwoStageContext();
 
-        $pValidasiView = Permission::firstOrCreate(['kode' => 'validasi.view'], ['nama' => 'Lihat Validasi', 'modul_kode' => 'simpeg', 'menu' => 'Validasi', 'aksi' => 'view']);
-        $pValidasiApprove = Permission::firstOrCreate(['kode' => 'validasi.approve'], ['nama' => 'Approve Validasi', 'modul_kode' => 'simpeg', 'menu' => 'Validasi', 'aksi' => 'approve']);
+        // Missing both checkboxes -> rejected
+        $this->actingAs($staffUser)
+            ->post(route('portal.pinjaman.store'), [
+                'jenis_pinjaman_id' => $jenis->id,
+                'pokok_pinjaman' => 1000000,
+                'tenor_bulan' => 5,
+                'mulai_potong_periode' => '2027-01',
+                'komitmen_pembayaran' => 'Komitmen potong mulai Januari 2027',
+                'catatan' => 'Keperluan mendesak',
+            ])
+            ->assertSessionHasErrors('potong_gaji');
 
-        $roleAtasan = Role::firstOrCreate(['kode' => 'kepala_lembaga'], ['nama' => 'Kepala Lembaga / Biro', 'scope' => 'unit']);
-        $roleAtasan->permissions()->syncWithoutDetaching([$pValidasiView->id, $pValidasiApprove->id]);
-        $roleStaff = Role::firstOrCreate(['kode' => 'staff'], ['nama' => 'Staff', 'scope' => 'self']);
+        // Salary is 5,000,000 -> 40% cap is 2,000,000/month. Requesting 2,500,000/month -> rejected!
+        $this->actingAs($staffUser)
+            ->post(route('portal.pinjaman.store'), [
+                'jenis_pinjaman_id' => $jenis->id,
+                'pokok_pinjaman' => 10000000,
+                'tenor_bulan' => 4,
+                'potong_gaji' => '1',
+                'mulai_potong_periode' => '2027-01',
+                'komitmen_pembayaran' => 'Komitmen potong gaji 4 bulan mulai Januari 2027',
+                'catatan' => 'Keperluan mendesak',
+            ])
+            ->assertSessionHasErrors('pokok_pinjaman');
 
-        $jv = JenisValidasi::firstOrCreate(['kode' => 'PNJ'], ['nama' => 'Pengajuan Pinjaman Pegawai']);
-        SettingValidasiStep::create(['jenis_validasi_id' => $jv->id, 'urutan' => 1, 'nama' => 'Verifikasi Atasan Unit', 'role_id' => $roleAtasan->id]);
+        // Incentive-only loan does NOT trigger 40% salary cap -> succeeds
+        $this->actingAs($staffUser)
+            ->post(route('portal.pinjaman.store'), [
+                'jenis_pinjaman_id' => $jenis->id,
+                'pokok_pinjaman' => 10000000,
+                'tenor_bulan' => 4,
+                'potong_insentif' => '1',
+                'mulai_potong_periode' => '2027-01',
+                'komitmen_pembayaran' => 'Komitmen potong dari insentif panitia mulai Januari 2027',
+                'catatan' => 'Keperluan mendesak',
+            ])
+            ->assertRedirect(route('portal.pinjaman'));
+    }
 
-        $staffUser = User::create(['name' => 'Staff LPTI', 'username' => 'stafflpti', 'email' => 'stafflpti@uis.ac.id', 'roles' => 'staff', 'password' => 'password']);
-        $kepalaLpti = User::create(['name' => 'Kepala LPTI', 'username' => 'kalptitest', 'email' => 'kalptitest@uis.ac.id', 'roles' => 'kepala_lembaga', 'password' => 'password']);
+    public function test_automatic_late_fee_committee_incentive_deduction_and_lunas_checklist(): void
+    {
+        ['keuanganUser' => $keuanganUser, 'pegawaiA' => $pegawaiA, 'jenis' => $jenis] = $this->seedTwoStageContext();
 
-        UserRole::create(['user_id' => $staffUser->id, 'role_id' => $roleStaff->id, 'unit_kerja_id' => $unitLpti->id, 'modul_id' => $modul->id]);
-        UserRole::create(['user_id' => $kepalaLpti->id, 'role_id' => $roleAtasan->id, 'unit_kerja_id' => $unitLpti->id, 'modul_id' => $modul->id]);
-
-        // Pegawai record has DIFFERENT/NULL unit_kerja_id, while user_roles has LPTI
-        $pegawai = Pegawai::create(['user_id' => $staffUser->id, 'unit_kerja_id' => $unitOther->id, 'nip' => '999001', 'nama' => 'Staff LPTI']);
-        $jenis = JenisPinjaman::create(['kode' => 'P-TEST', 'nama' => 'Pinjaman Test', 'maks_tenor_bulan' => 12, 'bunga_persen' => 0, 'is_active' => true]);
-
-        $this->actingAs($staffUser)->post(route('portal.pinjaman.store'), [
+        $pinj = PinjamanPegawai::create([
+            'pegawai_id' => $pegawaiA->id,
             'jenis_pinjaman_id' => $jenis->id,
+            'tanggal_pinjam' => '2026-01-01',
             'pokok_pinjaman' => 2000000,
-            'tenor_bulan' => 6,
-            'mulai_potong_periode' => '2027-01',
-            'catatan' => 'Keperluan mendesak',
-        ])->assertRedirect(route('portal.pinjaman'));
+            'tenor_bulan' => 4,
+            'cicilan_per_bulan' => 500000,
+            'sisa_pinjaman' => 2000000,
+            'mulai_potong_periode' => '2026-01',
+            'potong_gaji' => true,
+            'potong_insentif' => true,
+            'komitmen_pembayaran' => 'Mulai potong Januari 2026',
+            'denda_per_bulan' => 100000,
+            'status' => PinjamanPegawai::STATUS_AKTIF,
+        ]);
 
-        $pinj = PinjamanPegawai::where('pegawai_id', $pegawai->id)->firstOrFail();
+        // Deterministic late fee: 2026-01 -> 2026-02 (1 month) = 0 late months; 2026-04 (3 months) = 2 late months = Rp 200.000
+        $this->assertSame(0, $pinj->lateMonthsCount('2026-01'));
+        $this->assertSame(0, $pinj->lateMonthsCount('2026-02'));
+        $this->assertSame(2, $pinj->lateMonthsCount('2026-04'));
+        $this->assertSame(200000, $pinj->runningLateFee('2026-04'));
 
-        // Kepala LPTI MUST see it in index, notification, and be able to approve!
-        $this->actingAs($kepalaLpti)->get(route('pengajuan-pinjaman.index'))->assertOk()->assertSee('Staff LPTI');
-        $this->assertTrue(
-            app(HeaderNotificationService::class)->forUser($kepalaLpti)['items']->contains(fn ($n) => str_contains($n['title'], 'Pengajuan Pinjaman'))
-        );
-        $this->actingAs($kepalaLpti)->post(route('pengajuan-pinjaman.review', $pinj), ['action' => 'disetujui'])->assertRedirect();
-        $this->assertSame(PinjamanPegawai::STATUS_AKTIF, $pinj->fresh()->status);
+        // Keuangan records off-payroll committee incentive deduction: > 50% (60%) is rejected
+        $this->actingAs($keuanganUser)
+            ->post(route('pinjaman-pegawai.potong-insentif', $pinj), [
+                'sumber_keterangan' => 'Insentif Panitia Wisuda',
+                'tanggal_bayar' => '2026-02-20',
+                'nominal_insentif_bruto' => 1000000,
+                'persen_potongan' => 60,
+            ])
+            ->assertSessionHasErrors('persen_potongan');
+
+        // Valid 50% deduction (500,000) succeeds & logs ledger
+        $this->actingAs($keuanganUser)
+            ->post(route('pinjaman-pegawai.potong-insentif', $pinj), [
+                'sumber_keterangan' => 'Insentif Panitia Wisuda',
+                'tanggal_bayar' => '2026-02-20',
+                'nominal_insentif_bruto' => 1000000,
+                'persen_potongan' => 50,
+            ])
+            ->assertRedirect();
+
+        $pinj->refresh();
+        $this->assertSame(1500000, $pinj->sisa_pinjaman);
+        $this->assertSame('2026-02', $pinj->terakhir_bayar_periode);
+        $this->assertSame(1, PinjamanPembayaran::where('pinjaman_pegawai_id', $pinj->id)->where('sumber', PinjamanPembayaran::SUMBER_INSENTIF)->count());
+
+        // Checklist Pelunasan marks loan as lunas and zeros sisa_pinjaman
+        $this->actingAs($keuanganUser)
+            ->post(route('pinjaman-pegawai.lunas', $pinj), [
+                'catatan' => 'Pelunasan tunai di loket BAUK',
+                'bebaskan_denda' => '1',
+            ])
+            ->assertRedirect();
+
+        $pinj->refresh();
+        $this->assertSame(PinjamanPegawai::STATUS_LUNAS, $pinj->status);
+        $this->assertSame(0, $pinj->sisa_pinjaman);
+        $this->assertNotNull($pinj->lunas_at);
+        $this->assertSame($keuanganUser->id, $pinj->lunas_by);
+        $this->assertSame(1, PinjamanPembayaran::where('pinjaman_pegawai_id', $pinj->id)->where('sumber', PinjamanPembayaran::SUMBER_PELUNASAN)->count());
+    }
+
+    public function test_unlinked_staff_user_is_auto_linked_by_clean_name_and_sees_ajukan_button(): void
+    {
+        ['modul' => $modul, 'unitA' => $unitA, 'roleStaff' => $roleStaff] = $this->seedTwoStageContext();
+
+        $user = User::create([
+            'name' => 'Dr. Muhammad Ropianto., M.Kom',
+            'username' => 'ropianto_test',
+            'email' => 'ropianto_test@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password',
+        ]);
+        UserRole::create(['user_id' => $user->id, 'role_id' => $roleStaff->id, 'unit_kerja_id' => $unitA->id, 'modul_id' => $modul->id]);
+
+        // Pegawai exists with user_id = NULL
+        $pegawai = Pegawai::create([
+            'user_id' => null,
+            'unit_kerja_id' => $unitA->id,
+            'nip' => '998877',
+            'nama' => 'Muhammad Ropianto',
+            'gelar_depan' => 'Dr.',
+            'gelar_belakang' => 'M.Kom',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('portal.pinjaman'))
+            ->assertOk()
+            ->assertSee('Ajukan Pinjaman');
+
+        $this->assertSame($user->id, $pegawai->fresh()->user_id);
     }
 }

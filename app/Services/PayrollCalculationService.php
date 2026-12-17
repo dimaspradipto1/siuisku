@@ -9,6 +9,7 @@ use App\Models\Pegawai;
 use App\Models\PegawaiPayrollProfile;
 use App\Models\PeriodePayroll;
 use App\Models\PinjamanPegawai;
+use App\Models\PinjamanPembayaran;
 use App\Models\PotonganRutin;
 use App\Models\PresensiHarian;
 use App\Models\SkalaGajiPokok;
@@ -242,17 +243,58 @@ class PayrollCalculationService
                     ->where('sisa_pinjaman', '>', 0)
                     ->get();
 
+                $sisaInsentifPotong = (int) floor($item->insentif * (PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN / 100));
+
                 foreach ($activeLoans as $loan) {
                     if ($loan->mulai_potong_periode && $loan->mulai_potong_periode > $periode->kode) {
                         continue;
                     }
-                    $bayar = min($loan->cicilan_per_bulan, $loan->sisa_pinjaman);
-                    $sisaBaru = max(0, $loan->sisa_pinjaman - $bayar);
+
+                    $dendaBerjalan = $loan->runningLateFee($periode->kode);
+                    $bayarPokokGaji = $loan->potong_gaji ? min($loan->cicilan_per_bulan, $loan->sisa_pinjaman) : 0;
+                    $bayarDenda = ($loan->potong_gaji || ($loan->potong_insentif && $sisaInsentifPotong > 0)) ? $dendaBerjalan : 0;
+
+                    $bayarPokokInsentif = 0;
+                    if ($loan->potong_insentif && $sisaInsentifPotong > 0) {
+                        $sisaSetelahGaji = max(0, $loan->sisa_pinjaman - $bayarPokokGaji);
+                        $potongInsentif = min($sisaInsentifPotong, $sisaSetelahGaji);
+                        $bayarPokokInsentif = $potongInsentif;
+                        $sisaInsentifPotong -= $potongInsentif;
+                    }
+
+                    $totalPokokBayar = $bayarPokokGaji + $bayarPokokInsentif;
+                    if ($totalPokokBayar <= 0 && $bayarDenda <= 0) {
+                        continue;
+                    }
+
+                    $sisaBaru = max(0, $loan->sisa_pinjaman - $totalPokokBayar);
+                    $isLunas = $sisaBaru === 0;
+
                     $loan->update([
-                        'total_terbayar' => $loan->total_terbayar + $bayar,
+                        'total_terbayar' => $loan->total_terbayar + $totalPokokBayar,
                         'sisa_pinjaman' => $sisaBaru,
-                        'status' => $sisaBaru === 0 ? 'lunas' : 'aktif',
+                        'terakhir_bayar_periode' => $periode->kode,
+                        'denda_terbayar' => ($loan->denda_terbayar ?? 0) + $bayarDenda,
+                        'status' => $isLunas ? PinjamanPegawai::STATUS_LUNAS : PinjamanPegawai::STATUS_AKTIF,
+                        'lunas_at' => $isLunas ? now() : $loan->lunas_at,
                     ]);
+
+                    if (Schema::hasTable('pinjaman_pembayarans')) {
+                        PinjamanPembayaran::create([
+                            'pinjaman_pegawai_id' => $loan->id,
+                            'periode_kode' => $periode->kode,
+                            'tanggal_bayar' => now('Asia/Jakarta')->toDateString(),
+                            'sumber' => $bayarPokokGaji > 0 ? PinjamanPembayaran::SUMBER_GAJI : PinjamanPembayaran::SUMBER_INSENTIF,
+                            'sumber_keterangan' => "Finalisasi Payroll {$periode->nama}",
+                            'nominal_insentif_bruto' => $bayarPokokInsentif > 0 ? (int) $item->insentif : 0,
+                            'persen_potongan' => $bayarPokokInsentif > 0 && $item->insentif > 0 ? round(($bayarPokokInsentif / $item->insentif) * 100, 2) : 0,
+                            'nominal_pokok' => $totalPokokBayar,
+                            'nominal_denda' => $bayarDenda,
+                            'total_bayar' => $totalPokokBayar + $bayarDenda,
+                            'catatan' => $bayarDenda > 0 ? 'Termasuk denda keterlambatan Rp '.number_format($bayarDenda, 0, ',', '.') : null,
+                            'recorded_by' => auth()->id(),
+                        ]);
+                    }
                 }
             }
 
@@ -348,16 +390,35 @@ class PayrollCalculationService
         // Pinjaman aktif
         $pinjamanBank = 0;
         $pinjamanYayasan = 0;
+        $sisaInsentifPotong = (int) floor($insentif * (PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN / 100));
+
         foreach ($loans as $loan) {
             if ($loan->mulai_potong_periode && $loan->mulai_potong_periode > $periode->kode) {
                 continue;
             }
-            $cicilan = min($loan->cicilan_per_bulan, $loan->sisa_pinjaman);
+
+            $cicilanGaji = $loan->potong_gaji ? min($loan->cicilan_per_bulan, $loan->sisa_pinjaman) : 0;
+            $cicilanInsentif = 0;
+            if ($loan->potong_insentif && $sisaInsentifPotong > 0) {
+                $sisaSetelahGaji = max(0, $loan->sisa_pinjaman - $cicilanGaji);
+                $cicilanInsentif = min($sisaInsentifPotong, $sisaSetelahGaji);
+                $sisaInsentifPotong -= $cicilanInsentif;
+            }
+
+            $dendaBerjalan = ($cicilanGaji > 0 || $cicilanInsentif > 0)
+                ? $loan->runningLateFee($periode->kode)
+                : 0;
+
+            $totalPotongLoan = $cicilanGaji + $cicilanInsentif + $dendaBerjalan;
+            if ($totalPotongLoan <= 0) {
+                continue;
+            }
+
             $kodePinjaman = strtoupper((string) ($loan->jenisPinjaman?->kode ?? ''));
             if (str_contains($kodePinjaman, 'BANK')) {
-                $pinjamanBank += $cicilan;
+                $pinjamanBank += $totalPotongLoan;
             } else {
-                $pinjamanYayasan += $cicilan;
+                $pinjamanYayasan += $totalPotongLoan;
             }
         }
 

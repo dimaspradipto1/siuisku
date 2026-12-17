@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 #[Fillable([
@@ -12,19 +13,27 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'jenis_pinjaman_id',
     'tanggal_pinjam',
     'mulai_potong_periode',
+    'potong_gaji',
+    'potong_insentif',
     'pokok_pinjaman',
     'tenor_bulan',
     'cicilan_per_bulan',
     'total_terbayar',
     'sisa_pinjaman',
+    'denda_per_bulan',
+    'terakhir_bayar_periode',
+    'denda_terbayar',
     'status',
     'current_step',
     'total_steps',
     'catatan',
+    'komitmen_pembayaran',
     'dokumen_path',
     'catatan_validasi',
     'validated_by',
     'validated_at',
+    'lunas_at',
+    'lunas_by',
 ])]
 class PinjamanPegawai extends Model
 {
@@ -36,6 +45,12 @@ class PinjamanPegawai extends Model
 
     public const STATUS_LUNAS = 'lunas';
 
+    public const MAX_GAJI_RATIO_PERSEN = 40;
+
+    public const MAX_INSENTIF_RATIO_PERSEN = 50;
+
+    public const DEFAULT_DENDA_PER_BULAN = 100000;
+
     public const STATUSES = [
         self::STATUS_DIAJUKAN => 'Diajukan',
         self::STATUS_AKTIF => 'Aktif (Disetujui)',
@@ -43,18 +58,29 @@ class PinjamanPegawai extends Model
         self::STATUS_LUNAS => 'Lunas',
     ];
 
+    public const SUMBER_FILTERS = [
+        'gaji' => 'Potong Gaji (≤40%)',
+        'insentif' => 'Potong Insentif Panitia (≤50%)',
+        'keduanya' => 'Gaji & Insentif Panitia',
+    ];
+
     protected function casts(): array
     {
         return [
             'tanggal_pinjam' => 'date',
+            'potong_gaji' => 'boolean',
+            'potong_insentif' => 'boolean',
             'pokok_pinjaman' => 'integer',
             'tenor_bulan' => 'integer',
             'cicilan_per_bulan' => 'integer',
             'total_terbayar' => 'integer',
             'sisa_pinjaman' => 'integer',
+            'denda_per_bulan' => 'integer',
+            'denda_terbayar' => 'integer',
             'current_step' => 'integer',
             'total_steps' => 'integer',
             'validated_at' => 'datetime',
+            'lunas_at' => 'datetime',
         ];
     }
 
@@ -73,9 +99,77 @@ class PinjamanPegawai extends Model
         return $this->belongsTo(User::class, 'validated_by');
     }
 
+    public function lunasByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'lunas_by');
+    }
+
     public function approvalLogs(): MorphMany
     {
         return $this->morphMany(PengajuanApprovalLog::class, 'approvable')->orderBy('step_order')->orderBy('id');
+    }
+
+    public function pembayarans(): HasMany
+    {
+        return $this->hasMany(PinjamanPembayaran::class)->latest('tanggal_bayar')->latest('id');
+    }
+
+    public function sumberPotongKey(): string
+    {
+        if ($this->potong_gaji && $this->potong_insentif) {
+            return 'keduanya';
+        }
+        if ($this->potong_insentif && ! $this->potong_gaji) {
+            return 'insentif';
+        }
+
+        return 'gaji';
+    }
+
+    public function sumberPotongLabel(): string
+    {
+        return self::SUMBER_FILTERS[$this->sumberPotongKey()] ?? 'Potong Gaji (≤40%)';
+    }
+
+    /**
+     * Hitung jumlah bulan keterlambatan secara deterministik (melewati > 1 bulan dari bulan komitmen
+     * atau dari bulan pembayaran terakhir tanpa ada pembayaran).
+     */
+    public function lateMonthsCount(?string $referencePeriode = null): int
+    {
+        if ($this->status !== self::STATUS_AKTIF || $this->sisa_pinjaman <= 0) {
+            return 0;
+        }
+
+        $basePeriode = $this->terakhir_bayar_periode ?: $this->mulai_potong_periode;
+        if (! is_string($basePeriode) || ! preg_match('/^\d{4}-\d{2}$/', $basePeriode)) {
+            return 0;
+        }
+
+        $ref = $referencePeriode ?: now('Asia/Jakarta')->format('Y-m');
+        if (! preg_match('/^\d{4}-\d{2}$/', $ref) || $ref <= $basePeriode) {
+            return 0;
+        }
+
+        [$baseYear, $baseMonth] = array_map('intval', explode('-', $basePeriode));
+        [$refYear, $refMonth] = array_map('intval', explode('-', $ref));
+
+        $diffMonths = (($refYear - $baseYear) * 12) + ($refMonth - $baseMonth);
+
+        // Grace 1 bulan: lewat dari 1 bulan tanpa pembayaran -> mulai kena denda Rp 100.000/bulan
+        return max(0, $diffMonths - 1);
+    }
+
+    public function runningLateFee(?string $referencePeriode = null): int
+    {
+        $rate = max(0, (int) ($this->denda_per_bulan ?? self::DEFAULT_DENDA_PER_BULAN));
+
+        return $this->lateMonthsCount($referencePeriode) * $rate;
+    }
+
+    public function totalTagihan(?string $referencePeriode = null): int
+    {
+        return max(0, (int) $this->sisa_pinjaman) + $this->runningLateFee($referencePeriode);
     }
 
     public function statusLabel(): string

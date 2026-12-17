@@ -489,6 +489,8 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::prefix('payroll/pinjaman')->name('pinjaman-pegawai.')->group(function () {
             Route::get('/', 'pinjamanIndex')->name('index');
             Route::post('/', 'pinjamanStore')->middleware('permission:payroll.process')->name('store');
+            Route::post('{pinjaman}/potong-insentif', 'pinjamanPotongInsentif')->middleware('permission:payroll.process')->name('potong-insentif');
+            Route::post('{pinjaman}/lunas', 'pinjamanLunas')->middleware('permission:payroll.process')->name('lunas');
             Route::delete('{pinjaman}', 'pinjamanDestroy')->middleware('permission:payroll.process')->name('destroy');
         });
 

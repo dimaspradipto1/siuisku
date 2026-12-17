@@ -9,6 +9,7 @@ use App\Models\Pegawai;
 use App\Models\PegawaiPayrollProfile;
 use App\Models\PeriodePayroll;
 use App\Models\PinjamanPegawai;
+use App\Models\PinjamanPembayaran;
 use App\Models\SkalaGajiPokok;
 use App\Models\StatusPajak;
 use App\Models\SumberDana;
@@ -16,6 +17,7 @@ use App\Models\TunjanganFungsionalDosen;
 use App\Services\PayrollCalculationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -107,13 +109,22 @@ class PayrollProcessController extends Controller
     // =========================================================================
     public function pinjamanIndex(Request $request): View
     {
+        $sumberFilter = (string) $request->query('sumber', '');
+        $statusFilter = (string) $request->query('status', '');
+
         $items = PinjamanPegawai::query()
-            ->with(['pegawai:id,nip,nama', 'jenisPinjaman:id,kode,nama'])
+            ->with(['pegawai:id,nip,nama', 'jenisPinjaman:id,kode,nama', 'pembayarans.recorder:id,name', 'lunasByUser:id,name'])
+            ->when($sumberFilter === 'gaji', fn ($q) => $q->where('potong_gaji', true)->where('potong_insentif', false))
+            ->when($sumberFilter === 'insentif', fn ($q) => $q->where('potong_gaji', false)->where('potong_insentif', true))
+            ->when($sumberFilter === 'keduanya', fn ($q) => $q->where('potong_gaji', true)->where('potong_insentif', true))
+            ->when($statusFilter !== '' && array_key_exists($statusFilter, PinjamanPegawai::STATUSES), fn ($q) => $q->where('status', $statusFilter))
             ->orderByDesc('created_at')
             ->get();
 
         return view('layouts.pages.payroll.pinjaman', [
             'items' => $items,
+            'sumberFilter' => $sumberFilter,
+            'statusFilter' => $statusFilter,
             'pegawais' => Pegawai::query()->orderBy('nama')->get(['id', 'nip', 'nama']),
             'jenisPinjamans' => JenisPinjaman::query()->where('is_active', true)->orderBy('nama')->get(),
         ]);
@@ -125,12 +136,21 @@ class PayrollProcessController extends Controller
             'pegawai_id' => ['required', 'exists:pegawais,id'],
             'jenis_pinjaman_id' => ['required', 'exists:jenis_pinjamans,id'],
             'tanggal_pinjam' => ['required', 'date'],
-            'mulai_potong_periode' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'mulai_potong_periode' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'potong_gaji' => ['nullable', 'boolean'],
+            'potong_insentif' => ['nullable', 'boolean'],
             'pokok_pinjaman' => ['required', 'integer', 'min:1000'],
             'tenor_bulan' => ['required', 'integer', 'min:1', 'max:240'],
             'cicilan_per_bulan' => ['nullable', 'integer', 'min:1000'],
             'catatan' => ['nullable', 'string', 'max:255'],
+            'komitmen_pembayaran' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $potongGaji = $request->boolean('potong_gaji');
+        $potongInsentif = $request->boolean('potong_insentif');
+        if (! $potongGaji && ! $potongInsentif) {
+            $potongGaji = true;
+        }
 
         $pokok = (int) $validated['pokok_pinjaman'];
         $tenor = (int) $validated['tenor_bulan'];
@@ -140,17 +160,130 @@ class PayrollProcessController extends Controller
             'pegawai_id' => $validated['pegawai_id'],
             'jenis_pinjaman_id' => $validated['jenis_pinjaman_id'],
             'tanggal_pinjam' => $validated['tanggal_pinjam'],
-            'mulai_potong_periode' => $validated['mulai_potong_periode'] ?: null,
+            'mulai_potong_periode' => $validated['mulai_potong_periode'],
+            'potong_gaji' => $potongGaji,
+            'potong_insentif' => $potongInsentif,
             'pokok_pinjaman' => $pokok,
             'tenor_bulan' => $tenor,
             'cicilan_per_bulan' => $cicilan,
             'total_terbayar' => 0,
             'sisa_pinjaman' => $pokok,
-            'status' => 'aktif',
+            'denda_per_bulan' => PinjamanPegawai::DEFAULT_DENDA_PER_BULAN,
+            'status' => PinjamanPegawai::STATUS_AKTIF,
             'catatan' => $validated['catatan'] ?? null,
+            'komitmen_pembayaran' => $validated['komitmen_pembayaran'] ?? null,
         ]);
 
         return redirect()->route('pinjaman-pegawai.index')->with('success', 'Data pinjaman pegawai berhasil ditambahkan.');
+    }
+
+    public function pinjamanPotongInsentif(Request $request, PinjamanPegawai $pinjaman): RedirectResponse
+    {
+        abort_unless($pinjaman->status === PinjamanPegawai::STATUS_AKTIF && $pinjaman->sisa_pinjaman > 0, 422, 'Pinjaman ini tidak dalam status aktif.');
+
+        $validated = $request->validate([
+            'sumber_keterangan' => ['required', 'string', 'max:255'],
+            'tanggal_bayar' => ['required', 'date'],
+            'nominal_insentif_bruto' => ['required', 'integer', 'min:1000'],
+            'persen_potongan' => ['required', 'numeric', 'min:1', 'max:'.PinjamanPegawai::MAX_INSENTIF_RATIO_PERSEN],
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ], [
+            'persen_potongan.max' => 'Potongan dari insentif panitia maksimal 50%.',
+        ]);
+
+        $bruto = (int) $validated['nominal_insentif_bruto'];
+        $persen = (float) $validated['persen_potongan'];
+        $periodeKode = date('Y-m', strtotime($validated['tanggal_bayar']));
+        $dendaBerjalan = $pinjaman->runningLateFee($periodeKode);
+        $totalTagihan = $pinjaman->sisa_pinjaman + $dendaBerjalan;
+
+        $potonganTarget = (int) round($bruto * ($persen / 100));
+        $totalBayar = min($potonganTarget, $totalTagihan);
+        $bayarDenda = min($dendaBerjalan, $totalBayar);
+        $bayarPokok = max(0, $totalBayar - $bayarDenda);
+        $sisaBaru = max(0, $pinjaman->sisa_pinjaman - $bayarPokok);
+        $isLunas = $sisaBaru === 0;
+
+        DB::transaction(function () use ($pinjaman, $validated, $periodeKode, $bruto, $persen, $bayarPokok, $bayarDenda, $totalBayar, $sisaBaru, $isLunas): void {
+            PinjamanPembayaran::create([
+                'pinjaman_pegawai_id' => $pinjaman->id,
+                'periode_kode' => $periodeKode,
+                'tanggal_bayar' => $validated['tanggal_bayar'],
+                'sumber' => PinjamanPembayaran::SUMBER_INSENTIF,
+                'sumber_keterangan' => trim($validated['sumber_keterangan']),
+                'nominal_insentif_bruto' => $bruto,
+                'persen_potongan' => $persen,
+                'nominal_pokok' => $bayarPokok,
+                'nominal_denda' => $bayarDenda,
+                'total_bayar' => $totalBayar,
+                'catatan' => isset($validated['catatan']) ? trim($validated['catatan']) ?: null : null,
+                'recorded_by' => auth()->id(),
+            ]);
+
+            $pinjaman->update([
+                'total_terbayar' => $pinjaman->total_terbayar + $bayarPokok,
+                'sisa_pinjaman' => $sisaBaru,
+                'terakhir_bayar_periode' => $periodeKode,
+                'denda_terbayar' => ($pinjaman->denda_terbayar ?? 0) + $bayarDenda,
+                'status' => $isLunas ? PinjamanPegawai::STATUS_LUNAS : PinjamanPegawai::STATUS_AKTIF,
+                'lunas_at' => $isLunas ? now() : $pinjaman->lunas_at,
+                'lunas_by' => $isLunas ? auth()->id() : $pinjaman->lunas_by,
+            ]);
+        });
+
+        $bersih = max(0, $bruto - $totalBayar);
+        $msg = 'Potongan insentif panitia Rp '.number_format($totalBayar, 0, ',', '.').' berhasil dicatat (insentif bersih diterima pegawai: Rp '.number_format($bersih, 0, ',', '.').').';
+        if ($isLunas) {
+            $msg .= ' Pinjaman kini LUNAS!';
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    public function pinjamanLunas(Request $request, PinjamanPegawai $pinjaman): RedirectResponse
+    {
+        abort_unless($pinjaman->status === PinjamanPegawai::STATUS_AKTIF, 422, 'Hanya pinjaman berstatus aktif yang dapat ditandai lunas.');
+
+        $validated = $request->validate([
+            'tanggal_bayar' => ['nullable', 'date'],
+            'bebaskan_denda' => ['nullable', 'boolean'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $tglBayar = $validated['tanggal_bayar'] ?? now('Asia/Jakarta')->toDateString();
+        $periodeKode = date('Y-m', strtotime($tglBayar));
+        $dendaBerjalan = $request->boolean('bebaskan_denda') ? 0 : $pinjaman->runningLateFee($periodeKode);
+        $bayarPokok = max(0, (int) $pinjaman->sisa_pinjaman);
+        $totalBayar = $bayarPokok + $dendaBerjalan;
+
+        DB::transaction(function () use ($pinjaman, $tglBayar, $periodeKode, $bayarPokok, $dendaBerjalan, $totalBayar, $validated): void {
+            PinjamanPembayaran::create([
+                'pinjaman_pegawai_id' => $pinjaman->id,
+                'periode_kode' => $periodeKode,
+                'tanggal_bayar' => $tglBayar,
+                'sumber' => PinjamanPembayaran::SUMBER_PELUNASAN,
+                'sumber_keterangan' => 'Checklist Pelunasan Pinjaman',
+                'nominal_insentif_bruto' => 0,
+                'persen_potongan' => 0,
+                'nominal_pokok' => $bayarPokok,
+                'nominal_denda' => $dendaBerjalan,
+                'total_bayar' => $totalBayar,
+                'catatan' => isset($validated['catatan']) ? trim($validated['catatan']) ?: null : null,
+                'recorded_by' => auth()->id(),
+            ]);
+
+            $pinjaman->update([
+                'total_terbayar' => $pinjaman->total_terbayar + $bayarPokok,
+                'sisa_pinjaman' => 0,
+                'terakhir_bayar_periode' => $periodeKode,
+                'denda_terbayar' => ($pinjaman->denda_terbayar ?? 0) + $dendaBerjalan,
+                'status' => PinjamanPegawai::STATUS_LUNAS,
+                'lunas_at' => now(),
+                'lunas_by' => auth()->id(),
+            ]);
+        });
+
+        return back()->with('success', 'Pinjaman berhasil ditandai LUNAS (Total pelunasan Rp '.number_format($totalBayar, 0, ',', '.').'). Pemotongan gaji bulan berikutnya otomatis dihentikan.');
     }
 
     public function pinjamanDestroy(PinjamanPegawai $pinjaman): RedirectResponse
