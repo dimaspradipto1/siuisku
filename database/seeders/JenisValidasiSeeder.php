@@ -27,11 +27,13 @@ class JenisValidasiSeeder extends Seeder
 
         $roleKepalaUnit = Role::where('kode', 'kepala_lembaga')->first();
         $roleAdminKepegawaian = Role::where('kode', 'admin_kepegawaian')->first();
+        $rolePimpinanUniv = Role::where('kode', 'pimpinan_universitas')->first();
 
         $defaultSteps = [
             'C' => [
                 ['urutan' => 1, 'nama' => 'Validasi Atasan Langsung / Kepala Unit', 'role_id' => $roleKepalaUnit?->id],
-                ['urutan' => 2, 'nama' => 'Validasi Admin Kepegawaian', 'role_id' => $roleAdminKepegawaian?->id],
+                ['urutan' => 2, 'nama' => 'Validasi SDM (Kepegawaian)', 'role_id' => $roleAdminKepegawaian?->id],
+                ['urutan' => 3, 'nama' => 'Validasi Akhir Wakil Rektor II (WR II)', 'role_id' => $rolePimpinanUniv?->id],
             ],
             'I' => [
                 ['urutan' => 1, 'nama' => 'Validasi Atasan Langsung / Kepala Unit', 'role_id' => $roleKepalaUnit?->id],

@@ -4,6 +4,7 @@ namespace App\DataTables;
 
 use App\Models\Pegawai;
 use App\Models\PengajuanCuti;
+use App\Services\ApprovalWorkflowService;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
@@ -29,6 +30,15 @@ class PengajuanCutiDataTable extends DataTable
             ->addColumn('select', function (PengajuanCuti $pengajuan): string {
                 if (! $this->canReview) {
                     return '';
+                }
+
+                $user = request()->user();
+                $canAct = $user !== null
+                    && $pengajuan->status === PengajuanCuti::STATUS_DIAJUKAN
+                    && app(ApprovalWorkflowService::class)->canApprove($user, $pengajuan, ApprovalWorkflowService::KODE_CUTI);
+
+                if (! $canAct) {
+                    return '<input type="checkbox" class="form-check-input" disabled title="Menunggu tahap validasi lainnya atau sudah diproses" aria-label="Tidak dapat diproses pada tahap Anda">';
                 }
 
                 return '<input type="checkbox" class="form-check-input pengajuan-cuti-select" value="'.e((string) $pengajuan->id).'" aria-label="Pilih pengajuan '.$pengajuan->id.'">';
@@ -89,7 +99,7 @@ class PengajuanCutiDataTable extends DataTable
             : Pegawai::query()->where('user_id', $user?->id)->value('id');
 
         return $model->newQuery()
-            ->with('approvalLogs.approver:id,name')
+            ->with(['approvalLogs.approver:id,name', 'pegawai.user.userRoles'])
             ->join('pegawais', 'pegawais.id', '=', 'pengajuan_cutis.pegawai_id')
             ->leftJoin('unit_kerjas', 'unit_kerjas.id', '=', 'pegawais.unit_kerja_id')
             ->join('jenis_cutis', 'jenis_cutis.id', '=', 'pengajuan_cutis.jenis_cuti_id')

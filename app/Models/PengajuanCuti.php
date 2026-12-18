@@ -93,7 +93,21 @@ class PengajuanCuti extends Model
     public function statusLabel(): string
     {
         if ($this->status === self::STATUS_DIAJUKAN && ($this->total_steps ?? 1) > 1) {
-            return 'Diajukan (Tahap '.($this->current_step ?? 1).'/'.$this->total_steps.')';
+            $step = (int) ($this->current_step ?? 1);
+            $total = (int) $this->total_steps;
+
+            if ($total === 3) {
+                $stageName = match ($step) {
+                    1 => 'Atasan',
+                    2 => 'SDM',
+                    3 => 'WR II',
+                    default => "Tahap {$step}",
+                };
+
+                return "Menunggu {$stageName} ({$step}/{$total})";
+            }
+
+            return "Diajukan (Tahap {$step}/{$total})";
         }
 
         return self::STATUSES[$this->status] ?? ucfirst((string) $this->status);

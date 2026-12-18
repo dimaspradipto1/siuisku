@@ -90,9 +90,43 @@ class ApprovalWorkflowService
             return true;
         }
 
+        // Legacy fallback when user has no user_roles rows (e.g. seeded/test admin with users.roles = 'admin')
+        if ($validator->userRoles()->doesntExist() && in_array(strtolower((string) $validator->roles), ['super admin', 'superadmin', 'admin'], true)) {
+            return true;
+        }
+
+        $stepRoleKode = (string) $step->role->kode;
+        $stepNameLower = mb_strtolower((string) $step->nama);
+
+        // Tahap khusus Wakil Rektor II (WR II) pada role pimpinan_universitas
+        $isWr2Step = $stepRoleKode === 'pimpinan_universitas'
+            && (str_contains($stepNameLower, 'wakil rektor ii') || str_contains($stepNameLower, 'wr ii'));
+
+        if ($isWr2Step) {
+            if (! $validator->hasRoleId((int) $step->role_id)) {
+                return false;
+            }
+
+            return $this->isAuthorizedWr2($validator, (int) $step->role_id);
+        }
+
         // Exact role match
         if ($validator->hasRoleId((int) $step->role_id)) {
             return true;
+        }
+
+        // Tahap SDM (Kepegawaian): izinkan role rumpun SDM yang memiliki permission approve (admin_kepegawaian, kabid_sdm, operator_sdm, staff_kepegawaian)
+        if (in_array($stepRoleKode, ['admin_kepegawaian', 'kabid_sdm'], true)) {
+            $activeRole = $validator->activeRole();
+            if ($activeRole !== null) {
+                if (in_array($activeRole->kode, ['admin_kepegawaian', 'kabid_sdm', 'operator_sdm', 'staff_kepegawaian'], true)) {
+                    return true;
+                }
+            } elseif ($validator->userRoles()
+                ->whereHas('role', fn ($q) => $q->whereIn('kode', ['admin_kepegawaian', 'kabid_sdm', 'operator_sdm', 'staff_kepegawaian']))
+                ->exists()) {
+                return true;
+            }
         }
 
         // For unit-scoped steps (e.g. Atasan Langsung / Kepala Unit), allow any unit-scoped leader covering the employee's unit
@@ -100,12 +134,30 @@ class ApprovalWorkflowService
             return true;
         }
 
-        // Legacy fallback when user has no user_roles rows (e.g. seeded/test admin with users.roles = 'admin')
-        if ($validator->userRoles()->doesntExist() && in_array(strtolower((string) $validator->roles), ['super admin', 'superadmin', 'admin'], true)) {
+        return false;
+    }
+
+    private function isAuthorizedWr2(User $validator, int $pimpinanUnivRoleId): bool
+    {
+        $assignments = $validator->userRoles()
+            ->with('jenisJabatanStruktural:id,kode,nama')
+            ->where('role_id', $pimpinanUnivRoleId)
+            ->get();
+
+        // Jika role pimpinan_universitas belum di-plot jabatan struktural spesifik, tetap izinkan
+        $withJabatan = $assignments->filter(fn ($ur) => $ur->jenisJabatanStruktural !== null);
+        if ($withJabatan->isEmpty()) {
             return true;
         }
 
-        return false;
+        return $withJabatan->contains(function ($ur): bool {
+            $kode = strtoupper(trim((string) $ur->jenisJabatanStruktural?->kode));
+            $nama = mb_strtolower(trim((string) $ur->jenisJabatanStruktural?->nama));
+
+            return in_array($kode, ['WR2', 'WRII', 'WR-2', 'WR-II'], true)
+                || str_contains($nama, 'wakil rektor ii')
+                || str_contains($nama, 'wr ii');
+        });
     }
 
     /**

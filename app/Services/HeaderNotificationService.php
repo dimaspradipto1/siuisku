@@ -102,7 +102,15 @@ class HeaderNotificationService
                 $timestamp = $cuti->updated_at ?? $cuti->created_at ?? now();
                 $step = max(1, (int) ($cuti->current_step ?: 1));
                 $total = max(1, (int) ($cuti->total_steps ?: 1));
-                $title = $total > 1 ? "Pengajuan Cuti (Tahap {$step}/{$total})" : 'Pengajuan Cuti Menunggu';
+                $stageLabel = $total === 3 ? match ($step) {
+                    1 => 'Atasan',
+                    2 => 'SDM',
+                    3 => 'WR II',
+                    default => "Tahap {$step}",
+                } : null;
+                $title = $total > 1
+                    ? ($stageLabel ? "Pengajuan Cuti (Tahap {$step}/{$total} - {$stageLabel})" : "Pengajuan Cuti (Tahap {$step}/{$total})")
+                    : 'Pengajuan Cuti Menunggu';
 
                 $items->push([
                     'type' => 'warning',

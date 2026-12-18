@@ -103,21 +103,21 @@ class SettingValidasiTest extends TestCase
             ->assertSee('Pengajuan Cuti')
             ->assertSee('Validasi Atasan Langsung / Kepala Unit');
 
-        // Store step
+        // Store step (Cuti sudah memiliki 3 tahap default: Atasan -> SDM -> WR II)
         $this->post(route('setting-validasi.steps.store', $jenis), [
-            'urutan' => 3,
-            'nama' => 'Validasi Wakil Rektor II',
+            'urutan' => 4,
+            'nama' => 'Validasi Rektor',
             'role_id' => $rolePimpinan->id,
         ])->assertRedirect(route('setting-validasi.show', $jenis));
 
         $step = SettingValidasiStep::where('jenis_validasi_id', $jenis->id)
-            ->where('urutan', 3)
+            ->where('urutan', 4)
             ->firstOrFail();
-        $this->assertSame('Validasi Wakil Rektor II', $step->nama);
+        $this->assertSame('Validasi Rektor', $step->nama);
 
         // Update step
         $this->put(route('setting-validasi.steps.update', [$jenis, $step]), [
-            'urutan' => 3,
+            'urutan' => 4,
             'nama' => 'Validasi Rektor / Wakil Rektor',
             'role_id' => $rolePimpinan->id,
         ])->assertRedirect(route('setting-validasi.show', $jenis));

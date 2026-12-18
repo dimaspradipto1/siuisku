@@ -497,6 +497,193 @@ class PengajuanCutiTest extends TestCase
         return [$user, $pegawai];
     }
 
+    public function test_three_stage_cuti_approval_workflow_atasan_sdm_and_wr2(): void
+    {
+        $this->seed(\Database\Seeders\HakAksesSeeder::class);
+        $this->seed(\Database\Seeders\JenisValidasiSeeder::class);
+
+        $modul = \App\Models\Modul::firstOrCreate(
+            ['kode' => 'simpeg'],
+            ['nama' => 'SIMPEG', 'is_active' => true, 'urutan' => 1]
+        );
+        $unitLpti = \App\Models\UnitKerja::create([
+            'kode' => 'LPTI',
+            'nama' => 'Lembaga Pengembangan Teknologi Informasi',
+            'jenis' => 'lembaga',
+        ]);
+        $jabatanWr1 = \App\Models\JenisJabatanStruktural::create(['kode' => 'WR1', 'nama' => 'Wakil Rektor I']);
+        $jabatanWr2 = \App\Models\JenisJabatanStruktural::create(['kode' => 'WR2', 'nama' => 'Wakil Rektor II']);
+
+        $roleStaff = Role::where('kode', 'staff')->firstOrFail();
+        $roleKepala = Role::where('kode', 'kepala_lembaga')->firstOrFail();
+        $roleKabidSdm = Role::where('kode', 'kabid_sdm')->firstOrFail();
+        $rolePimpinanUniv = Role::where('kode', 'pimpinan_universitas')->firstOrFail();
+
+        $staffUser = User::create([
+            'name' => 'Staff LPTI',
+            'username' => 'staff_lpti',
+            'email' => 'staff.lpti@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+        \App\Models\UserRole::create([
+            'user_id' => $staffUser->id,
+            'modul_id' => $modul->id,
+            'role_id' => $roleStaff->id,
+            'unit_kerja_id' => $unitLpti->id,
+        ]);
+        $staffPegawai = Pegawai::create([
+            'user_id' => $staffUser->id,
+            'nip' => '202600001',
+            'nama' => 'Staff LPTI',
+            'unit_kerja_id' => $unitLpti->id,
+        ]);
+
+        $atasanUser = User::create([
+            'name' => 'Kepala LPTI',
+            'username' => 'kepala_lpti',
+            'email' => 'kepala.lpti@uis.ac.id',
+            'roles' => 'kepala_lembaga',
+            'password' => 'password123',
+        ]);
+        \App\Models\UserRole::create([
+            'user_id' => $atasanUser->id,
+            'modul_id' => $modul->id,
+            'role_id' => $roleKepala->id,
+            'unit_kerja_id' => $unitLpti->id,
+        ]);
+
+        $sdmUser = User::create([
+            'name' => 'Kabid SDM',
+            'username' => 'kabid_sdm_test',
+            'email' => 'sdm@uis.ac.id',
+            'roles' => 'kabid_sdm',
+            'password' => 'password123',
+        ]);
+        \App\Models\UserRole::create([
+            'user_id' => $sdmUser->id,
+            'modul_id' => $modul->id,
+            'role_id' => $roleKabidSdm->id,
+        ]);
+
+        $wr1User = User::create([
+            'name' => 'Wakil Rektor I',
+            'username' => 'wr1_test',
+            'email' => 'wr1@uis.ac.id',
+            'roles' => 'pimpinan_universitas',
+            'password' => 'password123',
+        ]);
+        \App\Models\UserRole::create([
+            'user_id' => $wr1User->id,
+            'modul_id' => $modul->id,
+            'role_id' => $rolePimpinanUniv->id,
+            'jenis_jabatan_struktural_id' => $jabatanWr1->id,
+        ]);
+
+        $wr2User = User::create([
+            'name' => 'Wakil Rektor II',
+            'username' => 'wr2_test',
+            'email' => 'wr2@uis.ac.id',
+            'roles' => 'pimpinan_universitas',
+            'password' => 'password123',
+        ]);
+        \App\Models\UserRole::create([
+            'user_id' => $wr2User->id,
+            'modul_id' => $modul->id,
+            'role_id' => $rolePimpinanUniv->id,
+            'jenis_jabatan_struktural_id' => $jabatanWr2->id,
+        ]);
+
+        $periodeCuti = $this->createPeriodeCuti();
+        $jenisCuti = $this->createJenisCuti();
+        $this->createJatah($staffPegawai, $periodeCuti, $jenisCuti, 12);
+
+        // Staff mengajukan cuti -> mulai pada Tahap 1/3 (Menunggu Atasan)
+        $this->actingAs($staffUser)
+            ->withSession(['active_role_id' => $roleStaff->id])
+            ->post(route('pengajuan-cuti.store'), [
+                'periode_cuti_id' => $periodeCuti->id,
+                'jenis_cuti_id' => $jenisCuti->id,
+                'tanggal_mulai' => '2026-06-08',
+                'tanggal_selesai' => '2026-06-09',
+                'keperluan' => 'Urusan keluarga',
+            ])
+            ->assertRedirect();
+
+        $pengajuan = PengajuanCuti::query()->sole();
+        $this->assertSame(1, $pengajuan->current_step);
+        $this->assertSame(3, $pengajuan->total_steps);
+        $this->assertSame(PengajuanCuti::STATUS_DIAJUKAN, $pengajuan->status);
+        $this->assertSame('Menunggu Atasan (1/3)', $pengajuan->statusLabel());
+
+        // SDM & WR II tidak boleh memvalidasi di Tahap 1
+        $this->actingAs($sdmUser)
+            ->withSession(['active_role_id' => $roleKabidSdm->id])
+            ->postJson(route('pengajuan-cuti.review'), [
+                'action' => PengajuanCuti::STATUS_DISETUJUI,
+                'selected_ids' => [$pengajuan->id],
+            ])
+            ->assertUnprocessable();
+
+        $this->actingAs($wr2User)
+            ->withSession(['active_role_id' => $rolePimpinanUniv->id])
+            ->postJson(route('pengajuan-cuti.review'), [
+                'action' => PengajuanCuti::STATUS_DISETUJUI,
+                'selected_ids' => [$pengajuan->id],
+            ])
+            ->assertUnprocessable();
+
+        // Tahap 1: Atasan menyetujui -> lanjut ke Tahap 2/3 (Menunggu SDM)
+        $this->actingAs($atasanUser)
+            ->withSession(['active_role_id' => $roleKepala->id])
+            ->post(route('pengajuan-cuti.review'), [
+                'action' => PengajuanCuti::STATUS_DISETUJUI,
+                'selected_ids' => [$pengajuan->id],
+            ])
+            ->assertRedirect();
+
+        $pengajuan->refresh();
+        $this->assertSame(2, $pengajuan->current_step);
+        $this->assertSame(PengajuanCuti::STATUS_DIAJUKAN, $pengajuan->status);
+        $this->assertSame('Menunggu SDM (2/3)', $pengajuan->statusLabel());
+
+        // Tahap 2: Kabid SDM menyetujui -> lanjut ke Tahap 3/3 (Menunggu WR II)
+        $this->actingAs($sdmUser)
+            ->withSession(['active_role_id' => $roleKabidSdm->id])
+            ->post(route('pengajuan-cuti.review'), [
+                'action' => PengajuanCuti::STATUS_DISETUJUI,
+                'selected_ids' => [$pengajuan->id],
+            ])
+            ->assertRedirect();
+
+        $pengajuan->refresh();
+        $this->assertSame(3, $pengajuan->current_step);
+        $this->assertSame(PengajuanCuti::STATUS_DIAJUKAN, $pengajuan->status);
+        $this->assertSame('Menunggu WR II (3/3)', $pengajuan->statusLabel());
+
+        // WR I tidak boleh memvalidasi Tahap 3 (khusus WR II)
+        $this->actingAs($wr1User)
+            ->withSession(['active_role_id' => $rolePimpinanUniv->id])
+            ->postJson(route('pengajuan-cuti.review'), [
+                'action' => PengajuanCuti::STATUS_DISETUJUI,
+                'selected_ids' => [$pengajuan->id],
+            ])
+            ->assertUnprocessable();
+
+        // Tahap 3: WR II menyetujui -> status final Disetujui
+        $this->actingAs($wr2User)
+            ->withSession(['active_role_id' => $rolePimpinanUniv->id])
+            ->post(route('pengajuan-cuti.review'), [
+                'action' => PengajuanCuti::STATUS_DISETUJUI,
+                'selected_ids' => [$pengajuan->id],
+            ])
+            ->assertRedirect();
+
+        $pengajuan->refresh();
+        $this->assertSame(PengajuanCuti::STATUS_DISETUJUI, $pengajuan->status);
+        $this->assertSame(3, $pengajuan->approvalLogs()->count());
+    }
+
     private function createPeriodeCuti(): PeriodeCuti
     {
         return PeriodeCuti::create([
