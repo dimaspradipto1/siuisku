@@ -131,9 +131,9 @@
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'keluarga' ? 'show' : '' }}">
-                      <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'pasangan']) }}"><span class="nav-dot"></span>Pasangan</a></li>
-                      <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'anak']) }}"><span class="nav-dot"></span>Anak</a></li>
-                      <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'orang_tua']) }}"><span class="nav-dot"></span>Orang Tua</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'keluarga' && request()->query('sub') === 'pasangan' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'pasangan']) }}"><span class="nav-dot"></span>Pasangan</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'keluarga' && request()->query('sub') === 'anak' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'anak']) }}"><span class="nav-dot"></span>Anak</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'keluarga' && request()->query('sub') === 'orang_tua' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'orang_tua']) }}"><span class="nav-dot"></span>Orang Tua</a></li>
                   </ul>
               </li>
 

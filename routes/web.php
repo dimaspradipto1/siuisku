@@ -551,6 +551,9 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('dokumen', 'dokumenStore')->name('dokumen.store');
         Route::get('dokumen/{dokumenInternal}/file', 'dokumenFile')->name('dokumen.file');
         Route::delete('dokumen/{dokumenInternal}', 'dokumenDestroy')->name('dokumen.destroy');
+        Route::post('keluarga', 'keluargaStore')->name('keluarga.store');
+        Route::put('keluarga/{keluargaPegawai}', 'keluargaUpdate')->name('keluarga.update');
+        Route::delete('keluarga/{keluargaPegawai}', 'keluargaDestroy')->name('keluarga.destroy');
         Route::get('riwayat/{section?}', 'riwayat')->name('riwayat');
     });
 });

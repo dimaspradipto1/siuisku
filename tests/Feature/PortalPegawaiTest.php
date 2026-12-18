@@ -403,4 +403,99 @@ class PortalPegawaiTest extends TestCase
 
         $this->assertSame(3, PengajuanCuti::where('pegawai_id', $pegawai->id)->count());
     }
+
+    public function test_staff_can_manage_own_keluarga_data_and_cannot_touch_others_or_approved(): void
+    {
+        $staff = User::create([
+            'name' => 'Staff Keluarga',
+            'username' => 'staffkeluarga',
+            'email' => 'staffkeluarga@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password',
+        ]);
+        $pegawai = Pegawai::create([
+            'user_id' => $staff->id,
+            'nip' => '202699001',
+            'nama' => 'Staff Keluarga',
+            'email_perguruan_tinggi' => 'staffkeluarga@uis.ac.id',
+        ]);
+
+        // View Pasangan page with Tambah button
+        $this->actingAs($staff)
+            ->get(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'pasangan']))
+            ->assertOk()
+            ->assertSee('Tambah Pasangan');
+
+        // Create Pasangan
+        $this->actingAs($staff)
+            ->post(route('portal.keluarga.store'), [
+                'hubungan' => 'pasangan',
+                'status_hubungan' => 'Istri',
+                'nama' => 'Siti Aminah',
+                'jenis_kelamin' => 'P',
+                'tempat_lahir' => 'Batam',
+                'tanggal_lahir' => '1992-05-10',
+                'kartu_nikah' => 'KN-2020-001',
+                'pekerjaan' => 'Guru',
+            ])
+            ->assertRedirect(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'pasangan']));
+
+        $record = \App\Models\KeluargaPegawai::where('pegawai_id', $pegawai->id)->sole();
+        $this->assertSame('Siti Aminah', $record->nama);
+        $this->assertSame(\App\Models\KeluargaPegawai::STATUS_DIAJUKAN, $record->status);
+        $this->assertSame('KN-2020-001', $record->kartu_nikah);
+
+        // Update Pasangan
+        $this->actingAs($staff)
+            ->put(route('portal.keluarga.update', $record), [
+                'hubungan' => 'pasangan',
+                'status_hubungan' => 'Istri',
+                'nama' => 'Siti Aminah S.Pd',
+                'jenis_kelamin' => 'P',
+                'tempat_lahir' => 'Batam',
+                'tanggal_lahir' => '1992-05-10',
+                'kartu_nikah' => 'KN-2020-002',
+                'pekerjaan' => 'Dosen',
+            ])
+            ->assertRedirect(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'pasangan']));
+
+        $this->assertSame('Siti Aminah S.Pd', $record->refresh()->nama);
+
+        // Cannot modify approved record
+        $record->update(['status' => \App\Models\KeluargaPegawai::STATUS_DISETUJUI]);
+        $this->actingAs($staff)
+            ->delete(route('portal.keluarga.destroy', $record))
+            ->assertRedirect(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'pasangan']))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('keluarga_pegawais', ['id' => $record->id]);
+
+        // Create & delete Anak
+        $this->actingAs($staff)
+            ->post(route('portal.keluarga.store'), [
+                'hubungan' => 'anak',
+                'status_hubungan' => 'Anak Kandung',
+                'nama' => 'Ahmad Zaki',
+                'jenis_kelamin' => 'L',
+            ])
+            ->assertRedirect(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'anak']));
+
+        $anak = \App\Models\KeluargaPegawai::where('pegawai_id', $pegawai->id)->where('hubungan', 'anak')->sole();
+        $this->actingAs($staff)
+            ->delete(route('portal.keluarga.destroy', $anak))
+            ->assertRedirect(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'anak']));
+        $this->assertDatabaseMissing('keluarga_pegawais', ['id' => $anak->id]);
+
+        // Cannot edit/delete another staff's keluarga record
+        $otherPegawai = Pegawai::create(['nip' => '99887766', 'nama' => 'Pegawai Lain']);
+        $otherKeluarga = \App\Models\KeluargaPegawai::create([
+            'pegawai_id' => $otherPegawai->id,
+            'hubungan' => 'orang_tua',
+            'nama' => 'Ayah Lain',
+            'jenis_kelamin' => 'L',
+            'status' => \App\Models\KeluargaPegawai::STATUS_DIAJUKAN,
+        ]);
+        $this->actingAs($staff)
+            ->delete(route('portal.keluarga.destroy', $otherKeluarga))
+            ->assertForbidden();
+    }
 }

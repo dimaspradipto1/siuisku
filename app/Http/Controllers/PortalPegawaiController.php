@@ -1225,10 +1225,12 @@ class PortalPegawaiController extends Controller
         ];
 
         if ($pegawai) {
+            $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
+
             if ($section === 'keluarga' && Schema::hasTable('keluarga_pegawais')) {
                 $rows = KeluargaPegawai::query()
-                    ->where('pegawai_id', $pegawai->id)
-                    ->when($sub !== '', fn ($q) => $q->where('hubungan', $sub))
+                    ->whereIn('pegawai_id', $pegawaiIds)
+                    ->when($sub !== '' && array_key_exists($sub, KeluargaPegawai::HUBUNGAN_OPTIONS), fn ($q) => $q->where('hubungan', $sub))
                     ->latest('id')
                     ->get();
             } elseif ($section === 'kepegawaian') {
@@ -1255,12 +1257,126 @@ class PortalPegawaiController extends Controller
             }
         }
 
+        $title = $titles[$section] ?? 'Data Riwayat';
+        if ($section === 'keluarga' && array_key_exists($sub, KeluargaPegawai::HUBUNGAN_OPTIONS)) {
+            $title = 'Data Keluarga — '.KeluargaPegawai::HUBUNGAN_OPTIONS[$sub];
+        }
+
         return view('layouts.pages.portal.riwayat', [
             'pegawai' => $pegawai,
             'section' => $section,
             'sub' => $sub,
-            'title' => $titles[$section] ?? 'Data Riwayat',
+            'title' => $title,
             'rows' => $rows,
+        ]);
+    }
+
+    public function keluargaStore(Request $request): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        abort_unless($pegawai !== null, 403, 'Akun Anda belum tertaut ke data pegawai.');
+
+        $validated = $this->validateKeluarga($request);
+
+        KeluargaPegawai::create([
+            'pegawai_id' => $pegawai->id,
+            'hubungan' => $validated['hubungan'],
+            'nama' => trim($validated['nama']),
+            'jenis_kelamin' => $validated['jenis_kelamin'],
+            'tempat_lahir' => filled($validated['tempat_lahir'] ?? null) ? trim((string) $validated['tempat_lahir']) : null,
+            'tanggal_lahir' => $validated['tanggal_lahir'] ?? null,
+            'kartu_nikah' => $validated['hubungan'] === KeluargaPegawai::HUBUNGAN_PASANGAN && filled($validated['kartu_nikah'] ?? null)
+                ? trim((string) $validated['kartu_nikah'])
+                : null,
+            'status_hubungan' => filled($validated['status_hubungan'] ?? null) ? trim((string) $validated['status_hubungan']) : null,
+            'pekerjaan' => filled($validated['pekerjaan'] ?? null) ? trim((string) $validated['pekerjaan']) : null,
+            'tanggal_diajukan' => now('Asia/Jakarta')->toDateString(),
+            'status' => KeluargaPegawai::STATUS_DIAJUKAN,
+        ]);
+
+        $label = KeluargaPegawai::HUBUNGAN_OPTIONS[$validated['hubungan']] ?? 'Keluarga';
+
+        return redirect()
+            ->route('portal.riwayat', ['section' => 'keluarga', 'sub' => $validated['hubungan']])
+            ->with('success', "Data {$label} berhasil ditambahkan dan menunggu validasi.");
+    }
+
+    public function keluargaUpdate(Request $request, KeluargaPegawai $keluargaPegawai): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
+        abort_unless(in_array((int) $keluargaPegawai->pegawai_id, $pegawaiIds, true), 403, 'Anda hanya dapat mengubah data keluarga milik sendiri.');
+
+        if ($keluargaPegawai->status === KeluargaPegawai::STATUS_DISETUJUI) {
+            return redirect()
+                ->route('portal.riwayat', ['section' => 'keluarga', 'sub' => $keluargaPegawai->hubungan])
+                ->with('error', 'Data keluarga yang sudah disetujui tidak dapat diubah.');
+        }
+
+        $validated = $this->validateKeluarga($request);
+
+        $keluargaPegawai->update([
+            'hubungan' => $validated['hubungan'],
+            'nama' => trim($validated['nama']),
+            'jenis_kelamin' => $validated['jenis_kelamin'],
+            'tempat_lahir' => filled($validated['tempat_lahir'] ?? null) ? trim((string) $validated['tempat_lahir']) : null,
+            'tanggal_lahir' => $validated['tanggal_lahir'] ?? null,
+            'kartu_nikah' => $validated['hubungan'] === KeluargaPegawai::HUBUNGAN_PASANGAN && filled($validated['kartu_nikah'] ?? null)
+                ? trim((string) $validated['kartu_nikah'])
+                : null,
+            'status_hubungan' => filled($validated['status_hubungan'] ?? null) ? trim((string) $validated['status_hubungan']) : null,
+            'pekerjaan' => filled($validated['pekerjaan'] ?? null) ? trim((string) $validated['pekerjaan']) : null,
+            'tanggal_diajukan' => now('Asia/Jakarta')->toDateString(),
+            'status' => KeluargaPegawai::STATUS_DIAJUKAN,
+            'catatan_validasi' => null,
+        ]);
+
+        $label = KeluargaPegawai::HUBUNGAN_OPTIONS[$validated['hubungan']] ?? 'Keluarga';
+
+        return redirect()
+            ->route('portal.riwayat', ['section' => 'keluarga', 'sub' => $validated['hubungan']])
+            ->with('success', "Data {$label} berhasil diperbarui dan diajukan ulang untuk validasi.");
+    }
+
+    public function keluargaDestroy(Request $request, KeluargaPegawai $keluargaPegawai): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
+        abort_unless(in_array((int) $keluargaPegawai->pegawai_id, $pegawaiIds, true), 403, 'Anda hanya dapat menghapus data keluarga milik sendiri.');
+
+        $hubungan = $keluargaPegawai->hubungan;
+
+        if ($keluargaPegawai->status === KeluargaPegawai::STATUS_DISETUJUI) {
+            return redirect()
+                ->route('portal.riwayat', ['section' => 'keluarga', 'sub' => $hubungan])
+                ->with('error', 'Data keluarga yang sudah disetujui tidak dapat dihapus.');
+        }
+
+        $keluargaPegawai->delete();
+
+        return redirect()
+            ->route('portal.riwayat', ['section' => 'keluarga', 'sub' => $hubungan])
+            ->with('success', 'Data keluarga berhasil dihapus.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateKeluarga(Request $request): array
+    {
+        return $request->validate([
+            'hubungan' => ['required', 'in:pasangan,anak,orang_tua'],
+            'nama' => ['required', 'string', 'max:150'],
+            'jenis_kelamin' => ['required', 'in:L,P'],
+            'tempat_lahir' => ['nullable', 'string', 'max:100'],
+            'tanggal_lahir' => ['nullable', 'date'],
+            'kartu_nikah' => ['nullable', 'string', 'max:80'],
+            'status_hubungan' => ['nullable', 'string', 'max:60'],
+            'pekerjaan' => ['nullable', 'string', 'max:100'],
+        ], [
+            'hubungan.required' => 'Hubungan keluarga wajib dipilih.',
+            'nama.required' => 'Nama anggota keluarga wajib diisi.',
+            'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
         ]);
     }
 }
