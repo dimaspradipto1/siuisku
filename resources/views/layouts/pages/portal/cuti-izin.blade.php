@@ -141,9 +141,22 @@
                 </select>
               </div>
               <div class="row g-2 mb-2">
-                <div class="col-6"><label class="form-label">Tanggal Mulai</label><input type="date" name="tanggal_mulai" class="form-control form-control-sm" required></div>
-                <div class="col-6"><label class="form-label">Tanggal Selesai</label><input type="date" name="tanggal_selesai" class="form-control form-control-sm" required></div>
+                <div class="col-6"><label class="form-label">Tanggal Mulai</label><input type="date" id="cutiTanggalMulai" name="tanggal_mulai" class="form-control form-control-sm" required></div>
+                <div class="col-6"><label class="form-label">Tanggal Selesai</label><input type="date" id="cutiTanggalSelesai" name="tanggal_selesai" class="form-control form-control-sm" required></div>
               </div>
+              @if ($tipe === 'cuti' && ! empty($cutiSummary))
+                <div id="cutiLiveQuotaBox" class="p-2 px-3 rounded-3 border bg-light mb-2 d-none" style="font-size: 12px;">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-muted">Durasi Pengajuan (Hari Kerja):</span>
+                    <strong class="text-primary" id="cutiLiveDurasi">0 hari</strong>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center mt-1">
+                    <span class="text-muted">Sisa Cuti Setelah Pengajuan:</span>
+                    <strong id="cutiLiveSisa">{{ $cutiSummary['sisa'] }} hari</strong>
+                  </div>
+                  <div id="cutiLiveWarning" class="text-danger fw-semibold mt-1 d-none" style="font-size: 11.5px;"></div>
+                </div>
+              @endif
               <div class="mb-2"><label class="form-label">Alasan</label><textarea name="alasan" class="form-control form-control-sm" rows="3" required></textarea></div>
               <div class="mb-2">
                 <label class="form-label">Dokumen Pendukung (PDF) <small class="text-muted">(opsional, maks. 10 MB)</small></label>
@@ -171,7 +184,7 @@
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
-              <button type="submit" class="btn btn-success btn-sm">Kirim Pengajuan</button>
+              <button type="submit" id="cutiSubmitBtn" class="btn btn-success btn-sm">Kirim Pengajuan</button>
             </div>
           </form>
         </div>
@@ -214,6 +227,85 @@
       const addModalEl = document.getElementById('addPengajuanModal');
       const MAX_BYTES = 10 * 1024 * 1024;
       let currentBlobUrl = null;
+
+      // Live hitung durasi hari kerja & sisa cuti saat tanggal mulai/selesai dipilih
+      const tglMulaiEl = document.getElementById('cutiTanggalMulai');
+      const tglSelesaiEl = document.getElementById('cutiTanggalSelesai');
+      const quotaBox = document.getElementById('cutiLiveQuotaBox');
+      const durasiEl = document.getElementById('cutiLiveDurasi');
+      const sisaEl = document.getElementById('cutiLiveSisa');
+      const warnEl = document.getElementById('cutiLiveWarning');
+      const submitBtn = document.getElementById('cutiSubmitBtn');
+      const currentSisa = {{ $tipe === 'cuti' && ! empty($cutiSummary) ? (int) $cutiSummary['sisa'] : 12 }};
+      const currentYear = {{ $tipe === 'cuti' && ! empty($cutiSummary) ? (int) $cutiSummary['tahun'] : (int) now('Asia/Jakarta')->year }};
+      const maxCuti = {{ $tipe === 'cuti' && ! empty($cutiSummary) ? (int) $cutiSummary['maksimal'] : 12 }};
+
+      function countWorkingDays(startStr, endStr) {
+        const start = new Date(startStr + 'T00:00:00');
+        const end = new Date(endStr + 'T00:00:00');
+        if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) return 0;
+        let days = 0;
+        const cur = new Date(start);
+        while (cur <= end) {
+          const dow = cur.getDay();
+          if (dow !== 0 && dow !== 6) days++;
+          cur.setDate(cur.getDate() + 1);
+        }
+        return days;
+      }
+
+      function updateLiveQuota() {
+        if (!quotaBox || !tglMulaiEl || !tglSelesaiEl) return;
+        const startVal = tglMulaiEl.value;
+        const endVal = tglSelesaiEl.value;
+        if (!startVal || !endVal) {
+          quotaBox.classList.add('d-none');
+          if (submitBtn) submitBtn.disabled = false;
+          return;
+        }
+
+        quotaBox.classList.remove('d-none');
+        const startYear = parseInt(startVal.slice(0, 4), 10);
+        const endYear = parseInt(endVal.slice(0, 4), 10);
+        const durasi = countWorkingDays(startVal, endVal);
+        const baseSisa = startYear === currentYear ? currentSisa : maxCuti;
+        const sisaBaru = baseSisa - durasi;
+
+        if (durasiEl) durasiEl.textContent = durasi + ' hari kerja';
+
+        let warnMsg = '';
+        if (endVal < startVal) {
+          warnMsg = 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.';
+        } else if (startYear !== endYear) {
+          warnMsg = 'Pengajuan cuti tidak dapat lintas tahun.';
+        } else if (durasi < 1) {
+          warnMsg = 'Rentang tanggal tidak mencakup hari kerja (Senin–Jumat).';
+        } else if (sisaBaru < 0) {
+          warnMsg = `Durasi (${durasi} hari) melebihi sisa cuti tahun ${startYear} (${baseSisa} hari).`;
+        }
+
+        if (sisaEl) {
+          sisaEl.textContent = (sisaBaru >= 0 ? sisaBaru : 0) + ' hari (dari ' + baseSisa + ' hari)';
+          sisaEl.className = sisaBaru < 0 ? 'text-danger' : 'text-success';
+        }
+        if (warnEl) {
+          warnEl.textContent = warnMsg;
+          warnEl.classList.toggle('d-none', warnMsg === '');
+        }
+        if (submitBtn) {
+          submitBtn.disabled = warnMsg !== '';
+        }
+      }
+
+      if (tglMulaiEl && tglSelesaiEl) {
+        tglMulaiEl.addEventListener('change', function () {
+          if (!tglSelesaiEl.value || tglSelesaiEl.value < this.value) {
+            tglSelesaiEl.value = this.value;
+          }
+          updateLiveQuota();
+        });
+        tglSelesaiEl.addEventListener('change', updateLiveQuota);
+      }
 
       function clearPreview(resetInput) {
         if (currentBlobUrl) {

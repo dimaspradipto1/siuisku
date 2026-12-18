@@ -7,6 +7,7 @@ use App\Models\Bank;
 use App\Models\DokumenInternal;
 use App\Models\GolonganDarah;
 use App\Models\InsentifPanitia;
+use App\Models\JatahCuti;
 use App\Models\JenisCuti;
 use App\Models\JenisIzin;
 use App\Models\JenisKehadiran;
@@ -653,6 +654,24 @@ class PortalPegawaiController extends Controller
                     'tanggal_selesai' => "{$tahun}-12-31",
                 ]
             )->id;
+        }
+
+        // Pastikan jatah cuti otomatis tersedia untuk pegawai di periode ini agar staff tidak terblokir
+        $jenisCuti = JenisCuti::query()->find((int) $validated['jenis_cuti_id']);
+        if ($jenisCuti && (float) $jenisCuti->standar_cuti > 0 && Schema::hasTable('jatah_cutis')) {
+            $kuotaStandar = min((float) PengajuanCutiService::MAX_ANNUAL_CUTI_HARI, (float) $jenisCuti->standar_cuti);
+            JatahCuti::firstOrCreate(
+                [
+                    'pegawai_id' => $pegawai->id,
+                    'periode_cuti_id' => $periodeCutiId,
+                    'jenis_cuti_id' => $jenisCuti->id,
+                ],
+                [
+                    'jumlah_cuti' => $kuotaStandar,
+                    'cuti_dipakai' => 0,
+                    'sisa_cuti' => $kuotaStandar,
+                ]
+            );
         }
 
         $dokumenPath = $request->hasFile('dokumen')
