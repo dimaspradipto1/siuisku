@@ -60,49 +60,6 @@
         </div>
       @endif
 
-      <div class="card border-top border-success mb-3">
-        <div class="card-body">
-          <form action="{{ route('pengajuan-izin.index') }}" method="GET" class="row align-items-end g-3">
-            <div class="col-12 col-md-6">
-              <label for="filterPengajuanIzinUnit" class="form-label fw-semibold text-primary">Unit Kerja</label>
-              <select id="filterPengajuanIzinUnit" name="unit_kerja_id" class="form-select form-select-sm select2">
-                <option value="">-- Semua Unit Kerja --</option>
-                @foreach ($unitKerjas as $unitKerja)
-                  <option value="{{ $unitKerja->id }}" @selected((string) $selectedUnitId === (string) $unitKerja->id)>
-                    {{ $unitKerja->kode }} - {{ $unitKerja->nama }}
-                  </option>
-                @endforeach
-              </select>
-            </div>
-            <div class="col-12 col-md-6">
-              <label for="filterPengajuanIzinJenis" class="form-label fw-semibold text-primary">Jenis Izin</label>
-              <select id="filterPengajuanIzinJenis" name="jenis_izin_id" class="form-select form-select-sm">
-                <option value="">-- Pilih Jenis Izin --</option>
-                @foreach ($jenisIzins as $jenisIzin)
-                  <option value="{{ $jenisIzin->id }}" @selected((string) $selectedJenisId === (string) $jenisIzin->id)>
-                    {{ $jenisIzin->nama }}
-                  </option>
-                @endforeach
-              </select>
-            </div>
-            <div class="col-12 col-md-6">
-              <label for="filterPengajuanIzinStatus" class="form-label fw-semibold text-primary">Status</label>
-              <select id="filterPengajuanIzinStatus" name="status" class="form-select form-select-sm">
-                <option value="" @selected($selectedStatus === '')>-- Semua Status --</option>
-                @foreach (\App\Models\PengajuanIzin::STATUSES as $status => $label)
-                  <option value="{{ $status }}" @selected($selectedStatus === $status)>{{ $label }}</option>
-                @endforeach
-              </select>
-            </div>
-            <div class="col-12 col-md-3">
-              <button type="submit" class="btn btn-primary btn-sm w-100">
-                <i class="fa-solid fa-filter me-1"></i>Tampilkan
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-
       <div class="card border-top border-success">
         <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
           <h5 class="card-title mb-0">Daftar Pengajuan Izin</h5>
