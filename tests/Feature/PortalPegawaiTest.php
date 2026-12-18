@@ -404,7 +404,7 @@ class PortalPegawaiTest extends TestCase
         $this->assertSame(3, PengajuanCuti::where('pegawai_id', $pegawai->id)->count());
     }
 
-    public function test_staff_can_manage_own_keluarga_data_and_cannot_touch_others_or_approved(): void
+    public function test_staff_can_manage_own_keluarga_data_and_cannot_touch_others(): void
     {
         $staff = User::create([
             'name' => 'Staff Keluarga',
@@ -420,11 +420,13 @@ class PortalPegawaiTest extends TestCase
             'email_perguruan_tinggi' => 'staffkeluarga@uis.ac.id',
         ]);
 
-        // View Pasangan page with Tambah button
+        // View Pasangan page: tanpa Status Validasi & tanpa tombol filter Semua
         $this->actingAs($staff)
             ->get(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'pasangan']))
             ->assertOk()
-            ->assertSee('Tambah Pasangan');
+            ->assertSee('Tambah Pasangan')
+            ->assertDontSee('Status Validasi')
+            ->assertDontSee('href="'.route('portal.riwayat', ['section' => 'keluarga']).'"', false);
 
         // Create Pasangan
         $this->actingAs($staff)
@@ -442,7 +444,7 @@ class PortalPegawaiTest extends TestCase
 
         $record = \App\Models\KeluargaPegawai::where('pegawai_id', $pegawai->id)->sole();
         $this->assertSame('Siti Aminah', $record->nama);
-        $this->assertSame(\App\Models\KeluargaPegawai::STATUS_DIAJUKAN, $record->status);
+        $this->assertSame(\App\Models\KeluargaPegawai::STATUS_DISETUJUI, $record->status);
         $this->assertSame('KN-2020-001', $record->kartu_nikah);
 
         // Update Pasangan
@@ -461,29 +463,11 @@ class PortalPegawaiTest extends TestCase
 
         $this->assertSame('Siti Aminah S.Pd', $record->refresh()->nama);
 
-        // Cannot modify approved record
-        $record->update(['status' => \App\Models\KeluargaPegawai::STATUS_DISETUJUI]);
+        // Delete own record
         $this->actingAs($staff)
             ->delete(route('portal.keluarga.destroy', $record))
-            ->assertRedirect(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'pasangan']))
-            ->assertSessionHas('error');
-        $this->assertDatabaseHas('keluarga_pegawais', ['id' => $record->id]);
-
-        // Create & delete Anak
-        $this->actingAs($staff)
-            ->post(route('portal.keluarga.store'), [
-                'hubungan' => 'anak',
-                'status_hubungan' => 'Anak Kandung',
-                'nama' => 'Ahmad Zaki',
-                'jenis_kelamin' => 'L',
-            ])
-            ->assertRedirect(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'anak']));
-
-        $anak = \App\Models\KeluargaPegawai::where('pegawai_id', $pegawai->id)->where('hubungan', 'anak')->sole();
-        $this->actingAs($staff)
-            ->delete(route('portal.keluarga.destroy', $anak))
-            ->assertRedirect(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'anak']));
-        $this->assertDatabaseMissing('keluarga_pegawais', ['id' => $anak->id]);
+            ->assertRedirect(route('portal.riwayat', ['section' => 'keluarga', 'sub' => 'pasangan']));
+        $this->assertDatabaseMissing('keluarga_pegawais', ['id' => $record->id]);
 
         // Cannot edit/delete another staff's keluarga record
         $otherPegawai = Pegawai::create(['nip' => '99887766', 'nama' => 'Pegawai Lain']);
@@ -492,10 +476,112 @@ class PortalPegawaiTest extends TestCase
             'hubungan' => 'orang_tua',
             'nama' => 'Ayah Lain',
             'jenis_kelamin' => 'L',
-            'status' => \App\Models\KeluargaPegawai::STATUS_DIAJUKAN,
+            'status' => \App\Models\KeluargaPegawai::STATUS_DISETUJUI,
         ]);
         $this->actingAs($staff)
             ->delete(route('portal.keluarga.destroy', $otherKeluarga))
             ->assertForbidden();
+    }
+
+    public function test_uploading_kk_pdf_in_dokumen_internal_auto_populates_keluarga_and_no_kk(): void
+    {
+        Storage::fake('local');
+
+        $staff = User::create([
+            'name' => 'Dimas Pradipto',
+            'username' => 'dimaskk',
+            'email' => 'dimaskk@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password',
+        ]);
+        $pegawai = Pegawai::create([
+            'user_id' => $staff->id,
+            'nip' => '202699002',
+            'nama' => 'Dimas Pradipto',
+            'no_ktp' => '2171021506900001',
+            'email_perguruan_tinggi' => 'dimaskk@uis.ac.id',
+        ]);
+
+        // Buat PDF valid sederhana berisi teks Kartu Keluarga (Tabel 1 + Tabel 2)
+        $kkLines = [
+            'KARTU KELUARGA',
+            'No. 2171021203200009',
+            '1 DIMAS PRADIPTO 2171021506900001 LAKI-LAKI BATAM 15-06-1990 ISLAM STRATA I KARYAWAN SWASTA O',
+            '2 SITI AMINAH 2171025005920002 PEREMPUAN PADANG 10-05-1992 ISLAM STRATA I MENGURUS RUMAH TANGGA A',
+            '3 AHMAD ZAKI 2171021003180003 LAKI-LAKI BATAM 10-03-2018 ISLAM BELUM SEKOLAH BELUM/TIDAK BEKERJA O',
+            '1 KAWIN TERCATAT 12-12-2015 KEPALA KELUARGA WNI - - HENDRA WIJAYA RINA SARI',
+            '2 KAWIN TERCATAT 12-12-2015 ISTRI WNI - - BUDI SANTOSO DEWI LESTARI',
+            '3 BELUM KAWIN - ANAK WNI - - DIMAS PRADIPTO SITI AMINAH',
+        ];
+        $pdfBinary = $this->buildMinimalPdf($kkLines);
+        $uploadedPdf = UploadedFile::fake()->createWithContent('KK_Dimas.pdf', $pdfBinary);
+
+        $this->actingAs($staff)
+            ->post(route('portal.dokumen.store'), [
+                'nama_dokumen' => 'Kartu Keluarga (KK)',
+                'file' => $uploadedPdf,
+            ])
+            ->assertRedirect(route('portal.dokumen'))
+            ->assertSessionHas('success');
+
+        $this->assertSame('2171021203200009', $pegawai->refresh()->no_kk);
+
+        $pasangan = \App\Models\KeluargaPegawai::where('pegawai_id', $pegawai->id)->where('hubungan', 'pasangan')->sole();
+        $this->assertSame('Siti Aminah', $pasangan->nama);
+        $this->assertSame('P', $pasangan->jenis_kelamin);
+        $this->assertSame('Padang', $pasangan->tempat_lahir);
+        $this->assertSame('1992-05-10', $pasangan->tanggal_lahir?->toDateString());
+
+        $anak = \App\Models\KeluargaPegawai::where('pegawai_id', $pegawai->id)->where('hubungan', 'anak')->sole();
+        $this->assertSame('Ahmad Zaki', $anak->nama);
+        $this->assertSame('L', $anak->jenis_kelamin);
+        $this->assertSame('2018-03-10', $anak->tanggal_lahir?->toDateString());
+
+        $orangTuas = \App\Models\KeluargaPegawai::where('pegawai_id', $pegawai->id)
+            ->where('hubungan', 'orang_tua')
+            ->pluck('nama')
+            ->all();
+        $this->assertContains('Hendra Wijaya', $orangTuas);
+        $this->assertContains('Rina Sari', $orangTuas);
+    }
+
+    /**
+     * @param  array<int, string>  $lines
+     */
+    private function buildMinimalPdf(array $lines): string
+    {
+        $streamParts = [];
+        $y = 760;
+        foreach ($lines as $line) {
+            $escaped = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $line);
+            $streamParts[] = "BT /F1 10 Tf 40 {$y} Td ({$escaped}) Tj ET";
+            $y -= 16;
+        }
+        $stream = implode("\n", $streamParts);
+        $len = strlen($stream);
+
+        $objs = [
+            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+            "4 0 obj\n<< /Length {$len} >>\nstream\n{$stream}\nendstream\nendobj\n",
+            "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [0];
+        foreach ($objs as $obj) {
+            $offsets[] = strlen($pdf);
+            $pdf .= $obj;
+        }
+        $xrefPos = strlen($pdf);
+        $pdf .= "xref\n0 ".(count($objs) + 1)."\n";
+        $pdf .= "0000000000 65535 f \n";
+        for ($i = 1; $i <= count($objs); $i++) {
+            $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
+        }
+        $pdf .= "trailer\n<< /Size ".(count($objs) + 1)." /Root 1 0 R >>\nstartxref\n{$xrefPos}\n%%EOF\n";
+
+        return $pdf;
     }
 }

@@ -134,7 +134,10 @@
             <div class="mb-2">
               <label class="form-label small fw-semibold mb-1">Upload File <span class="text-danger">*</span></label>
               <input type="file" name="file" id="portalDokumenFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required>
-              <div class="form-text" style="font-size: 11px;">Format: PDF, JPG, PNG, DOC, DOCX (maks. 10 MB).</div>
+              <div class="form-text" style="font-size: 11px;">
+                Format: PDF, JPG, PNG, DOC, DOCX (maks. 10 MB).
+                <br>Jika mengunggah <strong>PDF Kartu Keluarga (KK)</strong>, data Pasangan, Anak, &amp; Orang Tua akan terbaca otomatis ke menu Keluarga.
+              </div>
             </div>
 
             <div class="d-none mt-3" id="portalDokumenPreviewWrap">

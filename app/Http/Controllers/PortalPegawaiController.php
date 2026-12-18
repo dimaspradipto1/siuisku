@@ -1155,9 +1155,39 @@ class PortalPegawaiController extends Controller
             $doc->penerimas()->syncWithoutDetaching([$pegawai->id]);
         }
 
+        $successMessage = 'Dokumen internal berhasil ditambahkan.';
+        if ($pegawai && strtolower((string) $uploaded->getClientOriginalExtension()) === 'pdf') {
+            $kkResult = app(\App\Services\KartuKeluargaPdfParserService::class)->syncFromPdf(
+                $pegawai,
+                Storage::disk('local')->path($filePath),
+                (string) $doc->nama_dokumen,
+                (string) $fileName,
+                (string) $user->name,
+            );
+
+            if ($kkResult['is_kk']) {
+                if ($kkResult['imported_count'] > 0) {
+                    $detailParts = [];
+                    if ($kkResult['by_hubungan']['pasangan'] > 0) {
+                        $detailParts[] = $kkResult['by_hubungan']['pasangan'].' Pasangan';
+                    }
+                    if ($kkResult['by_hubungan']['anak'] > 0) {
+                        $detailParts[] = $kkResult['by_hubungan']['anak'].' Anak';
+                    }
+                    if ($kkResult['by_hubungan']['orang_tua'] > 0) {
+                        $detailParts[] = $kkResult['by_hubungan']['orang_tua'].' Orang Tua';
+                    }
+                    $detailText = $detailParts !== [] ? ' ('.implode(', ', $detailParts).')' : '';
+                    $successMessage = "Dokumen KK berhasil diunggah dan terbaca otomatis: {$kkResult['imported_count']} data keluarga{$detailText} telah diisi ke menu Keluarga.";
+                } elseif (! $kkResult['has_text']) {
+                    $successMessage = 'Dokumen KK berhasil diunggah. File PDF berupa hasil scan gambar tanpa teks sehingga tidak dapat dibaca otomatis — silakan unggah PDF e-KK digital atau isi manual di menu Keluarga.';
+                }
+            }
+        }
+
         return redirect()
             ->route('portal.dokumen')
-            ->with('success', 'Dokumen internal berhasil ditambahkan.');
+            ->with('success', $successMessage);
     }
 
     public function dokumenFile(Request $request, DokumenInternal $dokumenInternal): BinaryFileResponse
@@ -1291,14 +1321,14 @@ class PortalPegawaiController extends Controller
             'status_hubungan' => filled($validated['status_hubungan'] ?? null) ? trim((string) $validated['status_hubungan']) : null,
             'pekerjaan' => filled($validated['pekerjaan'] ?? null) ? trim((string) $validated['pekerjaan']) : null,
             'tanggal_diajukan' => now('Asia/Jakarta')->toDateString(),
-            'status' => KeluargaPegawai::STATUS_DIAJUKAN,
+            'status' => KeluargaPegawai::STATUS_DISETUJUI,
         ]);
 
         $label = KeluargaPegawai::HUBUNGAN_OPTIONS[$validated['hubungan']] ?? 'Keluarga';
 
         return redirect()
             ->route('portal.riwayat', ['section' => 'keluarga', 'sub' => $validated['hubungan']])
-            ->with('success', "Data {$label} berhasil ditambahkan dan menunggu validasi.");
+            ->with('success', "Data {$label} berhasil ditambahkan.");
     }
 
     public function keluargaUpdate(Request $request, KeluargaPegawai $keluargaPegawai): RedirectResponse
@@ -1306,12 +1336,6 @@ class PortalPegawaiController extends Controller
         $pegawai = $this->resolvePegawai($request);
         $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
         abort_unless(in_array((int) $keluargaPegawai->pegawai_id, $pegawaiIds, true), 403, 'Anda hanya dapat mengubah data keluarga milik sendiri.');
-
-        if ($keluargaPegawai->status === KeluargaPegawai::STATUS_DISETUJUI) {
-            return redirect()
-                ->route('portal.riwayat', ['section' => 'keluarga', 'sub' => $keluargaPegawai->hubungan])
-                ->with('error', 'Data keluarga yang sudah disetujui tidak dapat diubah.');
-        }
 
         $validated = $this->validateKeluarga($request);
 
@@ -1326,8 +1350,7 @@ class PortalPegawaiController extends Controller
                 : null,
             'status_hubungan' => filled($validated['status_hubungan'] ?? null) ? trim((string) $validated['status_hubungan']) : null,
             'pekerjaan' => filled($validated['pekerjaan'] ?? null) ? trim((string) $validated['pekerjaan']) : null,
-            'tanggal_diajukan' => now('Asia/Jakarta')->toDateString(),
-            'status' => KeluargaPegawai::STATUS_DIAJUKAN,
+            'status' => KeluargaPegawai::STATUS_DISETUJUI,
             'catatan_validasi' => null,
         ]);
 
@@ -1335,7 +1358,7 @@ class PortalPegawaiController extends Controller
 
         return redirect()
             ->route('portal.riwayat', ['section' => 'keluarga', 'sub' => $validated['hubungan']])
-            ->with('success', "Data {$label} berhasil diperbarui dan diajukan ulang untuk validasi.");
+            ->with('success', "Data {$label} berhasil diperbarui.");
     }
 
     public function keluargaDestroy(Request $request, KeluargaPegawai $keluargaPegawai): RedirectResponse
@@ -1345,13 +1368,6 @@ class PortalPegawaiController extends Controller
         abort_unless(in_array((int) $keluargaPegawai->pegawai_id, $pegawaiIds, true), 403, 'Anda hanya dapat menghapus data keluarga milik sendiri.');
 
         $hubungan = $keluargaPegawai->hubungan;
-
-        if ($keluargaPegawai->status === KeluargaPegawai::STATUS_DISETUJUI) {
-            return redirect()
-                ->route('portal.riwayat', ['section' => 'keluarga', 'sub' => $hubungan])
-                ->with('error', 'Data keluarga yang sudah disetujui tidak dapat dihapus.');
-        }
-
         $keluargaPegawai->delete();
 
         return redirect()

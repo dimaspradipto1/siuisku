@@ -53,21 +53,6 @@
         </div>
       @endif
 
-      @if ($isKeluarga && $pegawai)
-        <div class="d-flex flex-wrap gap-2 mb-3">
-          <a href="{{ route('portal.riwayat', ['section' => 'keluarga']) }}"
-             class="btn btn-sm {{ $activeHubungan === '' ? 'btn-primary' : 'btn-outline-secondary' }}">
-            Semua
-          </a>
-          @foreach ($hubunganLabels as $kodeHub => $labelHub)
-            <a href="{{ route('portal.riwayat', ['section' => 'keluarga', 'sub' => $kodeHub]) }}"
-               class="btn btn-sm {{ $activeHubungan === $kodeHub ? 'btn-primary' : 'btn-outline-secondary' }}">
-              {{ $labelHub }}
-            </a>
-          @endforeach
-        </div>
-      @endif
-
       <div class="card border-top border-success">
         <div class="card-body">
           @if (! $pegawai)
@@ -86,14 +71,12 @@
                     @if ($activeHubungan === '' || $activeHubungan === 'pasangan')
                       <th>No. Kartu Nikah</th>
                     @endif
-                    <th>Status Validasi</th>
                     <th class="text-center" style="width: 110px;">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
                   @forelse ($rows as $idx => $row)
                     @php
-                      $isApproved = $row->status === \App\Models\KeluargaPegawai::STATUS_DISETUJUI;
                       $ttlParts = array_filter([
                           $row->tempat_lahir,
                           $row->tanggal_lahir?->locale('id')->translatedFormat('d F Y'),
@@ -114,45 +97,35 @@
                       @if ($activeHubungan === '' || $activeHubungan === 'pasangan')
                         <td>{{ $row->kartu_nikah ?: '-' }}</td>
                       @endif
-                      <td>
-                        <span class="badge {{ $row->statusBadgeClass() }}">{{ $row->statusLabel() }}</span>
-                        @if ($row->catatan_validasi)
-                          <div class="small text-muted mt-1">{{ $row->catatan_validasi }}</div>
-                        @endif
-                      </td>
                       <td class="text-center text-nowrap">
-                        @if (! $isApproved)
-                          <button type="button"
-                                  class="btn btn-sm btn-outline-primary btn-edit-keluarga"
-                                  title="Ubah data"
-                                  data-id="{{ $row->id }}"
-                                  data-action="{{ route('portal.keluarga.update', $row) }}"
-                                  data-hubungan="{{ $row->hubungan }}"
-                                  data-nama="{{ $row->nama }}"
-                                  data-jenis-kelamin="{{ $row->jenis_kelamin }}"
-                                  data-tempat-lahir="{{ $row->tempat_lahir }}"
-                                  data-tanggal-lahir="{{ $row->tanggal_lahir?->format('Y-m-d') }}"
-                                  data-status-hubungan="{{ $row->status_hubungan }}"
-                                  data-kartu-nikah="{{ $row->kartu_nikah }}"
-                                  data-pekerjaan="{{ $row->pekerjaan }}">
-                            <i class="bi bi-pencil"></i>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary btn-edit-keluarga"
+                                title="Ubah data"
+                                data-id="{{ $row->id }}"
+                                data-action="{{ route('portal.keluarga.update', $row) }}"
+                                data-hubungan="{{ $row->hubungan }}"
+                                data-nama="{{ $row->nama }}"
+                                data-jenis-kelamin="{{ $row->jenis_kelamin }}"
+                                data-tempat-lahir="{{ $row->tempat_lahir }}"
+                                data-tanggal-lahir="{{ $row->tanggal_lahir?->format('Y-m-d') }}"
+                                data-status-hubungan="{{ $row->status_hubungan }}"
+                                data-kartu-nikah="{{ $row->kartu_nikah }}"
+                                data-pekerjaan="{{ $row->pekerjaan }}">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        <form action="{{ route('portal.keluarga.destroy', $row) }}" method="POST" class="d-inline form-delete-keluarga" data-nama="{{ $row->nama }}">
+                          @csrf
+                          @method('DELETE')
+                          <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus data">
+                            <i class="bi bi-trash"></i>
                           </button>
-                          <form action="{{ route('portal.keluarga.destroy', $row) }}" method="POST" class="d-inline form-delete-keluarga" data-nama="{{ $row->nama }}">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus data">
-                              <i class="bi bi-trash"></i>
-                            </button>
-                          </form>
-                        @else
-                          <span class="text-muted small" title="Data sudah disetujui"><i class="bi bi-lock-fill"></i></span>
-                        @endif
+                        </form>
                       </td>
                     </tr>
                   @empty
                     <tr>
-                      <td colspan="{{ ($activeHubungan === '' || $activeHubungan === 'pasangan') ? 9 : 8 }}" class="text-center text-muted py-4">
-                        Belum ada catatan pada bagian <strong>{{ $title }}</strong>. Klik <strong>{{ $addButtonLabel }}</strong> untuk menambahkan.
+                      <td colspan="{{ ($activeHubungan === '' || $activeHubungan === 'pasangan') ? 8 : 7 }}" class="text-center text-muted py-4">
+                        Belum ada catatan pada bagian <strong>{{ $title }}</strong>. Klik <strong>{{ $addButtonLabel }}</strong> atau unggah PDF <strong>Kartu Keluarga (KK)</strong> di menu <a href="{{ route('portal.dokumen') }}">Dokumen Internal</a> untuk pengisian otomatis.
                       </td>
                     </tr>
                   @endforelse
@@ -245,7 +218,7 @@
                 </div>
               </div>
               <div class="form-text mt-2">
-                Data keluarga yang ditambahkan akan berstatus <strong>Diajukan</strong> dan diteruskan ke SDM untuk divalidasi.
+                Tip: Anda juga dapat mengunggah PDF <strong>Kartu Keluarga (KK)</strong> di menu <a href="{{ route('portal.dokumen') }}">Dokumen Internal</a> agar data Pasangan, Anak, dan Orang Tua terisi otomatis.
               </div>
             </div>
             <div class="modal-footer">

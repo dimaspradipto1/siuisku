@@ -11,6 +11,7 @@
         "laravel/tinker": "^3.0",
         "maatwebsite/excel": "^4.0",
         "realrashid/sweet-alert": "^8.0",
+        "smalot/pdfparser": "^2.15",
         "yajra/laravel-datatables": "^13"
     },
     "require-dev": {
