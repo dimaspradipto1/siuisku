@@ -322,17 +322,46 @@
       window.LaravelDataTables?.['pengajuan-izin-table']?.ajax.reload(null, false);
     });
 
-    document.getElementById('selectAllPengajuanIzin')?.addEventListener('change', function () {
-      document.querySelectorAll('#pengajuan-izin-table .pengajuan-izin-select').forEach(function (checkbox) {
-        checkbox.checked = this.checked;
-      }, this);
+    const syncSelectAllPengajuanIzin = function () {
+      const rows = Array.from(document.querySelectorAll('#pengajuan-izin-table tbody .pengajuan-izin-select:not(:disabled)'));
+      const checkedCount = rows.filter(cb => cb.checked).length;
+      document.querySelectorAll('#selectAllPengajuanIzin').forEach(master => {
+        master.checked = rows.length > 0 && checkedCount === rows.length;
+        master.indeterminate = checkedCount > 0 && checkedCount < rows.length;
+      });
+    };
+
+    document.addEventListener('change', function (event) {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) return;
+
+      if (target.id === 'selectAllPengajuanIzin') {
+        const isChecked = target.checked;
+        document.querySelectorAll('#pengajuan-izin-table tbody .pengajuan-izin-select:not(:disabled)').forEach(cb => {
+          cb.checked = isChecked;
+        });
+        document.querySelectorAll('#selectAllPengajuanIzin').forEach(master => {
+          master.checked = isChecked;
+          master.indeterminate = false;
+        });
+      } else if (target.classList.contains('pengajuan-izin-select')) {
+        syncSelectAllPengajuanIzin();
+      }
     });
+
+    if (window.jQuery) {
+      jQuery('#pengajuan-izin-table').on('draw.dt', syncSelectAllPengajuanIzin);
+    }
 
     document.querySelectorAll('.btn-proses-pengajuan-izin').forEach(function (button) {
       button.addEventListener('click', function () {
-        const selected = document.querySelectorAll('#pengajuan-izin-table .pengajuan-izin-select:checked');
+        const selected = document.querySelectorAll('#pengajuan-izin-table tbody .pengajuan-izin-select:checked');
         if (selected.length === 0) {
-          alert('Pilih minimal satu permohonan izin terlebih dahulu.');
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({ icon: 'info', title: 'Belum Ada Pilihan', text: 'Pilih minimal satu permohonan izin terlebih dahulu.' });
+          } else {
+            alert('Pilih minimal satu permohonan izin terlebih dahulu.');
+          }
           return;
         }
 
@@ -342,31 +371,45 @@
           dibatalkan: 'membatalkan',
           'cancel-own': 'membatalkan',
         };
-        if (!confirm(`Yakin ingin ${labels[button.dataset.action]} ${selected.length} permohonan izin terpilih?`)) {
-          return;
-        }
+        const submitIzin = function () {
+          const form = document.getElementById('bulkPengajuanIzinForm');
+          const actionInput = document.getElementById('bulkPengajuanIzinAction');
+          const container = document.getElementById('bulkPengajuanIzinIds');
+          container.replaceChildren();
+          selected.forEach(function (checkbox) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'selected_ids[]';
+            input.value = checkbox.value;
+            container.appendChild(input);
+          });
 
-        const form = document.getElementById('bulkPengajuanIzinForm');
-        const actionInput = document.getElementById('bulkPengajuanIzinAction');
-        const container = document.getElementById('bulkPengajuanIzinIds');
-        container.replaceChildren();
-        selected.forEach(function (checkbox) {
-          const input = document.createElement('input');
-          input.type = 'hidden';
-          input.name = 'selected_ids[]';
-          input.value = checkbox.value;
-          container.appendChild(input);
-        });
+          if (button.dataset.action === 'cancel-own') {
+            form.action = form.dataset.cancelUrl;
+            actionInput.disabled = true;
+          } else {
+            form.action = form.dataset.reviewUrl;
+            actionInput.disabled = false;
+            actionInput.value = button.dataset.action;
+          }
+          form.submit();
+        };
 
-        if (button.dataset.action === 'cancel-own') {
-          form.action = form.dataset.cancelUrl;
-          actionInput.disabled = true;
-        } else {
-          form.action = form.dataset.reviewUrl;
-          actionInput.disabled = false;
-          actionInput.value = button.dataset.action;
+        const msg = `Yakin ingin ${labels[button.dataset.action]} ${selected.length} permohonan izin terpilih?`;
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: button.dataset.action === 'disetujui' ? 'question' : 'warning',
+            title: 'Konfirmasi Proses',
+            text: msg,
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Lanjutkan',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: button.dataset.action === 'disetujui' ? '#198754' : '#dc3545',
+            reverseButtons: true,
+          }).then(res => { if (res.isConfirmed) submitIzin(); });
+        } else if (confirm(msg)) {
+          submitIzin();
         }
-        form.submit();
       });
     });
 

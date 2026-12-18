@@ -373,14 +373,21 @@
     });
     pegawaiTable.on('draw.dt', syncPegawaiSelection);
 
-    selectAllPegawai?.addEventListener('change', function () {
+    document.addEventListener('change', function (event) {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement) || target.id !== 'selectAllPegawai') return;
+      const isChecked = target.checked;
       pegawaiRowCheckboxes().forEach((checkbox) => {
-        checkbox.checked = this.checked;
-        if (this.checked) {
+        checkbox.checked = isChecked;
+        if (isChecked) {
           selectedPegawaiIds.add(checkbox.value);
         } else {
           selectedPegawaiIds.delete(checkbox.value);
         }
+      });
+      document.querySelectorAll('#selectAllPegawai').forEach(master => {
+        master.checked = isChecked;
+        master.indeterminate = false;
       });
       updatePegawaiSelectAll();
     });

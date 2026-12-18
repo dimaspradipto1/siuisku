@@ -333,17 +333,46 @@
       window.LaravelDataTables?.['pengajuan-cuti-table']?.ajax.reload(null, false);
     });
 
-    document.getElementById('selectAllPengajuanCuti')?.addEventListener('change', function () {
-      document.querySelectorAll('#pengajuan-cuti-table .pengajuan-cuti-select').forEach(function (checkbox) {
-        checkbox.checked = this.checked;
-      }, this);
+    const syncSelectAllPengajuanCuti = function () {
+      const rows = Array.from(document.querySelectorAll('#pengajuan-cuti-table tbody .pengajuan-cuti-select:not(:disabled)'));
+      const checkedCount = rows.filter(cb => cb.checked).length;
+      document.querySelectorAll('#selectAllPengajuanCuti').forEach(master => {
+        master.checked = rows.length > 0 && checkedCount === rows.length;
+        master.indeterminate = checkedCount > 0 && checkedCount < rows.length;
+      });
+    };
+
+    document.addEventListener('change', function (event) {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) return;
+
+      if (target.id === 'selectAllPengajuanCuti') {
+        const isChecked = target.checked;
+        document.querySelectorAll('#pengajuan-cuti-table tbody .pengajuan-cuti-select:not(:disabled)').forEach(cb => {
+          cb.checked = isChecked;
+        });
+        document.querySelectorAll('#selectAllPengajuanCuti').forEach(master => {
+          master.checked = isChecked;
+          master.indeterminate = false;
+        });
+      } else if (target.classList.contains('pengajuan-cuti-select')) {
+        syncSelectAllPengajuanCuti();
+      }
     });
+
+    if (window.jQuery) {
+      jQuery('#pengajuan-cuti-table').on('draw.dt', syncSelectAllPengajuanCuti);
+    }
 
     document.querySelectorAll('.btn-review-pengajuan').forEach(function (button) {
       button.addEventListener('click', function () {
-        const selected = document.querySelectorAll('#pengajuan-cuti-table .pengajuan-cuti-select:checked');
+        const selected = document.querySelectorAll('#pengajuan-cuti-table tbody .pengajuan-cuti-select:checked');
         if (selected.length === 0) {
-          alert('Pilih minimal satu pengajuan cuti terlebih dahulu.');
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({ icon: 'info', title: 'Belum Ada Pilihan', text: 'Pilih minimal satu pengajuan cuti terlebih dahulu.' });
+          } else {
+            alert('Pilih minimal satu pengajuan cuti terlebih dahulu.');
+          }
           return;
         }
 
@@ -352,22 +381,36 @@
           ditolak: 'menolak',
           dibatalkan: 'membatalkan',
         };
-        if (!confirm(`Yakin ingin ${actionLabels[button.dataset.action]} ${selected.length} pengajuan cuti terpilih?`)) {
-          return;
+        const submitReview = function () {
+          const container = document.getElementById('bulkReviewPengajuanCutiIds');
+          container.replaceChildren();
+          selected.forEach(function (checkbox) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'selected_ids[]';
+            input.value = checkbox.value;
+            container.appendChild(input);
+          });
+
+          document.getElementById('bulkReviewPengajuanCutiAction').value = button.dataset.action;
+          document.getElementById('bulkReviewPengajuanCutiForm').submit();
+        };
+
+        const msg = `Yakin ingin ${actionLabels[button.dataset.action]} ${selected.length} pengajuan cuti terpilih?`;
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: button.dataset.action === 'disetujui' ? 'question' : 'warning',
+            title: 'Konfirmasi Proses',
+            text: msg,
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Lanjutkan',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: button.dataset.action === 'disetujui' ? '#198754' : '#dc3545',
+            reverseButtons: true,
+          }).then(res => { if (res.isConfirmed) submitReview(); });
+        } else if (confirm(msg)) {
+          submitReview();
         }
-
-        const container = document.getElementById('bulkReviewPengajuanCutiIds');
-        container.replaceChildren();
-        selected.forEach(function (checkbox) {
-          const input = document.createElement('input');
-          input.type = 'hidden';
-          input.name = 'selected_ids[]';
-          input.value = checkbox.value;
-          container.appendChild(input);
-        });
-
-        document.getElementById('bulkReviewPengajuanCutiAction').value = button.dataset.action;
-        document.getElementById('bulkReviewPengajuanCutiForm').submit();
       });
     });
 
