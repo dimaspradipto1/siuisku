@@ -313,9 +313,51 @@
         }
       }
 
+      // Live hitung durasi & batas maksimal hari untuk Pengajuan Izin
+      const jenisSelectEl = document.getElementById('portalJenisPengajuanSelect');
+      const izinBox = document.getElementById('izinLiveQuotaBox');
+      const izinDurasiEl = document.getElementById('izinLiveDurasi');
+      const izinBatasEl = document.getElementById('izinLiveBatas');
+      const izinWarnEl = document.getElementById('izinLiveWarning');
+
+      function formatYmd(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function applyAutoIzinEndDate() {
+        if (!izinBox || !tglMulaiEl || !tglSelesaiEl || !jenisSelectEl) return;
+        const startVal = tglMulaiEl.value;
+        if (!startVal) return;
+
+        const opt = jenisSelectEl.options[jenisSelectEl.selectedIndex];
+        const maxHariRaw = opt ? opt.getAttribute('data-maks-hari') : '';
+        const maxHari = maxHariRaw ? parseInt(maxHariRaw, 10) : null;
+
+        tglSelesaiEl.min = startVal;
+        if (maxHari && maxHari >= 1) {
+          const endDate = new Date(startVal + 'T00:00:00');
+          if (!isNaN(endDate.getTime())) {
+            endDate.setDate(endDate.getDate() + (maxHari - 1));
+            const maxEndStr = formatYmd(endDate);
+            tglSelesaiEl.max = maxEndStr;
+            tglSelesaiEl.value = maxEndStr;
+          }
+        } else {
+          tglSelesaiEl.removeAttribute('max');
+          if (!tglSelesaiEl.value || tglSelesaiEl.value < startVal) {
+            tglSelesaiEl.value = startVal;
+          }
+        }
+      }
+
       if (tglMulaiEl && tglSelesaiEl) {
         tglMulaiEl.addEventListener('change', function () {
-          if (!tglSelesaiEl.value || tglSelesaiEl.value < this.value) {
+          if (izinBox) {
+            applyAutoIzinEndDate();
+          } else if (!tglSelesaiEl.value || tglSelesaiEl.value < this.value) {
             tglSelesaiEl.value = this.value;
           }
           updateLiveQuota();
@@ -326,13 +368,6 @@
           updateIzinLiveQuota();
         });
       }
-
-      // Live hitung durasi & batas maksimal hari untuk Pengajuan Izin
-      const jenisSelectEl = document.getElementById('portalJenisPengajuanSelect');
-      const izinBox = document.getElementById('izinLiveQuotaBox');
-      const izinDurasiEl = document.getElementById('izinLiveDurasi');
-      const izinBatasEl = document.getElementById('izinLiveBatas');
-      const izinWarnEl = document.getElementById('izinLiveWarning');
 
       function updateIzinLiveQuota() {
         if (!izinBox || !tglMulaiEl || !tglSelesaiEl || !jenisSelectEl) return;
@@ -374,7 +409,10 @@
       }
 
       if (jenisSelectEl && izinBox) {
-        jenisSelectEl.addEventListener('change', updateIzinLiveQuota);
+        jenisSelectEl.addEventListener('change', function () {
+          applyAutoIzinEndDate();
+          updateIzinLiveQuota();
+        });
       }
 
       function clearPreview(resetInput) {
