@@ -340,4 +340,67 @@ class PortalPegawaiTest extends TestCase
         $this->actingAs($dosen)->get(route('portal.riwayat', 'penelitian'))->assertOk();
         $this->actingAs($dosen)->get(route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'homebase']))->assertOk();
     }
+
+    public function test_cuti_accumulates_max_12_days_per_year_and_blocks_until_next_year(): void
+    {
+        $staff = User::create([
+            'name' => 'Staff Cuti Cap',
+            'username' => 'staffcuticap',
+            'email' => 'staffcuticap@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password',
+        ]);
+        $pegawai = Pegawai::create([
+            'user_id' => $staff->id,
+            'nip' => '888001',
+            'nama' => 'Staff Cuti Cap',
+        ]);
+        $jenis = JenisCuti::create([
+            'kode' => 'CT-CAP',
+            'nama' => 'Cuti Tahunan',
+            'standar_cuti' => 0,
+        ]);
+
+        // 1. First request: 5 working days (Mon 2026-01-05 to Fri 2026-01-09) -> total 5/12
+        $this->actingAs($staff)
+            ->post(route('portal.cuti.store'), [
+                'jenis_cuti_id' => $jenis->id,
+                'tanggal_mulai' => '2026-01-05',
+                'tanggal_selesai' => '2026-01-09',
+                'alasan' => 'Cuti 1',
+            ])
+            ->assertRedirect(route('portal.cuti'));
+
+        // 2. Second request: 7 working days (Mon 2026-02-02 to Tue 2026-02-10) -> total 12/12
+        $this->actingAs($staff)
+            ->post(route('portal.cuti.store'), [
+                'jenis_cuti_id' => $jenis->id,
+                'tanggal_mulai' => '2026-02-02',
+                'tanggal_selesai' => '2026-02-10',
+                'alasan' => 'Cuti 2',
+            ])
+            ->assertRedirect(route('portal.cuti'));
+
+        // 3. Third request in 2026 (1 day) -> BLOCKED (must wait until 2027)
+        $this->actingAs($staff)
+            ->post(route('portal.cuti.store'), [
+                'jenis_cuti_id' => $jenis->id,
+                'tanggal_mulai' => '2026-03-02',
+                'tanggal_selesai' => '2026-03-02',
+                'alasan' => 'Cuti melebihi 12 hari',
+            ])
+            ->assertSessionHasErrors('tanggal_mulai');
+
+        // 4. Request in 2027 -> ALLOWED (new calendar year resets quota)
+        $this->actingAs($staff)
+            ->post(route('portal.cuti.store'), [
+                'jenis_cuti_id' => $jenis->id,
+                'tanggal_mulai' => '2027-01-04',
+                'tanggal_selesai' => '2027-01-05',
+                'alasan' => 'Cuti tahun 2027',
+            ])
+            ->assertRedirect(route('portal.cuti'));
+
+        $this->assertSame(3, PengajuanCuti::where('pegawai_id', $pegawai->id)->count());
+    }
 }

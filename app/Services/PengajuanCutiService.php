@@ -16,9 +16,41 @@ use Illuminate\Validation\ValidationException;
 
 class PengajuanCutiService
 {
+    public const MAX_ANNUAL_CUTI_HARI = 12;
+
     public function __construct(
         private readonly ApprovalWorkflowService $workflow = new ApprovalWorkflowService,
     ) {}
+
+    /**
+     * Ringkasan akumulasi cuti pegawai pada satu tahun kalender (maks. 12 hari/tahun).
+     *
+     * @return array{tahun: int, maksimal: int, terpakai: int, sisa: int, jumlah_pengajuan: int, is_exhausted: bool}
+     */
+    public function annualUsageSummary(int $pegawaiId, int $tahun): array
+    {
+        $rows = PengajuanCuti::query()
+            ->where('pegawai_id', $pegawaiId)
+            ->whereYear('tanggal_mulai', $tahun)
+            ->whereIn('status', [
+                PengajuanCuti::STATUS_DIAJUKAN,
+                PengajuanCuti::STATUS_DISETUJUI,
+            ])
+            ->get(['lama_cuti']);
+
+        $terpakai = (int) $rows->sum('lama_cuti');
+        $maksimal = self::MAX_ANNUAL_CUTI_HARI;
+        $sisa = max(0, $maksimal - $terpakai);
+
+        return [
+            'tahun' => $tahun,
+            'maksimal' => $maksimal,
+            'terpakai' => $terpakai,
+            'sisa' => $sisa,
+            'jumlah_pengajuan' => $rows->count(),
+            'is_exhausted' => $terpakai >= $maksimal,
+        ];
+    }
 
     /**
      * @param  array{periode_cuti_id: int|string, jenis_cuti_id: int|string, tanggal_mulai: string, tanggal_selesai: string, keperluan: string, dokumen_path?: ?string}  $attributes
@@ -45,6 +77,28 @@ class PengajuanCutiService
             if ($lamaCuti < 1) {
                 throw ValidationException::withMessages([
                     'tanggal_mulai' => 'Rentang pengajuan harus mencakup setidaknya satu hari kerja.',
+                ]);
+            }
+
+            if ($tanggalMulai->year !== $tanggalSelesai->year) {
+                throw ValidationException::withMessages([
+                    'tanggal_selesai' => 'Pengajuan cuti tidak dapat lintas tahun. Silakan ajukan terpisah untuk tahun berikutnya.',
+                ]);
+            }
+
+            // Akumulasi cuti tahunan maksimal 12 hari dalam 1 tahun kalender
+            $tahunCuti = $tanggalMulai->year;
+            $annualSummary = $this->annualUsageSummary($pegawai->id, $tahunCuti);
+            if ($annualSummary['is_exhausted']) {
+                $nextYear = $tahunCuti + 1;
+                throw ValidationException::withMessages([
+                    'tanggal_mulai' => "Akumulasi cuti Anda pada tahun {$tahunCuti} sudah mencapai batas maksimal ".self::MAX_ANNUAL_CUTI_HARI." hari. Anda tidak dapat mengajukan cuti lagi dan harus menunggu tahun {$nextYear}.",
+                ]);
+            }
+
+            if (($annualSummary['terpakai'] + $lamaCuti) > self::MAX_ANNUAL_CUTI_HARI) {
+                throw ValidationException::withMessages([
+                    'tanggal_selesai' => "Pengajuan {$lamaCuti} hari ini melebihi batas maksimal ".self::MAX_ANNUAL_CUTI_HARI." hari/tahun (terakumulasi {$annualSummary['terpakai']}/".self::MAX_ANNUAL_CUTI_HARI." hari pada tahun {$tahunCuti}, sisa {$annualSummary['sisa']} hari).",
                 ]);
             }
 

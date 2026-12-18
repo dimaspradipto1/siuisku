@@ -13,7 +13,8 @@
           </nav>
         </div>
         @if ($pegawai)
-          <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addPengajuanModal">
+          @php($cutiExhausted = $tipe === 'cuti' && ! empty($cutiSummary['is_exhausted']))
+          <button type="button" class="btn btn-success btn-sm" @if ($cutiExhausted) disabled title="Kuota cuti tahun {{ $cutiSummary['tahun'] }} sudah habis (12/12 hari)" @else data-bs-toggle="modal" data-bs-target="#addPengajuanModal" @endif>
             <i class="fa-solid fa-plus me-1"></i>Ajukan {{ ucfirst($tipe) }}
           </button>
         @endif
@@ -22,18 +23,80 @@
       @if (session('success'))<div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>@endif
       @if ($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
 
+      @if ($tipe === 'cuti' && ! empty($cutiSummary))
+        <div class="row g-3 mb-3">
+          <div class="col-md-4 col-sm-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body d-flex align-items-center justify-content-between p-3">
+                <div>
+                  <div class="text-muted text-uppercase fw-semibold" style="font-size: 11px;">Kuota Cuti Tahun {{ $cutiSummary['tahun'] }}</div>
+                  <div class="fs-5 fw-bold text-primary mt-1">{{ $cutiSummary['maksimal'] }} Hari</div>
+                  <div class="text-muted" style="font-size: 11px;">Batas maksimal terakumulasi / tahun</div>
+                </div>
+                <div class="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 42px; height: 42px; font-size: 18px;">
+                  <i class="bi bi-calendar-range"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 col-sm-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body d-flex align-items-center justify-content-between p-3">
+                <div>
+                  <div class="text-muted text-uppercase fw-semibold" style="font-size: 11px;">Terakumulasi Tahun {{ $cutiSummary['tahun'] }}</div>
+                  <div class="fs-5 fw-bold text-warning mt-1">{{ $cutiSummary['terpakai'] }} Hari</div>
+                  <div class="text-muted" style="font-size: 11px;">{{ $cutiSummary['jumlah_pengajuan'] }} pengajuan (diajukan &amp; disetujui)</div>
+                </div>
+                <div class="rounded-3 d-flex align-items-center justify-content-center bg-warning-subtle text-warning" style="width: 42px; height: 42px; font-size: 18px;">
+                  <i class="bi bi-hourglass-split"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 col-sm-12">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body d-flex align-items-center justify-content-between p-3">
+                <div>
+                  <div class="text-muted text-uppercase fw-semibold" style="font-size: 11px;">Sisa Kuota Tahun {{ $cutiSummary['tahun'] }}</div>
+                  <div class="fs-5 fw-bold {{ $cutiSummary['is_exhausted'] ? 'text-danger' : 'text-success' }} mt-1">{{ $cutiSummary['sisa'] }} Hari</div>
+                  <div class="text-muted" style="font-size: 11px;">{{ $cutiSummary['is_exhausted'] ? 'Menunggu tahun ' . ($cutiSummary['tahun'] + 1) : 'Masih dapat diajukan' }}</div>
+                </div>
+                <div class="rounded-3 d-flex align-items-center justify-content-center {{ $cutiSummary['is_exhausted'] ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success' }}" style="width: 42px; height: 42px; font-size: 18px;">
+                  <i class="bi {{ $cutiSummary['is_exhausted'] ? 'bi-lock-fill' : 'bi-check2-circle' }}"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        @if ($cutiSummary['is_exhausted'])
+          <div class="alert alert-warning border-0 shadow-sm small mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            Akumulasi cuti Anda pada tahun <strong>{{ $cutiSummary['tahun'] }}</strong> sudah mencapai batas maksimal <strong>{{ $cutiSummary['maksimal'] }} hari</strong>. Anda tidak dapat mengajukan cuti lagi dan harus menunggu tahun <strong>{{ $cutiSummary['tahun'] + 1 }}</strong>.
+          </div>
+        @endif
+      @endif
+
       <div class="card border-top border-success">
         <div class="card-body">
           <div class="table-responsive">
             <table class="table table-striped table-sm align-middle" style="font-size: 12px;">
               <thead class="table-light">
-                <tr><th>Jenis {{ ucfirst($tipe) }}</th><th>Tanggal</th><th>Alasan / Keperluan</th><th>Dokumen PDF</th><th>Status</th></tr>
+                <tr>
+                  <th>Jenis {{ ucfirst($tipe) }}</th>
+                  <th>Tanggal</th>
+                  @if ($tipe === 'cuti')<th class="text-center">Durasi</th>@endif
+                  <th>Alasan / Keperluan</th>
+                  <th>Dokumen PDF</th>
+                  <th>Status</th>
+                </tr>
               </thead>
               <tbody>
                 @forelse ($items as $item)
                   <tr>
                     <td class="fw-semibold">{{ $tipe === 'cuti' ? ($item->jenisCuti?->nama ?: '-') : ($item->jenisIzin?->nama ?: '-') }}</td>
                     <td>{{ $item->tanggal_mulai?->format('d/m/Y') }} – {{ $item->tanggal_selesai?->format('d/m/Y') }}</td>
+                    @if ($tipe === 'cuti')<td class="text-center"><span class="badge bg-light text-dark border">{{ (int) ($item->lama_cuti ?? 0) }} hari</span></td>@endif
                     <td>{{ $tipe === 'cuti' ? ($item->keperluan ?: '-') : ($item->keterangan ?: '-') }}</td>
                     <td>
                       @if ($item->dokumen_path)
@@ -53,7 +116,7 @@
                     <td><span class="badge {{ $item->statusBadgeClass() }}">{{ $item->statusLabel() }}</span></td>
                   </tr>
                 @empty
-                  <tr><td colspan="5" class="text-center text-muted py-4">Belum ada pengajuan {{ $tipe }}.</td></tr>
+                  <tr><td colspan="{{ $tipe === 'cuti' ? 6 : 5 }}" class="text-center text-muted py-4">Belum ada pengajuan {{ $tipe }}.</td></tr>
                 @endforelse
               </tbody>
             </table>
@@ -149,7 +212,7 @@
       const errorEl = document.getElementById('dokumenPdfError');
       const dialogEl = document.getElementById('addPengajuanModalDialog');
       const addModalEl = document.getElementById('addPengajuanModal');
-      const MAX_BYTES = 20 * 1024 * 1024;
+      const MAX_BYTES = 10 * 1024 * 1024;
       let currentBlobUrl = null;
 
       function clearPreview(resetInput) {

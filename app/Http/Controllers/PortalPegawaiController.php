@@ -595,11 +595,12 @@ class PortalPegawaiController extends Controller
         return redirect()->back()->with('success', 'Absen pulang berhasil dicatat pukul '.substr($nowTime, 0, 5).' WIB.');
     }
 
-    public function cuti(Request $request): View
+    public function cuti(Request $request, PengajuanCutiService $pengajuanCutiService): View
     {
         $pegawai = $this->resolvePegawai($request);
         $items = collect();
         $jenisCutis = Schema::hasTable('jenis_cutis') ? JenisCuti::query()->orderBy('nama')->get() : collect();
+        $cutiSummary = null;
 
         if ($pegawai && Schema::hasTable('pengajuan_cutis')) {
             $items = PengajuanCuti::query()
@@ -607,6 +608,8 @@ class PortalPegawaiController extends Controller
                 ->where('pegawai_id', $pegawai->id)
                 ->latest('created_at')
                 ->get();
+
+            $cutiSummary = $pengajuanCutiService->annualUsageSummary($pegawai->id, (int) now('Asia/Jakarta')->year);
         }
 
         return view('layouts.pages.portal.cuti-izin', [
@@ -614,6 +617,7 @@ class PortalPegawaiController extends Controller
             'tipe' => 'cuti',
             'items' => $items,
             'jenisOptions' => $jenisCutis,
+            'cutiSummary' => $cutiSummary,
         ]);
     }
 
@@ -641,13 +645,14 @@ class PortalPegawaiController extends Controller
 
         if ($periodeCutiId === null) {
             $tahun = \Carbon\Carbon::parse($validated['tanggal_mulai'])->year;
-            $periodeCutiId = PeriodeCuti::query()->orderByDesc('id')->value('id')
-                ?? PeriodeCuti::create([
-                    'kode' => 'PC-'.$tahun,
+            $periodeCutiId = PeriodeCuti::firstOrCreate(
+                ['kode' => 'PC-'.$tahun],
+                [
                     'nama' => 'Periode Cuti '.$tahun,
                     'tanggal_mulai' => "{$tahun}-01-01",
                     'tanggal_selesai' => "{$tahun}-12-31",
-                ])->id;
+                ]
+            )->id;
         }
 
         $dokumenPath = $request->hasFile('dokumen')
