@@ -30,9 +30,16 @@ class JenisIzinController extends Controller
     public function store(JenisIzinRequest $request)
     {
         $validated = $request->validated();
-        $validated['kode'] = strtoupper(trim($validated['kode']));
+        $rawKode = trim((string) ($validated['kode'] ?? ''));
+        if ($rawKode === '') {
+            $next = (int) JenisIzin::max('id') + 1;
+            do {
+                $rawKode = 'IZ'.str_pad((string) $next++, 3, '0', STR_PAD_LEFT);
+            } while (JenisIzin::where('kode', $rawKode)->exists());
+        }
+        $validated['kode'] = strtoupper($rawKode);
         $validated['nama'] = trim($validated['nama']);
-        $validated['jenis_kehadiran_id'] = $validated['jenis_kehadiran_id'] ?: null;
+        $validated['jenis_kehadiran_id'] = ($validated['jenis_kehadiran_id'] ?? null) ?: null;
         $validated['maksimal_hari'] = isset($validated['maksimal_hari']) && $validated['maksimal_hari'] !== ''
             ? (int) $validated['maksimal_hari']
             : null;
@@ -61,13 +68,18 @@ class JenisIzinController extends Controller
     public function update(JenisIzinRequest $request, JenisIzin $jenisIzin)
     {
         $validated = $request->validated();
-        $validated['kode'] = strtoupper(trim($validated['kode']));
+        $rawKode = trim((string) ($validated['kode'] ?? ''));
+        $validated['kode'] = $rawKode !== '' ? strtoupper($rawKode) : $jenisIzin->kode;
         $validated['nama'] = trim($validated['nama']);
-        $validated['jenis_kehadiran_id'] = $validated['jenis_kehadiran_id'] ?: null;
+        $validated['jenis_kehadiran_id'] = array_key_exists('jenis_kehadiran_id', $validated)
+            ? (($validated['jenis_kehadiran_id'] ?? null) ?: null)
+            : $jenisIzin->jenis_kehadiran_id;
         $validated['maksimal_hari'] = isset($validated['maksimal_hari']) && $validated['maksimal_hari'] !== ''
             ? (int) $validated['maksimal_hari']
             : null;
-        $validated['potong_cuti'] = $request->boolean('potong_cuti');
+        $validated['potong_cuti'] = $request->has('potong_cuti')
+            ? $request->boolean('potong_cuti')
+            : (bool) $jenisIzin->potong_cuti;
 
         $jenisIzin->update($validated);
 

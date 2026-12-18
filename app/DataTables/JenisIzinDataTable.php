@@ -22,7 +22,9 @@ class JenisIzinDataTable extends DataTable
                 return $item->jenisKehadiran ? e($item->jenisKehadiran->nama) : '<span class="text-muted">-</span>';
             })
             ->editColumn('maksimal_hari', function (JenisIzin $item) {
-                return $item->maksimal_hari !== null ? (string) $item->maksimal_hari : '';
+                return $item->maksimal_hari !== null
+                    ? '<span class="badge bg-primary-subtle text-primary px-2 py-1">' . (int) $item->maksimal_hari . ' hari</span>'
+                    : '<span class="text-muted">Tanpa batas</span>';
             })
             ->editColumn('potong_cuti', function (JenisIzin $item) {
                 if ($item->potong_cuti) {
@@ -64,7 +66,7 @@ class JenisIzinDataTable extends DataTable
                     </div>
                 ';
             })
-            ->rawColumns(['kode', 'status_presensi', 'potong_cuti', 'action'])
+            ->rawColumns(['kode', 'status_presensi', 'maksimal_hari', 'potong_cuti', 'action'])
             ->setRowId('id');
     }
 
@@ -112,32 +114,19 @@ class JenisIzinDataTable extends DataTable
                 ->title('No')
                 ->searchable(false)
                 ->orderable(false)
-                ->width(50)
+                ->width(55)
                 ->addClass('text-center'),
-            Column::make('kode')
-                ->title('Kode')
-                ->width(85)
-                ->addClass('text-center text-nowrap'),
             Column::make('nama')
-                ->title('Jenis Izin'),
-            Column::computed('status_presensi')
-                ->title('Status Presensi')
-                ->searchable(false)
-                ->orderable(false)
-                ->width(190),
+                ->title('Nama Izin'),
             Column::make('maksimal_hari')
-                ->title('Maksimal (hari)')
-                ->width(115)
+                ->title('Batas Izin (Hari)')
+                ->width(160)
                 ->addClass('text-center text-nowrap'),
-            Column::make('potong_cuti')
-                ->title('Potong Cuti')
-                ->width(95)
-                ->addClass('text-center'),
             Column::computed('action')
                 ->title('Aksi')
                 ->exportable(false)
                 ->printable(false)
-                ->width(105)
+                ->width(110)
                 ->addClass('text-center text-nowrap'),
         ];
     }

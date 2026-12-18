@@ -20,14 +20,14 @@ class JenisIzinRequest extends FormRequest
 
         return [
             'kode' => [
-                'required',
+                'nullable',
                 'string',
                 'max:10',
                 Rule::unique('jenis_izins', 'kode')->ignore($id),
             ],
             'nama' => ['required', 'string', 'max:150'],
             'jenis_kehadiran_id' => ['nullable', 'integer', 'exists:jenis_kehadirans,id'],
-            'maksimal_hari' => ['nullable', 'integer', 'min:0', 'max:365'],
+            'maksimal_hari' => ['nullable', 'integer', 'min:1', 'max:365'],
             'potong_cuti' => ['nullable', 'boolean'],
         ];
     }
@@ -35,14 +35,13 @@ class JenisIzinRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'kode.required' => 'Kode jenis izin wajib diisi.',
             'kode.max' => 'Kode maksimal 10 karakter.',
             'kode.unique' => 'Kode jenis izin sudah terdaftar.',
-            'nama.required' => 'Nama jenis izin wajib diisi.',
-            'nama.max' => 'Nama jenis izin maksimal 150 karakter.',
+            'nama.required' => 'Nama izin wajib diisi.',
+            'nama.max' => 'Nama izin maksimal 150 karakter.',
             'jenis_kehadiran_id.exists' => 'Status presensi tidak valid.',
-            'maksimal_hari.integer' => 'Maksimal hari harus berupa angka.',
-            'maksimal_hari.min' => 'Maksimal hari minimal 0.',
+            'maksimal_hari.integer' => 'Batas izin (hari) harus berupa angka.',
+            'maksimal_hari.min' => 'Batas izin minimal 1 hari.',
         ];
     }
 }

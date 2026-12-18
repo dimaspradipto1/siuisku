@@ -136,8 +136,12 @@
             <div class="modal-body">
               <div class="mb-2">
                 <label class="form-label">Jenis {{ ucfirst($tipe) }}</label>
-                <select name="{{ $tipe === 'cuti' ? 'jenis_cuti_id' : 'jenis_izin_id' }}" class="form-select form-select-sm" required>
-                  @foreach ($jenisOptions as $opt)<option value="{{ $opt->id }}">{{ $opt->nama }}</option>@endforeach
+                <select id="portalJenisPengajuanSelect" name="{{ $tipe === 'cuti' ? 'jenis_cuti_id' : 'jenis_izin_id' }}" class="form-select form-select-sm" required>
+                  @foreach ($jenisOptions as $opt)
+                    <option value="{{ $opt->id }}" @if ($tipe === 'izin') data-maks-hari="{{ $opt->maksimal_hari ?? '' }}" @endif>
+                      {{ $opt->nama }}@if ($tipe === 'izin' && $opt->maksimal_hari) (Maks. {{ $opt->maksimal_hari }} hari)@endif
+                    </option>
+                  @endforeach
                 </select>
               </div>
               <div class="row g-2 mb-2">
@@ -155,6 +159,18 @@
                     <strong id="cutiLiveSisa">{{ $cutiSummary['sisa'] }} hari</strong>
                   </div>
                   <div id="cutiLiveWarning" class="text-danger fw-semibold mt-1 d-none" style="font-size: 11.5px;"></div>
+                </div>
+              @elseif ($tipe === 'izin')
+                <div id="izinLiveQuotaBox" class="p-2 px-3 rounded-3 border bg-light mb-2 d-none" style="font-size: 12px;">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-muted">Durasi Pengajuan Izin:</span>
+                    <strong class="text-primary" id="izinLiveDurasi">0 hari</strong>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center mt-1">
+                    <span class="text-muted">Batas Maksimal Jenis Izin:</span>
+                    <strong id="izinLiveBatas">Tanpa batas</strong>
+                  </div>
+                  <div id="izinLiveWarning" class="text-danger fw-semibold mt-1 d-none" style="font-size: 11.5px;"></div>
                 </div>
               @endif
               <div class="mb-2"><label class="form-label">Alasan</label><textarea name="alasan" class="form-control form-control-sm" rows="3" required></textarea></div>
@@ -303,8 +319,62 @@
             tglSelesaiEl.value = this.value;
           }
           updateLiveQuota();
+          updateIzinLiveQuota();
         });
-        tglSelesaiEl.addEventListener('change', updateLiveQuota);
+        tglSelesaiEl.addEventListener('change', function () {
+          updateLiveQuota();
+          updateIzinLiveQuota();
+        });
+      }
+
+      // Live hitung durasi & batas maksimal hari untuk Pengajuan Izin
+      const jenisSelectEl = document.getElementById('portalJenisPengajuanSelect');
+      const izinBox = document.getElementById('izinLiveQuotaBox');
+      const izinDurasiEl = document.getElementById('izinLiveDurasi');
+      const izinBatasEl = document.getElementById('izinLiveBatas');
+      const izinWarnEl = document.getElementById('izinLiveWarning');
+
+      function updateIzinLiveQuota() {
+        if (!izinBox || !tglMulaiEl || !tglSelesaiEl || !jenisSelectEl) return;
+        const startVal = tglMulaiEl.value;
+        const endVal = tglSelesaiEl.value;
+        if (!startVal || !endVal) {
+          izinBox.classList.add('d-none');
+          if (submitBtn) submitBtn.disabled = false;
+          return;
+        }
+
+        izinBox.classList.remove('d-none');
+        const s = new Date(startVal + 'T00:00:00');
+        const e = new Date(endVal + 'T00:00:00');
+        const durasi = (!isNaN(s.getTime()) && !isNaN(e.getTime()) && e >= s)
+          ? Math.round((e - s) / 86400000) + 1
+          : 0;
+        const opt = jenisSelectEl.options[jenisSelectEl.selectedIndex];
+        const maxHariRaw = opt ? opt.getAttribute('data-maks-hari') : '';
+        const maxHari = maxHariRaw ? parseInt(maxHariRaw, 10) : null;
+
+        if (izinDurasiEl) izinDurasiEl.textContent = durasi + ' hari';
+        if (izinBatasEl) {
+          izinBatasEl.textContent = maxHari ? ('Maks. ' + maxHari + ' hari') : 'Tanpa batas';
+          izinBatasEl.className = (maxHari && durasi > maxHari) ? 'text-danger' : 'text-success';
+        }
+
+        let warnMsg = '';
+        if (endVal < startVal) {
+          warnMsg = 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.';
+        } else if (maxHari && durasi > maxHari) {
+          warnMsg = `Durasi izin (${durasi} hari) melebihi batas maksimal ${maxHari} hari untuk jenis izin ini.`;
+        }
+        if (izinWarnEl) {
+          izinWarnEl.textContent = warnMsg;
+          izinWarnEl.classList.toggle('d-none', warnMsg === '');
+        }
+        if (submitBtn) submitBtn.disabled = warnMsg !== '';
+      }
+
+      if (jenisSelectEl && izinBox) {
+        jenisSelectEl.addEventListener('change', updateIzinLiveQuota);
       }
 
       function clearPreview(resetInput) {

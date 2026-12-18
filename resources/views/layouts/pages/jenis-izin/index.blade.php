@@ -167,21 +167,13 @@
         tr.innerHTML = `
           <td class="text-center text-muted"><i class="bi bi-plus-circle"></i></td>
           <td>
-            <input type="text" name="kode" form="inlineCreateIzinForm" class="form-control form-control-sm text-uppercase" placeholder="Contoh: 010" maxlength="10" required>
+            <input type="text" name="nama" form="inlineCreateIzinForm" class="form-control form-control-sm" placeholder="Contoh: Izin Sakit / Izin Urusan Keluarga" maxlength="150" required>
           </td>
           <td>
-            <input type="text" name="nama" form="inlineCreateIzinForm" class="form-control form-control-sm" placeholder="Contoh: Izin Umrah" maxlength="150" required>
-          </td>
-          <td>
-            <select name="jenis_kehadiran_id" form="inlineCreateIzinForm" class="form-select form-select-sm">
-              ${buildStatusOptionsHtml(statusIdVal)}
-            </select>
-          </td>
-          <td>
-            <input type="number" min="0" max="365" name="maksimal_hari" form="inlineCreateIzinForm" class="form-control form-control-sm text-center" placeholder="Opsional">
-          </td>
-          <td class="text-center">
-            <input type="checkbox" name="potong_cuti" value="1" form="inlineCreateIzinForm" class="form-check-input">
+            <div class="input-group input-group-sm">
+              <input type="number" min="1" max="365" name="maksimal_hari" form="inlineCreateIzinForm" class="form-control text-center" placeholder="Contoh: 3">
+              <span class="input-group-text">hari</span>
+            </div>
           </td>
           <td class="text-center text-nowrap">
             <div class="d-inline-flex align-items-center justify-content-center gap-1">
@@ -197,17 +189,11 @@
 
         tbody.prepend(tr);
 
-        const kodeInput = tr.querySelector('input[name="kode"]');
         const namaInput = tr.querySelector('input[name="nama"]');
-        const statusSelect = tr.querySelector('select[name="jenis_kehadiran_id"]');
         const maxInput = tr.querySelector('input[name="maksimal_hari"]');
-        const potongInput = tr.querySelector('input[name="potong_cuti"]');
-        if (kodeInput) kodeInput.value = kodeVal;
         if (namaInput) namaInput.value = namaVal;
-        if (statusSelect) statusSelect.value = statusIdVal;
         if (maxInput) maxInput.value = maxVal;
-        if (potongInput) potongInput.checked = potongVal;
-        kodeInput?.focus();
+        namaInput?.focus();
 
         tr.querySelector('#btnCancelInlineCreateIzin')?.addEventListener('click', removeCreateRow);
       }
@@ -243,21 +229,14 @@
         tr.innerHTML = `
           <td class="text-center">${rowNo}</td>
           <td>
-            <input type="text" name="kode" form="inlineEditIzinForm" class="form-control form-control-sm text-uppercase" maxlength="10" required>
-          </td>
-          <td>
+            <input type="hidden" name="kode" form="inlineEditIzinForm">
             <input type="text" name="nama" form="inlineEditIzinForm" class="form-control form-control-sm" maxlength="150" required>
           </td>
           <td>
-            <select name="jenis_kehadiran_id" form="inlineEditIzinForm" class="form-select form-select-sm">
-              ${buildStatusOptionsHtml(statusId)}
-            </select>
-          </td>
-          <td>
-            <input type="number" min="0" max="365" name="maksimal_hari" form="inlineEditIzinForm" class="form-control form-control-sm text-center" placeholder="Opsional">
-          </td>
-          <td class="text-center">
-            <input type="checkbox" name="potong_cuti" value="1" form="inlineEditIzinForm" class="form-check-input">
+            <div class="input-group input-group-sm">
+              <input type="number" min="1" max="365" name="maksimal_hari" form="inlineEditIzinForm" class="form-control text-center" placeholder="Tanpa batas">
+              <span class="input-group-text">hari</span>
+            </div>
           </td>
           <td class="text-center text-nowrap">
             <div class="d-inline-flex align-items-center justify-content-center gap-1">
@@ -273,15 +252,11 @@
 
         const kodeInput = tr.querySelector('input[name="kode"]');
         const namaInput = tr.querySelector('input[name="nama"]');
-        const statusSelect = tr.querySelector('select[name="jenis_kehadiran_id"]');
         const maxInput = tr.querySelector('input[name="maksimal_hari"]');
-        const potongInput = tr.querySelector('input[name="potong_cuti"]');
         if (kodeInput) kodeInput.value = kode;
         if (namaInput) namaInput.value = nama;
-        if (statusSelect) statusSelect.value = statusId;
         if (maxInput) maxInput.value = maxHari;
-        if (potongInput) potongInput.checked = potong;
-        kodeInput?.focus();
+        namaInput?.focus();
 
         tr.querySelector('.btn-cancel-inline-edit')?.addEventListener('click', cancelActiveEdit);
       });
