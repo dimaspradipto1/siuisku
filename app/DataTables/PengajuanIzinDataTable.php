@@ -28,7 +28,7 @@ class PengajuanIzinDataTable extends DataTable
             ->editColumn('keterangan', fn (PengajuanIzin $pengajuan): string => str($pengajuan->keterangan)->limit(70)->toString())
             ->editColumn('lama_izin', fn (PengajuanIzin $pengajuan): string => $pengajuan->lama_izin.' Hari')
             ->editColumn('status', fn (PengajuanIzin $pengajuan): string => '<span class="badge '.$pengajuan->statusBadgeClass().'">'.$pengajuan->statusLabel().'</span>')
-            ->editColumn('created_at', fn (PengajuanIzin $pengajuan): string => $pengajuan->created_at?->format('d M Y') ?? '-')
+            ->editColumn('created_at', fn (PengajuanIzin $pengajuan): string => $pengajuan->created_at?->locale('id')->translatedFormat('d M Y') ?? '-')
             ->addColumn('select', function (PengajuanIzin $pengajuan): string {
                 if (
                     $pengajuan->status !== PengajuanIzin::STATUS_DIAJUKAN
@@ -46,7 +46,7 @@ class PengajuanIzinDataTable extends DataTable
                     'approver' => $log->approver?->name ?? '-',
                     'action' => ucfirst((string) $log->action),
                     'catatan' => $log->catatan ?: '-',
-                    'acted_at' => $log->acted_at?->format('d M Y H:i') ?? '-',
+                    'acted_at' => $log->acted_at?->locale('id')->translatedFormat('d M Y H:i') ?? '-',
                 ])->values()->all();
 
                 $details = [
@@ -54,8 +54,8 @@ class PengajuanIzinDataTable extends DataTable
                     'data-nama' => $pengajuan->nama_pegawai,
                     'data-unit' => $pengajuan->unit_kerja,
                     'data-jenis' => $pengajuan->jenis_izin,
-                    'data-mulai' => $pengajuan->tanggal_mulai?->format('d M Y'),
-                    'data-selesai' => $pengajuan->tanggal_selesai?->format('d M Y'),
+                    'data-mulai' => $pengajuan->tanggal_mulai?->locale('id')->translatedFormat('d F Y'),
+                    'data-selesai' => $pengajuan->tanggal_selesai?->locale('id')->translatedFormat('d F Y'),
                     'data-lama' => $pengajuan->lama_izin.' Hari Kalender',
                     'data-keterangan' => $pengajuan->keterangan,
                     'data-status' => $pengajuan->statusLabel(),
