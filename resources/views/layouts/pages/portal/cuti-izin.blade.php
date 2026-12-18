@@ -137,6 +137,7 @@
               <div class="mb-2">
                 <label class="form-label">Jenis {{ ucfirst($tipe) }}</label>
                 <select id="portalJenisPengajuanSelect" name="{{ $tipe === 'cuti' ? 'jenis_cuti_id' : 'jenis_izin_id' }}" class="form-select form-select-sm" required>
+                  <option value="" selected disabled>-- Pilih Jenis {{ ucfirst($tipe) }} --</option>
                   @foreach ($jenisOptions as $opt)
                     <option value="{{ $opt->id }}" @if ($tipe === 'izin') data-maks-hari="{{ $opt->maksimal_hari ?? '' }}" @endif>
                       {{ $opt->nama }}@if ($tipe === 'izin' && $opt->maksimal_hari) (Maks. {{ $opt->maksimal_hari }} hari)@endif
