@@ -439,10 +439,9 @@
       <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
         <div class="modal-header bg-primary text-white py-3">
           <div>
-            <h5 class="modal-title fs-6 fw-bold mb-0"><i class="bi bi-calendar-check me-2"></i>Detail Kehadiran</h5>
-            <div class="small opacity-75" id="modalDateLabel">-</div>
+            <h5 class="modal-title fs-6 fw-bold mb-0 text-white" style="color: #ffffff !important;"><i class="bi bi-calendar-check me-2"></i>Detail Kehadiran</h5>
+            <div class="small text-white opacity-75" id="modalDateLabel">-</div>
           </div>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
         </div>
         <div class="modal-body p-4">
           <div class="d-flex justify-content-between align-items-center mb-3">
