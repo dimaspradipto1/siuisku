@@ -77,4 +77,64 @@ class PegawaiNormalizationTest extends TestCase
         // User name also formatted
         $this->assertSame('Dr. Muhammad Ropianto, M.Kom.', $user->refresh()->name);
     }
+
+    public function test_sync_users_achieves_one_to_one_parity_with_default_password(): void
+    {
+        $this->seed(\Database\Seeders\HakAksesSeeder::class);
+
+        // System account (should NOT get a Pegawai row)
+        User::create([
+            'name' => 'Super Admin',
+            'username' => 'superadmin',
+            'email' => 'superadmin@uis.ac.id',
+            'roles' => 'super_admin',
+            'password' => 'secret123',
+        ]);
+
+        // Unlinked User + unlinked Pegawai with slight spelling variance (should LINK)
+        $uRahman = User::create([
+            'name' => 'Rahman Syaputra, S.Sos., M.Si.',
+            'username' => 'rahman',
+            'email' => 'rahman@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'existingpass',
+        ]);
+        $pRahman = Pegawai::create([
+            'nip' => '7771019688',
+            'nama' => 'Rahman Syahputra',
+        ]);
+
+        // Unlinked Pegawai with no user yet (should CREATE user with password = 'password')
+        $pBaru = Pegawai::create([
+            'nip' => '7770812538',
+            'nama' => 'Sudianto',
+        ]);
+
+        // Unlinked non-system User with no pegawai yet (should CREATE pegawai)
+        $uDeza = User::create([
+            'name' => 'Deza Zalia Permata Dewi, S.Pd.',
+            'username' => 'deza_zalia',
+            'email' => 'deza.zalia@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'existingpass',
+        ]);
+
+        $this->artisan('pegawai:remove-duplicate', ['--sync-users' => true])->assertSuccessful();
+
+        // 1. Linked Rahman
+        $this->assertSame($uRahman->id, $pRahman->refresh()->user_id);
+
+        // 2. Created User for Sudianto with password 'password'
+        $pBaru->refresh();
+        $this->assertNotNull($pBaru->user_id);
+        $createdUser = User::findOrFail($pBaru->user_id);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('password', $createdUser->password));
+
+        // 3. Created Pegawai for Deza
+        $this->assertDatabaseHas('pegawais', ['user_id' => $uDeza->id]);
+
+        // 4. Superadmin still has no Pegawai row; 0 unlinked pegawais remain
+        $this->assertSame(0, Pegawai::whereNull('user_id')->count());
+        $this->assertDatabaseMissing('pegawais', ['user_id' => User::where('username', 'superadmin')->value('id')]);
+    }
 }
