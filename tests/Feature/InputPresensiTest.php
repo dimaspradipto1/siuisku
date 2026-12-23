@@ -82,7 +82,7 @@ class InputPresensiTest extends TestCase
             ->assertJsonPath('data.0.nip', '1027108604')
             ->assertJsonPath('data.0.jam_datang', '08:12')
             ->assertJsonPath('data.0.jam_pulang', '16:00')
-            ->assertJsonPath('data.0.jabatan', 'Staf');
+            ->assertJsonPath('data.0.jabatan', null);
 
         $this->assertStringContainsString('Hadir', $response->json('data.0.status'));
         $this->assertStringContainsString('Sidik Jari', $response->json('data.0.verifikasi'));

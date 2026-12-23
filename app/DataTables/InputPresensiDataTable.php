@@ -128,12 +128,17 @@ class InputPresensiDataTable extends DataTable
             ->selectRaw('MIN(jam_absensi) AS jam_datang')
             ->selectRaw('CASE WHEN COUNT(*) > 1 AND MAX(jam_absensi) <> MIN(jam_absensi) THEN MAX(jam_absensi) END AS jam_pulang')
             ->selectRaw('GROUP_CONCAT(DISTINCT verifikasi) AS verifikasi')
-            ->selectRaw('MAX(jabatan) AS jabatan')
-            ->selectRaw('MAX(kantor) AS kantor')
             ->selectRaw('COUNT(*) AS total_logs')
             ->whereDate('tanggal_absensi', $tanggal)
             ->whereNotNull('pegawai_id')
             ->groupBy('pegawai_id');
+
+        $otkJabatan = DB::table('user_roles')
+            ->join('jenis_jabatan_strukturals', 'jenis_jabatan_strukturals.id', '=', 'user_roles.jenis_jabatan_struktural_id')
+            ->select('user_roles.user_id')
+            ->selectRaw('MIN(jenis_jabatan_strukturals.nama) AS nama_jabatan_otk')
+            ->whereNotNull('user_roles.jenis_jabatan_struktural_id')
+            ->groupBy('user_roles.user_id');
 
         $manualPresensis = DB::table('presensi_harians')
             ->select([
@@ -155,7 +160,10 @@ class InputPresensiDataTable extends DataTable
 
         $query = $model->newQuery()
             ->leftJoin('unit_kerjas', 'unit_kerjas.id', '=', 'pegawais.unit_kerja_id')
+            ->leftJoin('jabatan_strukturals', 'jabatan_strukturals.id', '=', 'pegawais.jabatan_struktural_id')
             ->leftJoin('jabatan_fungsionals', 'jabatan_fungsionals.id', '=', 'pegawais.jabatan_fungsional_id')
+            ->leftJoin('klasifikasi_sdms', 'klasifikasi_sdms.id', '=', 'pegawais.klasifikasi_sdm_id')
+            ->leftJoinSub($otkJabatan, 'otk_jbt', fn ($join) => $join->on('otk_jbt.user_id', '=', 'pegawais.user_id'))
             ->leftJoinSub($manualPresensis, 'manual', fn ($join) => $join->on('manual.pegawai_id', '=', 'pegawais.id'))
             ->leftJoin('jenis_kehadirans as status_manual', 'status_manual.id', '=', 'manual.jenis_kehadiran_id')
             ->leftJoinSub($logs, 'logs', fn ($join) => $join->on('logs.pegawai_id', '=', 'pegawais.id'))
@@ -175,8 +183,8 @@ class InputPresensiDataTable extends DataTable
             ->selectRaw('COALESCE(manual.jam_datang, logs.jam_datang) AS jam_datang')
             ->selectRaw('COALESCE(manual.jam_pulang, logs.jam_pulang) AS jam_pulang')
             ->selectRaw('COALESCE(manual.verifikasi, logs.verifikasi) AS verifikasi')
-            ->selectRaw('COALESCE(manual.jabatan, logs.jabatan, jabatan_fungsionals.nama) AS jabatan')
-            ->selectRaw('COALESCE(manual.kantor, logs.kantor) AS kantor')
+            ->selectRaw('COALESCE(manual.jabatan, jabatan_strukturals.nama, otk_jbt.nama_jabatan_otk, jabatan_fungsionals.nama, klasifikasi_sdms.nama, unit_kerjas.nama) AS jabatan')
+            ->selectRaw('COALESCE(manual.kantor, unit_kerjas.nama) AS kantor')
             ->when(is_array($scopedUnitIds = auth()->user()?->scopedUnitKerjaIds()), function (QueryBuilder $query) use ($scopedUnitIds): void {
                 if ($scopedUnitIds === []) {
                     $query->whereRaw('1 = 0');
