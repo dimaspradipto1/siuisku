@@ -520,6 +520,12 @@
                   </ul>
               </li>
               <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('setting-kalender.*') ? 'active' : '' }}" href="{{ route('setting-kalender.index') }}">
+                      <span class="nav-icon"><i class="bi bi-calendar3"></i></span>
+                      <span class="nav-text">Setting Kalender</span>
+                  </a>
+              </li>
+              <li class="nav-item">
                   <a class="nav-link {{ request()->routeIs('jenis-izin.*') ? 'active' : '' }}" href="{{ route('jenis-izin.index') }}">
                       <span class="nav-icon"><i class="bi bi-calendar2-check"></i></span>
                       <span class="nav-text">Jenis Izin</span>

@@ -421,6 +421,9 @@ class PortalPegawaiController extends Controller
             }
         }
 
+        $viewMode = (string) $request->query('view', 'kalender');
+        $isYearly = $viewMode === 'tahunan';
+
         $byDate = [];
 
         if ($pegawaiIds !== [] && Schema::hasTable('presensi_harians')) {
@@ -428,7 +431,7 @@ class PortalPegawaiController extends Controller
                 ->with('jenisKehadiran:id,kode,nama')
                 ->whereIn('pegawai_id', $pegawaiIds)
                 ->whereYear('tanggal', $tahun)
-                ->whereMonth('tanggal', $bulan)
+                ->when(! $isYearly, fn ($q) => $q->whereMonth('tanggal', $bulan))
                 ->orderByDesc('tanggal')
                 ->get();
 
@@ -449,7 +452,7 @@ class PortalPegawaiController extends Controller
                 ->selectRaw('MAX(kantor) AS kantor')
                 ->whereIn('pegawai_id', $pegawaiIds)
                 ->whereYear('tanggal_absensi', $tahun)
-                ->whereMonth('tanggal_absensi', $bulan)
+                ->when(! $isYearly, fn ($q) => $q->whereMonth('tanggal_absensi', $bulan))
                 ->groupBy('tanggal_absensi')
                 ->orderByDesc('tanggal_absensi')
                 ->get();
@@ -470,24 +473,45 @@ class PortalPegawaiController extends Controller
             }
         }
 
-        // Ambil hari libur nasional & cuti/izin disetujui pada bulan ini untuk memperkaya kalender
-        $monthStart = \Carbon\Carbon::create($tahun, $bulan, 1)->startOfDay();
-        $monthEnd = (clone $monthStart)->endOfMonth();
+        // Ambil hari libur nasional & akademik serta cuti/izin disetujui sesuai rentang (bulanan / tahunan)
+        $rangeStart = $isYearly
+            ? \Carbon\Carbon::create($tahun, 1, 1)->startOfDay()
+            : \Carbon\Carbon::create($tahun, $bulan, 1)->startOfDay();
+        $rangeEnd = $isYearly
+            ? \Carbon\Carbon::create($tahun, 12, 31)->endOfDay()
+            : (clone $rangeStart)->endOfMonth();
+
         $holidayMap = [];
+        $holidayList = collect();
         if (Schema::hasTable('hari_liburs')) {
+            $hasKategori = Schema::hasColumn('hari_liburs', 'kategori');
+            $cols = $hasKategori
+                ? ['id', 'nama', 'kategori', 'tanggal_mulai', 'tanggal_selesai', 'keterangan']
+                : ['id', 'nama', 'tanggal_mulai', 'tanggal_selesai', 'keterangan'];
+
             $holidays = \App\Models\HariLibur::query()
-                ->whereDate('tanggal_mulai', '<=', $monthEnd->toDateString())
-                ->where(function ($q) use ($monthStart): void {
+                ->whereDate('tanggal_mulai', '<=', $rangeEnd->toDateString())
+                ->where(function ($q) use ($rangeStart): void {
                     $q->whereNull('tanggal_selesai')
-                        ->orWhereDate('tanggal_selesai', '>=', $monthStart->toDateString());
+                        ->orWhereDate('tanggal_selesai', '>=', $rangeStart->toDateString());
                 })
-                ->get(['nama', 'tanggal_mulai', 'tanggal_selesai']);
+                ->orderBy('tanggal_mulai')
+                ->get($cols);
+
+            $holidayList = $holidays;
 
             foreach ($holidays as $h) {
-                $s = \Carbon\Carbon::parse($h->tanggal_mulai)->max($monthStart);
-                $e = \Carbon\Carbon::parse($h->tanggal_selesai ?? $h->tanggal_mulai)->min($monthEnd);
+                $kat = $hasKategori ? ($h->kategori ?: 'nasional') : 'nasional';
+                $s = \Carbon\Carbon::parse($h->tanggal_mulai)->max($rangeStart);
+                $e = \Carbon\Carbon::parse($h->tanggal_selesai ?? $h->tanggal_mulai)->min($rangeEnd);
                 for ($d = $s->copy(); $d->lte($e); $d->addDay()) {
-                    $holidayMap[$d->toDateString()] = $h->nama ?: 'Hari Libur';
+                    $ds = $d->toDateString();
+                    if (! isset($holidayMap[$ds]) || $kat === 'nasional') {
+                        $holidayMap[$ds] = [
+                            'kategori' => $kat,
+                            'nama' => $h->nama ?: 'Hari Libur',
+                        ];
+                    }
                 }
             }
         }
@@ -498,12 +522,12 @@ class PortalPegawaiController extends Controller
                 ->with('jenisCuti:id,nama')
                 ->whereIn('pegawai_id', $pegawaiIds)
                 ->where('status', PengajuanCuti::STATUS_DISETUJUI)
-                ->whereDate('tanggal_mulai', '<=', $monthEnd->toDateString())
-                ->whereDate('tanggal_selesai', '>=', $monthStart->toDateString())
+                ->whereDate('tanggal_mulai', '<=', $rangeEnd->toDateString())
+                ->whereDate('tanggal_selesai', '>=', $rangeStart->toDateString())
                 ->get();
             foreach ($cutis as $c) {
-                $s = \Carbon\Carbon::parse($c->tanggal_mulai)->max($monthStart);
-                $e = \Carbon\Carbon::parse($c->tanggal_selesai)->min($monthEnd);
+                $s = \Carbon\Carbon::parse($c->tanggal_mulai)->max($rangeStart);
+                $e = \Carbon\Carbon::parse($c->tanggal_selesai)->min($rangeEnd);
                 for ($d = $s->copy(); $d->lte($e); $d->addDay()) {
                     $leaveMap[$d->toDateString()] = ['type' => 'cuti', 'label' => 'Cuti: '.($c->jenisCuti?->nama ?: 'Cuti')];
                 }
@@ -515,12 +539,12 @@ class PortalPegawaiController extends Controller
                 ->with('jenisIzin:id,nama')
                 ->whereIn('pegawai_id', $pegawaiIds)
                 ->where('status', PengajuanIzin::STATUS_DISETUJUI)
-                ->whereDate('tanggal_mulai', '<=', $monthEnd->toDateString())
-                ->whereDate('tanggal_selesai', '>=', $monthStart->toDateString())
+                ->whereDate('tanggal_mulai', '<=', $rangeEnd->toDateString())
+                ->whereDate('tanggal_selesai', '>=', $rangeStart->toDateString())
                 ->get();
             foreach ($izins as $iz) {
-                $s = \Carbon\Carbon::parse($iz->tanggal_mulai)->max($monthStart);
-                $e = \Carbon\Carbon::parse($iz->tanggal_selesai)->min($monthEnd);
+                $s = \Carbon\Carbon::parse($iz->tanggal_mulai)->max($rangeStart);
+                $e = \Carbon\Carbon::parse($iz->tanggal_selesai)->min($rangeEnd);
                 for ($d = $s->copy(); $d->lte($e); $d->addDay()) {
                     $leaveMap[$d->toDateString()] ??= ['type' => 'izin', 'label' => 'Izin: '.($iz->jenisIzin?->nama ?: 'Izin')];
                 }
@@ -535,9 +559,11 @@ class PortalPegawaiController extends Controller
             'presensis' => $presensis,
             'presensiByDate' => $byDate,
             'holidayMap' => $holidayMap,
+            'holidayList' => $holidayList,
             'leaveMap' => $leaveMap,
             'bulan' => $bulan,
             'tahun' => $tahun,
+            'viewMode' => $viewMode,
             'mode' => $request->query('mode', 'riwayat'),
         ]);
     }

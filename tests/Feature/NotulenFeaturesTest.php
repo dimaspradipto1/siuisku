@@ -185,4 +185,58 @@ class NotulenFeaturesTest extends TestCase
         Storage::disk('local')->assertMissing($storedPath);
         $this->assertDatabaseHas('sertifikasi_staffs', ['id' => $lokal->id]);
     }
+
+    public function test_setting_kalender_syncs_nasional_and_akademik_to_portal_yearly_and_monthly_calendar(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Kalender',
+            'username' => 'admin_kalender',
+            'email' => 'admin.kalender@uis.ac.id',
+            'roles' => 'admin',
+            'password' => 'password123',
+        ]);
+        $staff = User::create([
+            'name' => 'Staff Kalender',
+            'username' => 'staff_kalender',
+            'email' => 'staff.kalender@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+        Pegawai::create([
+            'user_id' => $staff->id,
+            'nip' => '20267709',
+            'nama' => 'Staff Kalender',
+        ]);
+
+        // Sync Libur Nasional 2026 + Tambah Libur Akademik di Referensi -> Setting Kalender
+        $this->actingAs($admin)
+            ->post(route('setting-kalender.sync-nasional'), ['tahun' => 2026])
+            ->assertRedirect(route('setting-kalender.index', ['tahun' => 2026]));
+
+        $this->actingAs($admin)
+            ->post(route('setting-kalender.store'), [
+                'kategori' => 'akademik',
+                'nama' => 'Libur Semester Ganjil',
+                'tanggal_mulai' => '2026-09-28',
+                'tanggal_selesai' => '2026-09-30',
+            ])
+            ->assertRedirect(route('setting-kalender.index', ['tahun' => 2026]));
+
+        // Portal Kehadiran Bulanan (September 2026) menampilkan Libur Akademik & modal static
+        $this->actingAs($staff)
+            ->get(route('portal.kehadiran', ['bulan' => 9, 'tahun' => 2026, 'view' => 'kalender']))
+            ->assertOk()
+            ->assertSee('SEPTEMBER')
+            ->assertSee('Libur Semester Ganjil')
+            ->assertSee('data-bs-backdrop="static"', false);
+
+        // Portal Kehadiran Tahunan (2026) menampilkan 12 bulan & Libur Nasional + Akademik
+        $this->actingAs($staff)
+            ->get(route('portal.kehadiran', ['tahun' => 2026, 'view' => 'tahunan']))
+            ->assertOk()
+            ->assertSee('JANUARI')
+            ->assertSee('DESEMBER')
+            ->assertSee('Hari Kemerdekaan Republik Indonesia')
+            ->assertSee('Libur Semester Ganjil');
+    }
 }

@@ -65,6 +65,7 @@ use App\Http\Controllers\RekapKehadiranController;
 use App\Http\Controllers\RiwayatPelanggaranController;
 use App\Http\Controllers\RiwayatPenghargaanController;
 use App\Http\Controllers\RumpunBidangIlmuController;
+use App\Http\Controllers\SettingKalenderController;
 use App\Http\Controllers\SettingKehadiranController;
 use App\Http\Controllers\SettingValidasiController;
 use App\Http\Controllers\ShiftKerjaController;
@@ -220,7 +221,15 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::resource('jenis-cuti', JenisCutiController::class)->except(['show']);
         Route::resource('jenis-izin', JenisIzinController::class)->except(['show']);
         Route::resource('jenis-hari', JenisHariController::class)->only(['index', 'update']);
-        Route::resource('hari-libur', HariLiburController::class)->except(['show']);
+        Route::middleware('permission:referensi.view')->prefix('referensi/setting-kalender')->name('setting-kalender.')->controller(SettingKalenderController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('permission:referensi.create')->name('store');
+        Route::post('sync-nasional', 'syncNasional')->middleware('permission:referensi.create')->name('sync-nasional');
+        Route::put('{hariLibur}', 'update')->middleware('permission:referensi.update')->name('update');
+        Route::delete('{hariLibur}', 'destroy')->middleware('permission:referensi.delete')->name('destroy');
+    });
+
+    Route::resource('hari-libur', HariLiburController::class)->except(['show']);
         Route::resource('jam-kerja', JamKerjaController::class)->except(['show']);
         Route::resource('agama', AgamaController::class)->except(['show']);
         Route::resource('bahasa', BahasaController::class)->except(['show']);
