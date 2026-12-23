@@ -221,6 +221,40 @@ class PayrollCalculationService
     }
 
     /**
+     * Hitung ulang otomatis seluruh item payroll pada periode yang belum Final/Dibayarkan
+     * setiap kali Profil Gaji Pegawai diubah oleh Admin/Super Admin/Keuangan.
+     */
+    public function recalculateOpenPeriodsForPegawai(int $pegawaiId): int
+    {
+        if (! Schema::hasTable('payroll_items') || ! Schema::hasTable('periode_payrolls')) {
+            return 0;
+        }
+
+        $openItems = PayrollItem::query()
+            ->with('periode')
+            ->where('pegawai_id', $pegawaiId)
+            ->whereHas('periode', fn ($q) => $q->whereNotIn('status', ['final', 'dibayarkan']))
+            ->get();
+
+        $recalculated = 0;
+        foreach ($openItems as $item) {
+            if (! $item->periode || $item->periode->isLocked()) {
+                continue;
+            }
+
+            $this->recalculateItem(
+                $item,
+                (int) $item->insentif,
+                (int) $item->potongan_lainnya,
+                $item->catatan,
+            );
+            $recalculated++;
+        }
+
+        return $recalculated;
+    }
+
+    /**
      * Finalize (lock) period and apply active loan installments atomically.
      */
     public function finalizePeriod(PeriodePayroll $periode): void

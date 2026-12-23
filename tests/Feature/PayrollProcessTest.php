@@ -208,6 +208,80 @@ class PayrollProcessTest extends TestCase
         $this->assertSame(4800000, $profileB->refresh()->gaji_pokok_override);
     }
 
+    public function test_updating_profile_auto_syncs_open_slip_and_shows_on_portal_profil_gaji_saya(): void
+    {
+        $this->seed(\Database\Seeders\PayrollMasterSeeder::class);
+        $admin = $this->createAdmin();
+
+        $staff = User::create([
+            'name' => 'Dr. Muhammad Ropianto, M.Kom.',
+            'username' => 'ropianto_sync_test',
+            'email' => 'ropianto.sync@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+        $pegawai = \App\Models\Pegawai::create([
+            'user_id' => $staff->id,
+            'nip' => '1014059002',
+            'nama' => 'Dr. Muhammad Ropianto, M.Kom.',
+            'email_perguruan_tinggi' => 'ropianto.sync@uis.ac.id',
+        ]);
+
+        $this->actingAs($admin)->post(route('payroll-profile.sync'))->assertRedirect();
+        $profile = \App\Models\PegawaiPayrollProfile::where('pegawai_id', $pegawai->id)->sole();
+
+        $openPeriode = \App\Models\PeriodePayroll::firstOrCreate(
+            ['kode' => '2026-12'],
+            [
+                'nama' => 'Desember 2026',
+                'bulan' => 12,
+                'tahun' => 2026,
+                'tanggal_mulai' => '2026-11-25',
+                'tanggal_selesai' => '2026-12-25',
+                'status' => 'draft',
+            ]
+        );
+        app(\App\Services\PayrollCalculationService::class)->generateForPeriod($openPeriode);
+
+        // Admin mengubah Basic Gaji menjadi Rp 9.500.000
+        $this->actingAs($admin)
+            ->put(route('payroll-profile.update', $profile), [
+                'jenjang_pendidikan' => 'S3',
+                'gaji_pokok_override' => 9500000,
+                'tmt_kerja' => '2020-01-01',
+                'status_pajak_id' => $profile->status_pajak_id,
+                'level_struktural_id' => $profile->level_struktural_id,
+                'sumber_dana_id' => $profile->sumber_dana_id,
+                'jumlah_anak' => 2,
+                'status_kawin' => 1,
+                'tunjangan_transport' => 200000,
+                'tunjangan_rumah' => 200000,
+                'potongan_infaq' => 0,
+                'ikut_bpjs' => 1,
+                'is_active' => 1,
+            ])
+            ->assertRedirect();
+
+        // Slip gaji pada periode terbuka (simulasi) otomatis terhitung ulang menjadi Rp 9.500.000
+        $item = \App\Models\PayrollItem::where('periode_payroll_id', $openPeriode->id)
+            ->where('pegawai_id', $pegawai->id)
+            ->sole();
+        $this->assertSame(9500000, (int) $item->gaji_pokok);
+
+        // Staff melihat Profil Gaji Saya & Slip Gaji Saya langsung tampil Rp 9.500.000
+        $this->actingAs($staff)
+            ->get(route('portal.profil-gaji'))
+            ->assertOk()
+            ->assertSee('Profil Gaji Saya')
+            ->assertSee('9.500.000')
+            ->assertSee('SK / Khusus');
+
+        $this->actingAs($staff)
+            ->get(route('portal.slip-gaji'))
+            ->assertOk()
+            ->assertSee(number_format((int) $item->take_home_pay, 0, ',', '.'));
+    }
+
     private function createAdmin(): User
     {
         return User::create([

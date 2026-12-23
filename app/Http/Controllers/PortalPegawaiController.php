@@ -15,6 +15,8 @@ use App\Models\JenisPinjaman;
 use App\Models\KeluargaPegawai;
 use App\Models\PayrollItem;
 use App\Models\Pegawai;
+use App\Models\PegawaiPayrollProfile;
+use App\Models\ParameterPayroll;
 use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\PeriodeCuti;
@@ -798,15 +800,54 @@ class PortalPegawaiController extends Controller
     // =========================================================================
     // PAYROLL SAYA (ESS — SELF SERVICE, STRICTLY SCOPED TO OWN PEGAWAI)
     // =========================================================================
+    public function profilGajiSaya(Request $request): View
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
+        $profile = null;
+        $basicGaji = null;
+        $param = Schema::hasTable('parameter_payrolls') ? ParameterPayroll::current() : null;
+
+        if ($pegawaiIds !== [] && Schema::hasTable('pegawai_payroll_profiles')) {
+            $profile = PegawaiPayrollProfile::query()
+                ->with([
+                    'pegawai.unitKerja:id,nama',
+                    'statusPajak:id,kode,nama,kategori_ter',
+                    'levelStruktural:id,level,nama,tunjangan_bulanan,koefisien_fungsional',
+                    'tunjanganFungsionalDosen:id,kode,nama,tunjangan_dasar',
+                    'sumberDana:id,kode,nama',
+                ])
+                ->whereIn('pegawai_id', $pegawaiIds)
+                ->orderByRaw('CASE WHEN gaji_pokok_override IS NOT NULL AND gaji_pokok_override > 0 THEN 0 ELSE 1 END')
+                ->orderByDesc('updated_at')
+                ->first();
+
+            if ($profile) {
+                $basicGaji = $profile->resolvedBasicGaji(
+                    now('Asia/Jakarta'),
+                    (int) ($param?->maks_masa_kerja_tahun ?? 30)
+                );
+            }
+        }
+
+        return view('layouts.pages.portal.profil-gaji', [
+            'pegawai' => $pegawai,
+            'profile' => $profile,
+            'basicGaji' => $basicGaji,
+            'param' => $param,
+        ]);
+    }
+
     public function slipGajiIndex(Request $request): View
     {
         $pegawai = $this->resolvePegawai($request);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
         $items = collect();
 
-        if ($pegawai && Schema::hasTable('payroll_items')) {
+        if ($pegawaiIds !== [] && Schema::hasTable('payroll_items')) {
             $items = PayrollItem::query()
                 ->with(['periode', 'sumberDana:id,kode,nama'])
-                ->where('pegawai_id', $pegawai->id)
+                ->whereIn('pegawai_id', $pegawaiIds)
                 ->join('periode_payrolls', 'periode_payrolls.id', '=', 'payroll_items.periode_payroll_id')
                 ->orderByDesc('periode_payrolls.tahun')
                 ->orderByDesc('periode_payrolls.bulan')
@@ -823,7 +864,8 @@ class PortalPegawaiController extends Controller
     public function slipGajiShow(Request $request, PayrollItem $item): View
     {
         $pegawai = $this->resolvePegawai($request);
-        abort_unless($pegawai !== null && (int) $item->pegawai_id === (int) $pegawai->id, 403, 'Anda hanya dapat melihat slip gaji milik sendiri.');
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
+        abort_unless(in_array((int) $item->pegawai_id, $pegawaiIds, true), 403, 'Anda hanya dapat melihat slip gaji milik sendiri.');
 
         $item->load(['periode', 'pegawai.bank', 'pegawai.jabatanStruktural', 'pegawai.klasifikasiSdm', 'pegawai.unitKerja', 'pegawai.user', 'sumberDana']);
 

@@ -149,6 +149,7 @@ class PayrollProcessController extends Controller
 
         try {
             $profile->update($payload);
+            $this->payrollService->recalculateOpenPeriodsForPegawai((int) $profile->pegawai_id);
         } catch (Throwable $e) {
             Log::error('Gagal memperbarui profil gaji pegawai: '.$e->getMessage());
 
@@ -157,7 +158,7 @@ class PayrollProcessController extends Controller
                 ->with('error', 'Profil gaji gagal disimpan karena kendala sistem. Pastikan migrasi database sudah dijalankan.');
         }
 
-        return back()->with('success', 'Profil gaji pegawai berhasil diperbarui.');
+        return back()->with('success', 'Profil gaji pegawai berhasil diperbarui dan disinkronkan ke data gaji aktif.');
     }
 
     public function profileBasicGajiTemplate(): StreamedResponse
@@ -294,8 +295,9 @@ class PayrollProcessController extends Controller
         $updated = 0;
         $resetToMkg = 0;
         $skipped = 0;
+        $affectedPegawaiIds = [];
 
-        DB::transaction(function () use ($rows, $nupIdx, $namaIdx, $gajiIdx, $byNip, $byCleanName, &$updated, &$resetToMkg, &$skipped): void {
+        DB::transaction(function () use ($rows, $nupIdx, $namaIdx, $gajiIdx, $byNip, $byCleanName, &$updated, &$resetToMkg, &$skipped, &$affectedPegawaiIds): void {
             for ($i = 1; $i < count($rows); $i++) {
                 $row = $rows[$i];
                 $rawGaji = trim((string) ($row[$gajiIdx] ?? ''));
@@ -318,6 +320,7 @@ class PayrollProcessController extends Controller
 
                 if (strtoupper($rawGaji) === 'MKG' || $rawGaji === '0') {
                     $profile->update(['gaji_pokok_override' => null]);
+                    $affectedPegawaiIds[] = (int) $profile->pegawai_id;
                     $resetToMkg++;
 
                     continue;
@@ -332,9 +335,14 @@ class PayrollProcessController extends Controller
                 }
 
                 $profile->update(['gaji_pokok_override' => $nominal]);
+                $affectedPegawaiIds[] = (int) $profile->pegawai_id;
                 $updated++;
             }
         });
+
+        foreach (array_values(array_unique($affectedPegawaiIds)) as $pegawaiId) {
+            $this->payrollService->recalculateOpenPeriodsForPegawai($pegawaiId);
+        }
 
         $parts = [];
         if ($updated > 0) {

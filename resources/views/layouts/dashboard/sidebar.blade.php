@@ -96,13 +96,14 @@
                   </ul>
               </li>
 
-              <li class="nav-item has-submenu {{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'active open' : '' }}">
-                  <a class="nav-link {{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('portal.profil-gaji*', 'portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'active open' : '' }}">
+                  <a class="nav-link {{ request()->routeIs('portal.profil-gaji*', 'portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('portal.profil-gaji*', 'portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="bi bi-wallet2"></i></span>
                       <span class="nav-text">Payroll Saya</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'show' : '' }}">
+                  <ul class="nav-submenu {{ request()->routeIs('portal.profil-gaji*', 'portal.slip-gaji*', 'portal.pinjaman*', 'portal.insentif*') ? 'show' : '' }}">
+                      <li><a class="nav-link {{ request()->routeIs('portal.profil-gaji*') ? 'active' : '' }}" href="{{ route('portal.profil-gaji') }}"><span class="nav-dot"></span>Profil Gaji Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.slip-gaji*') ? 'active' : '' }}" href="{{ route('portal.slip-gaji') }}"><span class="nav-dot"></span>Slip Gaji Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.insentif*') ? 'active' : '' }}" href="{{ route('portal.insentif') }}"><span class="nav-dot"></span>Insentif Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.pinjaman*') ? 'active' : '' }}" href="{{ route('portal.pinjaman') }}"><span class="nav-dot"></span>Pinjaman Saya</a></li>
@@ -199,6 +200,7 @@
                       <li><a class="nav-link {{ request()->routeIs('portal.biodata') ? 'active' : '' }}" href="{{ route('portal.biodata') }}"><span class="nav-dot"></span>Biodata Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.cuti*') ? 'active' : '' }}" href="{{ route('portal.cuti') }}"><span class="nav-dot"></span>Pengajuan Cuti Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.izin*') ? 'active' : '' }}" href="{{ route('portal.izin') }}"><span class="nav-dot"></span>Pengajuan Izin Saya</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.profil-gaji*') ? 'active' : '' }}" href="{{ route('portal.profil-gaji') }}"><span class="nav-dot"></span>Profil Gaji Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.slip-gaji*') ? 'active' : '' }}" href="{{ route('portal.slip-gaji') }}"><span class="nav-dot"></span>Slip Gaji Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.pinjaman*') ? 'active' : '' }}" href="{{ route('portal.pinjaman') }}"><span class="nav-dot"></span>Pinjaman Saya</a></li>
                   </ul>

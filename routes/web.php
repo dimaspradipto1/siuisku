@@ -543,6 +543,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::get('izin', 'izin')->name('izin');
         Route::post('izin', 'izinStore')->name('izin.store');
         Route::get('izin/{pengajuanIzin}/dokumen', 'izinDokumen')->name('izin.dokumen');
+        Route::get('profil-gaji', 'profilGajiSaya')->name('profil-gaji');
         Route::get('slip-gaji', 'slipGajiIndex')->name('slip-gaji');
         Route::get('slip-gaji/{item}', 'slipGajiShow')->name('slip-gaji.show');
         Route::get('pinjaman', 'pinjamanSaya')->name('pinjaman');
