@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Agama;
 use App\Models\Bank;
 use App\Models\DokumenInternal;
@@ -11,6 +12,7 @@ use App\Models\JatahCuti;
 use App\Models\JenisCuti;
 use App\Models\JenisIzin;
 use App\Models\JenisKehadiran;
+use App\Models\JenisPenghargaan;
 use App\Models\JenisPinjaman;
 use App\Models\KeluargaPegawai;
 use App\Models\PayrollItem;
@@ -33,7 +35,9 @@ use App\Models\RiwayatKlasifikasiSdm;
 use App\Models\RiwayatPangkat;
 use App\Models\RiwayatPegawai;
 use App\Models\RiwayatPekerjaan;
+use App\Models\RiwayatPelanggaran;
 use App\Models\RiwayatPendidikanFormal;
+use App\Models\RiwayatPenghargaan;
 use App\Models\StatusPernikahan;
 use App\Models\Suku;
 use App\Models\TahunInsentif;
@@ -1389,6 +1393,9 @@ class PortalPegawaiController extends Controller
 
         $sertifikasis = collect();
         $potongans = collect();
+        $penghargaans = collect();
+        $pelanggarans = collect();
+        $jenisPenghargaans = collect();
 
         if ($pegawai) {
             $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
@@ -1428,6 +1435,38 @@ class PortalPegawaiController extends Controller
                     'pekerjaan' => Schema::hasTable('riwayat_pekerjaans') ? RiwayatPekerjaan::where('pegawai_id', $pegawai->id)->latest('id')->get() : collect(),
                     default => Schema::hasTable('riwayat_pendidikan_formals') ? RiwayatPendidikanFormal::where('pegawai_id', $pegawai->id)->latest('id')->get() : collect(),
                 };
+            } elseif ($section === 'pengembangan') {
+                $rows = Schema::hasTable('riwayat_diklats')
+                    ? RiwayatDiklat::whereIn('pegawai_id', $pegawaiIds)->latest('id')->get()
+                    : collect();
+                if (Schema::hasTable('sertifikasi_staffs')) {
+                    $sertifikasis = SertifikasiStaff::query()
+                        ->whereIn('pegawai_id', $pegawaiIds)
+                        ->latest('id')
+                        ->get();
+                }
+            } elseif ($section === 'kompensasi') {
+                if (Schema::hasTable('riwayat_penghargaans')) {
+                    $penghargaans = RiwayatPenghargaan::query()
+                        ->with('jenisPenghargaan:id,nama')
+                        ->whereIn('pegawai_id', $pegawaiIds)
+                        ->latest('tanggal_penghargaan')
+                        ->latest('id')
+                        ->get();
+                }
+                if (Schema::hasTable('riwayat_pelanggarans')) {
+                    $pelanggarans = RiwayatPelanggaran::query()
+                        ->with('jenisPelanggaran:id,nama')
+                        ->whereIn('pegawai_id', $pegawaiIds)
+                        ->latest('tanggal_pelanggaran')
+                        ->latest('id')
+                        ->get();
+                }
+                if (Schema::hasTable('jenis_penghargaans')) {
+                    $jenisPenghargaans = JenisPenghargaan::query()
+                        ->orderBy('nama')
+                        ->get(['id', 'nama']);
+                }
             } elseif ($section === 'monitoring' && Schema::hasTable('riwayat_pegawais')) {
                 $rows = RiwayatPegawai::query()
                     ->with('jenisRiwayat:id,nama')
@@ -1444,6 +1483,8 @@ class PortalPegawaiController extends Controller
             $title = 'Klasifikasi Staff & Sertifikasi (BNSP / Lokal)';
         } elseif ($section === 'kepegawaian' && $sub === 'hubungan-kerja') {
             $title = 'Hubungan Kerja, Potongan & Sumbangan';
+        } elseif ($section === 'kompensasi') {
+            $title = 'Kompensasi (Prestasi / Penghargaan & Pelanggaran)';
         }
 
         return view('layouts.pages.portal.riwayat', [
@@ -1454,6 +1495,9 @@ class PortalPegawaiController extends Controller
             'rows' => $rows,
             'sertifikasis' => $sertifikasis,
             'potongans' => $potongans,
+            'penghargaans' => $penghargaans,
+            'pelanggarans' => $pelanggarans,
+            'jenisPenghargaans' => $jenisPenghargaans,
         ]);
     }
 
@@ -1526,6 +1570,136 @@ class PortalPegawaiController extends Controller
         return redirect()
             ->route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'klasifikasi'])
             ->with('success', 'Sertifikat berhasil dihapus.');
+    }
+
+    public function penghargaanStore(Request $request): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        abort_unless($pegawai !== null, 403, 'Akun Anda belum tertaut ke data pegawai.');
+
+        $validated = $request->validate([
+            'jenis_penghargaan_id' => ['required', 'integer', 'exists:jenis_penghargaans,id'],
+            'nama_penghargaan' => ['required', 'string', 'max:255'],
+            'tanggal_penghargaan' => ['required', 'date'],
+            'no_sk' => ['nullable', 'string', 'max:100'],
+            'tanggal_sk' => ['nullable', 'date'],
+            'keterangan' => ['nullable', 'string', 'max:1000'],
+            'file_penghargaan' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ], [
+            'jenis_penghargaan_id.required' => 'Jenis penghargaan wajib dipilih.',
+            'nama_penghargaan.required' => 'Nama prestasi / penghargaan wajib diisi.',
+            'tanggal_penghargaan.required' => 'Tanggal penghargaan wajib diisi.',
+            'file_penghargaan.mimes' => 'File bukti harus berformat PDF, JPG, atau PNG.',
+            'file_penghargaan.max' => 'Ukuran file bukti maksimal 5 MB.',
+        ]);
+
+        $filePath = null;
+        if ($request->hasFile('file_penghargaan')) {
+            $filePath = $request->file('file_penghargaan')->store('penghargaan', 'public');
+        }
+
+        $penghargaan = RiwayatPenghargaan::create([
+            'pegawai_id' => $pegawai->id,
+            'jenis_penghargaan_id' => (int) $validated['jenis_penghargaan_id'],
+            'nama_penghargaan' => trim($validated['nama_penghargaan']),
+            'tanggal_penghargaan' => $validated['tanggal_penghargaan'],
+            'no_sk' => filled($validated['no_sk'] ?? null) ? trim((string) $validated['no_sk']) : null,
+            'tanggal_sk' => $validated['tanggal_sk'] ?? null,
+            'keterangan' => filled($validated['keterangan'] ?? null) ? trim((string) $validated['keterangan']) : null,
+            'file_penghargaan' => $filePath,
+        ]);
+
+        ActivityLog::record(
+            $request->user(),
+            'system',
+            'Menambahkan Prestasi / Penghargaan Mandiri',
+            "Menambahkan {$penghargaan->nama_penghargaan} untuk {$pegawai->nama}.",
+            'success',
+        );
+
+        return redirect()
+            ->route('portal.riwayat', ['section' => 'kompensasi'])
+            ->with('success', 'Prestasi / Penghargaan berhasil ditambahkan dan otomatis tersinkron ke data SDM.');
+    }
+
+    public function penghargaanUpdate(Request $request, RiwayatPenghargaan $riwayatPenghargaan): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
+        abort_unless(in_array((int) $riwayatPenghargaan->pegawai_id, $pegawaiIds, true), 403, 'Anda hanya dapat mengubah prestasi milik sendiri.');
+
+        $validated = $request->validate([
+            'jenis_penghargaan_id' => ['required', 'integer', 'exists:jenis_penghargaans,id'],
+            'nama_penghargaan' => ['required', 'string', 'max:255'],
+            'tanggal_penghargaan' => ['required', 'date'],
+            'no_sk' => ['nullable', 'string', 'max:100'],
+            'tanggal_sk' => ['nullable', 'date'],
+            'keterangan' => ['nullable', 'string', 'max:1000'],
+            'file_penghargaan' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ], [
+            'jenis_penghargaan_id.required' => 'Jenis penghargaan wajib dipilih.',
+            'nama_penghargaan.required' => 'Nama prestasi / penghargaan wajib diisi.',
+            'tanggal_penghargaan.required' => 'Tanggal penghargaan wajib diisi.',
+            'file_penghargaan.mimes' => 'File bukti harus berformat PDF, JPG, atau PNG.',
+            'file_penghargaan.max' => 'Ukuran file bukti maksimal 5 MB.',
+        ]);
+
+        $previousFile = $riwayatPenghargaan->file_penghargaan;
+        $payload = [
+            'jenis_penghargaan_id' => (int) $validated['jenis_penghargaan_id'],
+            'nama_penghargaan' => trim($validated['nama_penghargaan']),
+            'tanggal_penghargaan' => $validated['tanggal_penghargaan'],
+            'no_sk' => filled($validated['no_sk'] ?? null) ? trim((string) $validated['no_sk']) : null,
+            'tanggal_sk' => $validated['tanggal_sk'] ?? null,
+            'keterangan' => filled($validated['keterangan'] ?? null) ? trim((string) $validated['keterangan']) : null,
+        ];
+
+        if ($request->hasFile('file_penghargaan')) {
+            $payload['file_penghargaan'] = $request->file('file_penghargaan')->store('penghargaan', 'public');
+        }
+
+        $riwayatPenghargaan->update($payload);
+
+        if ($request->hasFile('file_penghargaan') && $previousFile !== null) {
+            Storage::disk('public')->delete($previousFile);
+        }
+
+        return redirect()
+            ->route('portal.riwayat', ['section' => 'kompensasi'])
+            ->with('success', 'Prestasi / Penghargaan berhasil diperbarui.');
+    }
+
+    public function penghargaanDestroy(Request $request, RiwayatPenghargaan $riwayatPenghargaan): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
+        abort_unless(in_array((int) $riwayatPenghargaan->pegawai_id, $pegawaiIds, true), 403, 'Anda hanya dapat menghapus prestasi milik sendiri.');
+
+        $file = $riwayatPenghargaan->file_penghargaan;
+        $riwayatPenghargaan->delete();
+
+        if ($file !== null) {
+            Storage::disk('public')->delete($file);
+        }
+
+        return redirect()
+            ->route('portal.riwayat', ['section' => 'kompensasi'])
+            ->with('success', 'Prestasi / Penghargaan berhasil dihapus.');
+    }
+
+    public function penghargaanFile(Request $request, RiwayatPenghargaan $riwayatPenghargaan): BinaryFileResponse
+    {
+        $user = $request->user();
+        $pegawai = $this->resolvePegawai($request);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
+
+        $isOwner = in_array((int) $riwayatPenghargaan->pegawai_id, $pegawaiIds, true);
+        $isAdmin = $user->isSuperAdmin() || $user->hasPermission('pegawai.view');
+
+        abort_unless($isOwner || $isAdmin, 403);
+        abort_unless(is_string($riwayatPenghargaan->file_penghargaan) && Storage::disk('public')->exists($riwayatPenghargaan->file_penghargaan), 404);
+
+        return response()->file(Storage::disk('public')->path($riwayatPenghargaan->file_penghargaan));
     }
 
     public function keluargaStore(Request $request): RedirectResponse

@@ -581,6 +581,10 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('sertifikasi', 'sertifikasiStore')->name('sertifikasi.store');
         Route::get('sertifikasi/{sertifikasiStaff}/file', 'sertifikasiFile')->name('sertifikasi.file');
         Route::delete('sertifikasi/{sertifikasiStaff}', 'sertifikasiDestroy')->name('sertifikasi.destroy');
+        Route::post('penghargaan', 'penghargaanStore')->name('penghargaan.store');
+        Route::put('penghargaan/{riwayatPenghargaan}', 'penghargaanUpdate')->name('penghargaan.update');
+        Route::delete('penghargaan/{riwayatPenghargaan}', 'penghargaanDestroy')->name('penghargaan.destroy');
+        Route::get('penghargaan/{riwayatPenghargaan}/file', 'penghargaanFile')->name('penghargaan.file');
         Route::get('riwayat/{section?}', 'riwayat')->name('riwayat');
     });
 });

@@ -332,4 +332,98 @@ TXT;
             ->assertOk()
             ->assertSee('Libur Puasa dan Hari Raya');
     }
+
+    public function test_staff_can_manage_own_prestasi_in_kompensasi_and_syncs_with_admin(): void
+    {
+        Storage::fake('public');
+
+        $staff = User::create([
+            'name' => 'Staff Prestasi',
+            'username' => 'staff_prestasi',
+            'email' => 'staff.prestasi@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+        $pegawai = Pegawai::create([
+            'user_id' => $staff->id,
+            'nip' => '20268801',
+            'nama' => 'Staff Prestasi',
+        ]);
+
+        $otherStaff = User::create([
+            'name' => 'Staff Lain Prestasi',
+            'username' => 'staff_lain_prestasi',
+            'email' => 'staff.lain.prestasi@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+        Pegawai::create([
+            'user_id' => $otherStaff->id,
+            'nip' => '20268802',
+            'nama' => 'Staff Lain Prestasi',
+        ]);
+
+        $jenis = \App\Models\JenisPenghargaan::create([
+            'kode' => 'PRS-01',
+            'nama' => 'Prestasi Akademik',
+        ]);
+
+        // 1. Staff creates own Prestasi / Penghargaan with file
+        $this->actingAs($staff)
+            ->post(route('portal.penghargaan.store'), [
+                'jenis_penghargaan_id' => $jenis->id,
+                'nama_penghargaan' => 'Dosen Teladan 2026',
+                'tanggal_penghargaan' => '2026-11-10',
+                'no_sk' => 'SK/001/2026',
+                'keterangan' => 'Tingkat Universitas',
+                'file_penghargaan' => UploadedFile::fake()->create('piagam.pdf', 120, 'application/pdf'),
+            ])
+            ->assertRedirect(route('portal.riwayat', ['section' => 'kompensasi']));
+
+        $item = \App\Models\RiwayatPenghargaan::where('pegawai_id', $pegawai->id)->firstOrFail();
+        $this->assertSame('Dosen Teladan 2026', $item->nama_penghargaan);
+        Storage::disk('public')->assertExists($item->file_penghargaan);
+
+        // 2. Visible in Portal Kompensasi
+        $this->actingAs($staff)
+            ->get(route('portal.riwayat', ['section' => 'kompensasi']))
+            ->assertOk()
+            ->assertSee('Dosen Teladan 2026')
+            ->assertSee('Prestasi Akademik');
+
+        // 3. Other staff cannot edit or delete (403)
+        $this->actingAs($otherStaff)
+            ->put(route('portal.penghargaan.update', $item), [
+                'jenis_penghargaan_id' => $jenis->id,
+                'nama_penghargaan' => 'Diubah Orang Lain',
+                'tanggal_penghargaan' => '2026-11-11',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($otherStaff)
+            ->delete(route('portal.penghargaan.destroy', $item))
+            ->assertForbidden();
+
+        // 4. Owner updates and deletes -> file deleted from public disk
+        $this->actingAs($staff)
+            ->put(route('portal.penghargaan.update', $item), [
+                'jenis_penghargaan_id' => $jenis->id,
+                'nama_penghargaan' => 'Dosen Teladan Nasional 2026',
+                'tanggal_penghargaan' => '2026-11-12',
+            ])
+            ->assertRedirect(route('portal.riwayat', ['section' => 'kompensasi']));
+
+        $this->assertDatabaseHas('riwayat_penghargaans', [
+            'id' => $item->id,
+            'nama_penghargaan' => 'Dosen Teladan Nasional 2026',
+        ]);
+
+        $storedFile = $item->fresh()->file_penghargaan;
+        $this->actingAs($staff)
+            ->delete(route('portal.penghargaan.destroy', $item))
+            ->assertRedirect(route('portal.riwayat', ['section' => 'kompensasi']));
+
+        $this->assertDatabaseMissing('riwayat_penghargaans', ['id' => $item->id]);
+        Storage::disk('public')->assertMissing($storedFile);
+    }
 }

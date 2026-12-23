@@ -5,6 +5,8 @@
     $isKeluarga = ($section ?? '') === 'keluarga';
     $isKlasifikasi = ($section ?? '') === 'kepegawaian' && ($sub ?? '') === 'klasifikasi';
     $isHubunganKerja = ($section ?? '') === 'kepegawaian' && ($sub ?? '') === 'hubungan-kerja';
+    $isKompensasi = ($section ?? '') === 'kompensasi';
+    $isPengembangan = ($section ?? '') === 'pengembangan';
     $activeHubungan = in_array($sub ?? '', ['pasangan', 'anak', 'orang_tua'], true) ? $sub : '';
     $hubunganLabels = \App\Models\KeluargaPegawai::HUBUNGAN_OPTIONS;
     $addButtonLabel = $activeHubungan !== '' ? 'Tambah '.($hubunganLabels[$activeHubungan] ?? 'Keluarga') : 'Tambah Data Keluarga';
@@ -30,6 +32,12 @@
           <div class="page-header-actions">
             <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#uploadSertifikasiModal">
               <i class="bi bi-upload me-1"></i>Upload Sertifikat (BNSP / Lokal)
+            </button>
+          </div>
+        @elseif ($isKompensasi && $pegawai)
+          <div class="page-header-actions">
+            <button type="button" class="btn btn-success btn-sm" id="btnOpenTambahPenghargaan">
+              <i class="bi bi-plus-lg me-1"></i>Tambah Prestasi / Penghargaan
             </button>
           </div>
         @endif
@@ -140,6 +148,81 @@
                 </tbody>
               </table>
             </div>
+          @elseif ($isKompensasi)
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h5 class="mb-0 fw-semibold"><i class="bi bi-trophy text-warning me-1"></i>Daftar Prestasi &amp; Penghargaan Saya</h5>
+                <small class="text-muted">Anda dapat menambah, mengubah, atau menghapus prestasi pribadi secara mandiri. Data otomatis tersinkron ke SDM.</small>
+              </div>
+              <span class="badge bg-success-subtle text-success">{{ ($penghargaans ?? collect())->count() }} data</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width: 44px;">#</th>
+                    <th>Tanggal</th>
+                    <th>Jenis Penghargaan</th>
+                    <th>Nama Prestasi / Penghargaan</th>
+                    <th>No. SK / Bukti</th>
+                    <th class="text-center" style="width: 120px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse ($penghargaans ?? [] as $pIdx => $item)
+                    <tr>
+                      <td>{{ $pIdx + 1 }}</td>
+                      <td class="text-nowrap">{{ $item->tanggal_penghargaan?->locale('id')->translatedFormat('d M Y') ?: '-' }}</td>
+                      <td><span class="badge bg-primary-subtle text-primary">{{ $item->jenisPenghargaan?->nama ?: '-' }}</span></td>
+                      <td>
+                        <div class="fw-semibold">{{ $item->nama_penghargaan }}</div>
+                        @if ($item->keterangan)
+                          <small class="text-muted">{{ $item->keterangan }}</small>
+                        @endif
+                      </td>
+                      <td>
+                        <div>{{ $item->no_sk ?: '-' }}</div>
+                        @if ($item->tanggal_sk)
+                          <small class="text-muted">Tgl SK: {{ $item->tanggal_sk->locale('id')->translatedFormat('d M Y') }}</small>
+                        @endif
+                      </td>
+                      <td class="text-center text-nowrap">
+                        @if ($item->file_penghargaan)
+                          <a href="{{ route('portal.penghargaan.file', $item) }}" target="_blank" class="btn btn-sm btn-outline-info" title="Lihat Bukti / Sertifikat">
+                            <i class="bi bi-file-earmark-text"></i>
+                          </a>
+                        @endif
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary btn-edit-penghargaan"
+                                title="Ubah Prestasi"
+                                data-action="{{ route('portal.penghargaan.update', $item) }}"
+                                data-jenis="{{ $item->jenis_penghargaan_id }}"
+                                data-nama="{{ $item->nama_penghargaan }}"
+                                data-tanggal="{{ $item->tanggal_penghargaan?->format('Y-m-d') }}"
+                                data-no-sk="{{ $item->no_sk }}"
+                                data-tanggal-sk="{{ $item->tanggal_sk?->format('Y-m-d') }}"
+                                data-keterangan="{{ $item->keterangan }}">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        <form action="{{ route('portal.penghargaan.destroy', $item) }}" method="POST" class="d-inline form-delete-penghargaan" data-nama="{{ $item->nama_penghargaan }}">
+                          @csrf
+                          @method('DELETE')
+                          <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Prestasi">
+                            <i class="bi bi-trash"></i>
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  @empty
+                    <tr>
+                      <td colspan="6" class="text-center text-muted py-4">
+                        Belum ada data prestasi / penghargaan. Klik <strong>Tambah Prestasi / Penghargaan</strong> untuk mencatat prestasi Anda.
+                      </td>
+                    </tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
           @else
             <div class="table-responsive">
               <table class="table table-striped table-sm align-middle" style="font-size: 12px;">
@@ -165,7 +248,116 @@
           @endif
         </div>
       </div>
-      @if ($isKlasifikasi && $pegawai)
+      @if ($isKompensasi && $pegawai)
+        <div class="card border-top border-danger shadow-sm mt-3">
+          <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <h5 class="card-title mb-0"><i class="bi bi-exclamation-octagon text-danger me-1"></i>Riwayat Pelanggaran</h5>
+              <small class="text-muted">Catatan kedisiplinan / pelanggaran yang diinput oleh bagian SDM (hanya baca).</small>
+            </div>
+            <span class="badge {{ ($pelanggarans ?? collect())->isEmpty() ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">
+              {{ ($pelanggarans ?? collect())->count() }} catatan
+            </span>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width: 44px;">#</th>
+                    <th>Tanggal</th>
+                    <th>Jenis Pelanggaran</th>
+                    <th>No. SK / Tgl SK</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse ($pelanggarans ?? [] as $plIdx => $pl)
+                    <tr>
+                      <td>{{ $plIdx + 1 }}</td>
+                      <td class="text-nowrap">{{ $pl->tanggal_pelanggaran?->locale('id')->translatedFormat('d M Y') ?: '-' }}</td>
+                      <td><span class="badge bg-danger-subtle text-danger">{{ $pl->jenisPelanggaran?->nama ?: '-' }}</span></td>
+                      <td>
+                        <div>{{ $pl->no_sk ?: '-' }}</div>
+                        @if ($pl->tanggal_sk)
+                          <small class="text-muted">{{ $pl->tanggal_sk->locale('id')->translatedFormat('d M Y') }}</small>
+                        @endif
+                      </td>
+                      <td>{{ $pl->keterangan ?: '-' }}</td>
+                    </tr>
+                  @empty
+                    <tr>
+                      <td colspan="5" class="text-center text-muted py-4">
+                        <i class="bi bi-check-circle text-success me-1"></i>Tidak ada catatan pelanggaran.
+                      </td>
+                    </tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {{-- Modal Tambah / Edit Prestasi & Penghargaan --}}
+        <div class="modal fade" id="penghargaanModal" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+              <form id="penghargaanForm" method="POST" action="{{ route('portal.penghargaan.store') }}" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="_method" id="penghargaanMethod" value="POST">
+                <div class="modal-header">
+                  <h5 class="modal-title" id="penghargaanModalTitle">Tambah Prestasi / Penghargaan</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="row g-3">
+                    <div class="col-12">
+                      <label class="form-label small fw-semibold">Jenis Penghargaan <span class="text-danger">*</span></label>
+                      <select name="jenis_penghargaan_id" id="phJenis" class="form-select form-select-sm" required>
+                        <option value="">-- Pilih Jenis Penghargaan --</option>
+                        @foreach ($jenisPenghargaans ?? [] as $jp)
+                          <option value="{{ $jp->id }}">{{ $jp->nama }}</option>
+                        @endforeach
+                      </select>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label small fw-semibold">Nama Prestasi / Penghargaan <span class="text-danger">*</span></label>
+                      <input type="text" name="nama_penghargaan" id="phNama" class="form-control form-control-sm" placeholder="Contoh: Pegawai Berprestasi Tingkat Universitas" required>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label small fw-semibold">Tanggal Penghargaan <span class="text-danger">*</span></label>
+                      <input type="date" name="tanggal_penghargaan" id="phTanggal" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label small fw-semibold">Tanggal SK / Sertifikat</label>
+                      <input type="date" name="tanggal_sk" id="phTanggalSk" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label small fw-semibold">No. SK / Nomor Sertifikat</label>
+                      <input type="text" name="no_sk" id="phNoSk" class="form-control form-control-sm" placeholder="Opsional">
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label small fw-semibold">File Bukti / Piagam (PDF / JPG / PNG, maks 5 MB)</label>
+                      <input type="file" name="file_penghargaan" id="phFile" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
+                      <small class="text-muted" id="phFileHint">Opsional. Kosongkan jika tidak ingin mengubah file.</small>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label small fw-semibold">Keterangan</label>
+                      <textarea name="keterangan" id="phKeterangan" rows="2" class="form-control form-control-sm" placeholder="Deskripsi singkat prestasi / penyelenggara"></textarea>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                  <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg me-1"></i>Simpan</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      @endif
+
+      @if (($isKlasifikasi || $isPengembangan) && $pegawai)
         <div class="card border-top border-primary shadow-sm mt-3">
           <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
@@ -543,6 +735,80 @@
         });
 
         syncHubunganFields('');
+      })();
+    </script>
+  @endpush
+@endif
+
+@if ($isKompensasi && $pegawai)
+  @push('scripts')
+    <script>
+      (function () {
+        const modalEl = document.getElementById('penghargaanModal');
+        const formEl = document.getElementById('penghargaanForm');
+        const methodEl = document.getElementById('penghargaanMethod');
+        const titleEl = document.getElementById('penghargaanModalTitle');
+        const jenisEl = document.getElementById('phJenis');
+        const namaEl = document.getElementById('phNama');
+        const tanggalEl = document.getElementById('phTanggal');
+        const noSkEl = document.getElementById('phNoSk');
+        const tanggalSkEl = document.getElementById('phTanggalSk');
+        const ketEl = document.getElementById('phKeterangan');
+        const fileEl = document.getElementById('phFile');
+        const storeUrl = @json(route('portal.penghargaan.store'));
+
+        document.getElementById('btnOpenTambahPenghargaan')?.addEventListener('click', function () {
+          formEl.action = storeUrl;
+          methodEl.value = 'POST';
+          titleEl.textContent = 'Tambah Prestasi / Penghargaan';
+          jenisEl.value = '';
+          namaEl.value = '';
+          tanggalEl.value = '';
+          noSkEl.value = '';
+          tanggalSkEl.value = '';
+          ketEl.value = '';
+          if (fileEl) fileEl.value = '';
+          bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        });
+
+        document.querySelectorAll('.btn-edit-penghargaan').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            formEl.action = btn.dataset.action;
+            methodEl.value = 'PUT';
+            titleEl.textContent = 'Ubah Prestasi / Penghargaan';
+            jenisEl.value = btn.dataset.jenis || '';
+            namaEl.value = btn.dataset.nama || '';
+            tanggalEl.value = btn.dataset.tanggal || '';
+            noSkEl.value = btn.dataset.noSk || '';
+            tanggalSkEl.value = btn.dataset.tanggalSk || '';
+            ketEl.value = btn.dataset.keterangan || '';
+            if (fileEl) fileEl.value = '';
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+          });
+        });
+
+        document.querySelectorAll('.form-delete-penghargaan').forEach(function (delForm) {
+          delForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const nama = delForm.dataset.nama || 'prestasi ini';
+            if (typeof Swal !== 'undefined') {
+              Swal.fire({
+                icon: 'warning',
+                title: 'Hapus Prestasi / Penghargaan?',
+                text: `Yakin ingin menghapus "${nama}"?`,
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#dc3545',
+                reverseButtons: true,
+              }).then(function (res) {
+                if (res.isConfirmed) delForm.submit();
+              });
+            } else if (confirm(`Yakin ingin menghapus "${nama}"?`)) {
+              delForm.submit();
+            }
+          });
+        });
       })();
     </script>
   @endpush
