@@ -36,7 +36,7 @@
               @csrf @method('PUT')
               <div class="card-header d-flex justify-content-between align-items-center">
                 <div>
-                  <h5 class="card-title mb-0">Skala Gaji Pokok menurut Pendidikan Ã— Masa Kerja (Tahun)</h5>
+                  <h5 class="card-title mb-0">Skala Gaji Pokok menurut Pendidikan &times; Masa Kerja (Tahun)</h5>
                   <small class="text-muted">Kenaikan berkala {{ number_format($parameter->kenaikan_berkala_persen, 1) }}% tiap 2 tahun (maks. {{ $parameter->maks_masa_kerja_tahun }} tahun).</small>
                 </div>
                 @if ($canUpdate)
