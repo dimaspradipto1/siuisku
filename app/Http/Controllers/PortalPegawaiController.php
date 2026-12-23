@@ -481,6 +481,9 @@ class PortalPegawaiController extends Controller
             ? \Carbon\Carbon::create($tahun, 12, 31)->endOfDay()
             : (clone $rangeStart)->endOfMonth();
 
+        // Pastikan Libur Nasional untuk tahun yang sedang dilihat otomatis tersedia dari kalender pemerintah
+        SettingKalenderController::ensureNationalHolidaysForYear($tahun);
+
         $holidayMap = [];
         $holidayList = collect();
         if (Schema::hasTable('hari_liburs')) {

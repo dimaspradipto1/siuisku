@@ -6,9 +6,11 @@ use App\Models\HariLibur;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Throwable;
 
 class SettingKalenderController extends Controller
 {
@@ -19,6 +21,8 @@ class SettingKalenderController extends Controller
             $tahun = (int) now('Asia/Jakarta')->year;
         }
         $kategori = trim((string) $request->query('kategori', ''));
+
+        self::ensureNationalHolidaysForYear($tahun);
 
         $yearStart = Carbon::create($tahun, 1, 1)->toDateString();
         $yearEnd = Carbon::create($tahun, 12, 31)->toDateString();
@@ -111,21 +115,75 @@ class SettingKalenderController extends Controller
     public function syncNasional(Request $request): RedirectResponse
     {
         $tahun = (int) $request->input('tahun', now('Asia/Jakarta')->year);
+        $created = self::populateNationalHolidaysForYear($tahun, true);
+
+        return redirect()
+            ->route('setting-kalender.index', ['tahun' => $tahun])
+            ->with('success', $created > 0
+                ? "{$created} Libur Nasional tahun {$tahun} berhasil disinkronkan dari kalender pemerintah."
+                : "Seluruh Libur Nasional tahun {$tahun} sudah terdaftar.");
+    }
+
+    /**
+     * Pastikan Libur Nasional untuk tahun tertentu otomatis tersedia di database
+     * setiap kali kalender tahun tersebut dibuka (tanpa perlu klik sync manual).
+     */
+    public static function ensureNationalHolidaysForYear(int $tahun): int
+    {
+        if (app()->runningUnitTests() || $tahun < 2020 || $tahun > 2100 || ! Schema::hasTable('hari_liburs')) {
+            return 0;
+        }
+
+        $hasKategori = Schema::hasColumn('hari_liburs', 'kategori');
+        $alreadyHas = HariLibur::query()
+            ->whereYear('tanggal_mulai', $tahun)
+            ->when($hasKategori, fn ($q) => $q->where('kategori', HariLibur::KATEGORI_NASIONAL))
+            ->exists();
+
+        if ($alreadyHas) {
+            return 0;
+        }
+
+        return self::populateNationalHolidaysForYear($tahun, true);
+    }
+
+    public static function populateNationalHolidaysForYear(int $tahun, bool $tryLiveApi = true): int
+    {
+        if (! Schema::hasTable('hari_liburs')) {
+            return 0;
+        }
+
+        $items = [];
+
+        // 1. Coba ambil langsung dari API Kalender Libur Nasional Indonesia (timeout singkat 2.5 detik)
+        if ($tryLiveApi && ! app()->runningUnitTests()) {
+            $items = self::fetchLiveNationalHolidays($tahun);
+        }
+
+        // 2. Gabungkan dengan preset resmi Kalender Pemerintah RI (2025–2030 + hari libur tetap)
         $presets = self::nationalHolidayPresets($tahun);
+        $byDate = [];
+        foreach ($items as $it) {
+            $byDate[$it['tanggal']] = $it['nama'];
+        }
+        foreach ($presets as $p) {
+            $byDate[$p['tanggal']] ??= $p['nama'];
+        }
+        ksort($byDate);
 
         $created = 0;
         $hasKategori = Schema::hasColumn('hari_liburs', 'kategori');
 
-        foreach ($presets as $item) {
+        foreach ($byDate as $tanggal => $nama) {
             $exists = HariLibur::query()
-                ->whereDate('tanggal_mulai', $item['tanggal'])
-                ->where('nama', $item['nama'])
+                ->whereDate('tanggal_mulai', $tanggal)
+                ->when($hasKategori, fn ($q) => $q->where('kategori', HariLibur::KATEGORI_NASIONAL))
                 ->exists();
 
             if (! $exists) {
                 $payload = [
-                    'nama' => $item['nama'],
-                    'tanggal_mulai' => $item['tanggal'],
+                    'nama' => $nama,
+                    'tanggal_mulai' => $tanggal,
                     'tanggal_selesai' => null,
                     'keterangan' => 'Libur Nasional Pemerintah RI',
                 ];
@@ -137,11 +195,65 @@ class SettingKalenderController extends Controller
             }
         }
 
-        return redirect()
-            ->route('setting-kalender.index', ['tahun' => $tahun])
-            ->with('success', $created > 0
-                ? "{$created} Libur Nasional tahun {$tahun} berhasil disinkronkan ke kalender."
-                : "Seluruh Libur Nasional tahun {$tahun} sudah terdaftar.");
+        return $created;
+    }
+
+    /**
+     * Ambil daftar Libur Nasional resmi Indonesia dari API publik (non-blocking, timeout 2.5s).
+     *
+     * @return array<int, array{tanggal: string, nama: string}>
+     */
+    private static function fetchLiveNationalHolidays(int $tahun): array
+    {
+        $endpoints = [
+            "https://api-harilibur.vercel.app/api?year={$tahun}",
+            "https://dayoffapi.vercel.app/api?year={$tahun}",
+        ];
+
+        foreach ($endpoints as $url) {
+            try {
+                $resp = Http::timeout(2.5)->acceptJson()->get($url);
+                if (! $resp->ok()) {
+                    continue;
+                }
+                $json = $resp->json();
+                if (! is_array($json)) {
+                    continue;
+                }
+
+                $out = [];
+                foreach ($json as $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+                    $isNational = $row['is_national_holiday'] ?? true;
+                    if ($isNational === false) {
+                        continue;
+                    }
+                    $rawDate = (string) ($row['holiday_date'] ?? $row['tanggal'] ?? '');
+                    $rawName = trim((string) ($row['holiday_name'] ?? $row['keterangan'] ?? ''));
+                    if ($rawDate === '' || $rawName === '') {
+                        continue;
+                    }
+                    try {
+                        $dateStr = Carbon::parse($rawDate)->toDateString();
+                        if ((int) substr($dateStr, 0, 4) === $tahun) {
+                            $out[] = ['tanggal' => $dateStr, 'nama' => $rawName];
+                        }
+                    } catch (Throwable) {
+                        continue;
+                    }
+                }
+
+                if ($out !== []) {
+                    return $out;
+                }
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -204,6 +316,32 @@ class SettingKalenderController extends Controller
                 ['tanggal' => '2027-05-20', 'nama' => 'Hari Raya Waisak 2571 BE'],
                 ['tanggal' => '2027-06-06', 'nama' => 'Tahun Baru Islam 1449 H'],
                 ['tanggal' => '2027-08-15', 'nama' => 'Maulid Nabi Muhammad SAW'],
+            ],
+            2028 => [
+                ['tanggal' => '2028-01-26', 'nama' => 'Tahun Baru Imlek 2579 Kongzili'],
+                ['tanggal' => '2028-02-27', 'nama' => 'Hari Raya Idul Fitri 1449 H (Hari ke-1)'],
+                ['tanggal' => '2028-02-28', 'nama' => 'Hari Raya Idul Fitri 1449 H (Hari ke-2)'],
+                ['tanggal' => '2028-03-27', 'nama' => 'Hari Suci Nyepi (Tahun Baru Saka 1950)'],
+                ['tanggal' => '2028-04-14', 'nama' => 'Wafat Yesus Kristus'],
+                ['tanggal' => '2028-05-05', 'nama' => 'Hari Raya Idul Adha 1449 H'],
+                ['tanggal' => '2028-05-09', 'nama' => 'Hari Raya Waisak 2572 BE'],
+                ['tanggal' => '2028-05-25', 'nama' => 'Kenaikan Yesus Kristus'],
+                ['tanggal' => '2028-05-25', 'nama' => 'Tahun Baru Islam 1450 H'],
+                ['tanggal' => '2028-08-03', 'nama' => 'Maulid Nabi Muhammad SAW'],
+                ['tanggal' => '2028-12-14', 'nama' => 'Isra Mikraj Nabi Muhammad SAW'],
+            ],
+            2029 => [
+                ['tanggal' => '2029-02-13', 'nama' => 'Tahun Baru Imlek 2580 Kongzili'],
+                ['tanggal' => '2029-02-15', 'nama' => 'Hari Raya Idul Fitri 1450 H (Hari ke-1)'],
+                ['tanggal' => '2029-02-16', 'nama' => 'Hari Raya Idul Fitri 1450 H (Hari ke-2)'],
+                ['tanggal' => '2029-03-16', 'nama' => 'Hari Suci Nyepi (Tahun Baru Saka 1951)'],
+                ['tanggal' => '2029-03-30', 'nama' => 'Wafat Yesus Kristus'],
+                ['tanggal' => '2029-04-24', 'nama' => 'Hari Raya Idul Adha 1450 H'],
+                ['tanggal' => '2029-05-10', 'nama' => 'Kenaikan Yesus Kristus'],
+                ['tanggal' => '2029-05-15', 'nama' => 'Tahun Baru Islam 1451 H'],
+                ['tanggal' => '2029-05-27', 'nama' => 'Hari Raya Waisak 2573 BE'],
+                ['tanggal' => '2029-07-24', 'nama' => 'Maulid Nabi Muhammad SAW'],
+                ['tanggal' => '2029-12-03', 'nama' => 'Isra Mikraj Nabi Muhammad SAW'],
             ],
         ];
 
