@@ -534,11 +534,17 @@ class PayrollCalculationService
             $peringatan = 'Bruto melebihi batas atas (Rp '.number_format($param->batas_bruto_maks, 0, ',', '.').')';
         }
 
-        $fullName = trim(
-            ($pegawai->gelar_depan ? $pegawai->gelar_depan.' ' : '')
-            .$pegawai->nama
-            .($pegawai->gelar_belakang ? ', '.$pegawai->gelar_belakang : '')
+        $rawNama = trim((string) $pegawai->nama);
+        $hasPrefixInNama = filled($pegawai->gelar_depan)
+            && str_starts_with(mb_strtolower($rawNama), mb_strtolower(trim((string) $pegawai->gelar_depan)));
+        $hasSuffixInNama = str_contains($rawNama, ',');
+
+        $fullNameRaw = trim(
+            (! $hasPrefixInNama && filled($pegawai->gelar_depan) ? trim((string) $pegawai->gelar_depan).' ' : '')
+            .$rawNama
+            .(! $hasSuffixInNama && filled($pegawai->gelar_belakang) ? ', '.trim((string) $pegawai->gelar_belakang) : '')
         );
+        $fullName = app(AcademicTitleFormatterService::class)->formatFullName($fullNameRaw);
 
         $userRoleLabel = $pegawai->user?->roles && ! in_array(strtolower($pegawai->user->roles), ['staff', 'admin', 'super admin'], true)
             ? ucwords($pegawai->user->roles)

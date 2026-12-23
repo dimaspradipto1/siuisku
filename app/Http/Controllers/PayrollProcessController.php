@@ -587,12 +587,27 @@ class PayrollProcessController extends Controller
         $selectedId = $request->integer('periode_id') ?: $periodes->first()?->id;
         $selectedPeriode = $selectedId ? $periodes->firstWhere('id', $selectedId) : null;
         $search = trim((string) $request->query('q', ''));
+        $selectedUnit = trim((string) $request->query('unit_kerja', ''));
+        $selectedSumberDanaId = $request->integer('sumber_dana_id');
 
         $items = collect();
         $summary = ['count' => 0, 'bruto' => 0, 'potongan' => 0, 'thp' => 0, 'pph21' => 0];
+        $unitKerjaOptions = collect();
 
         if ($selectedPeriode) {
-            $baseQuery = PayrollItem::query()->where('periode_payroll_id', $selectedPeriode->id);
+            $unitKerjaOptions = PayrollItem::query()
+                ->where('periode_payroll_id', $selectedPeriode->id)
+                ->whereNotNull('unit_kerja_nama')
+                ->where('unit_kerja_nama', '!=', '')
+                ->distinct()
+                ->orderBy('unit_kerja_nama')
+                ->pluck('unit_kerja_nama');
+
+            $baseQuery = PayrollItem::query()
+                ->where('periode_payroll_id', $selectedPeriode->id)
+                ->when($selectedUnit !== '', fn ($q) => $q->where('unit_kerja_nama', $selectedUnit))
+                ->when($selectedSumberDanaId > 0, fn ($q) => $q->where('sumber_dana_id', $selectedSumberDanaId));
+
             $summary = [
                 'count' => (clone $baseQuery)->count(),
                 'bruto' => (int) (clone $baseQuery)->sum('penghasilan_bruto'),
@@ -619,7 +634,51 @@ class PayrollProcessController extends Controller
             'items' => $items,
             'summary' => $summary,
             'search' => $search,
+            'selectedUnit' => $selectedUnit,
+            'selectedSumberDanaId' => $selectedSumberDanaId,
+            'unitKerjaOptions' => $unitKerjaOptions,
+            'sumberDanas' => SumberDana::query()->where('is_active', true)->orderBy('nama')->get(),
         ]);
+    }
+
+    public function storePeriode(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'bulan' => ['required', 'integer', 'between:1,12'],
+            'tahun' => ['required', 'integer', 'between:2020,2100'],
+            'sumber_dana_id' => ['nullable', 'exists:sumber_danas,id'],
+        ]);
+
+        $bulan = (int) $validated['bulan'];
+        $tahun = (int) $validated['tahun'];
+        $kode = sprintf('%04d-%02d', $tahun, $bulan);
+
+        if (PeriodePayroll::where('kode', $kode)->exists()) {
+            $existing = PeriodePayroll::where('kode', $kode)->first();
+
+            return redirect()
+                ->route('proses-payroll.index', ['periode_id' => $existing->id])
+                ->with('error', "Periode {$existing->nama} sudah terdaftar.");
+        }
+
+        $cutoffEnd = \Carbon\Carbon::create($tahun, $bulan, 25);
+        $cutoffStart = (clone $cutoffEnd)->subMonth();
+        $namaBulan = \Carbon\Carbon::create($tahun, $bulan, 1)->locale('id')->translatedFormat('F Y');
+
+        $periode = PeriodePayroll::create([
+            'kode' => $kode,
+            'nama' => 'Payroll '.$namaBulan,
+            'bulan' => $bulan,
+            'tahun' => $tahun,
+            'tanggal_mulai' => $cutoffStart->toDateString(),
+            'tanggal_selesai' => $cutoffEnd->toDateString(),
+            'sumber_dana_id' => $validated['sumber_dana_id'] ?? null,
+            'status' => 'draft',
+        ]);
+
+        return redirect()
+            ->route('proses-payroll.index', ['periode_id' => $periode->id])
+            ->with('success', "Periode {$periode->nama} berhasil dibuat. Klik Hitung Gaji untuk memproses payroll.");
     }
 
     public function generate(PeriodePayroll $periode): RedirectResponse

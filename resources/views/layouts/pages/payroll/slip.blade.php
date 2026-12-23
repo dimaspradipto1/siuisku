@@ -9,9 +9,9 @@
   $tunjAnak = $item->tunjangan_anak ?? 0;
   $totalPinjaman = (int) $item->potongan_pinjaman_bank + (int) $item->potongan_pinjaman_yayasan;
   $bulanLabel = $item->periode?->bulan
-      ? mb_strtoupper(\Carbon\Carbon::create($item->periode->tahun, $item->periode->bulan, 1)->translatedFormat('F Y'))
+      ? mb_strtoupper(\Carbon\Carbon::create($item->periode->tahun, $item->periode->bulan, 1)->locale('id')->translatedFormat('F Y'))
       : mb_strtoupper($item->periode?->nama ?: '-');
-  $tanggalSlip = ($item->periode?->tanggal_selesai ?? $item->periode?->tanggal_bayar ?? now())->translatedFormat('d F Y');
+  $tanggalSlip = ($item->periode?->tanggal_selesai ?? $item->periode?->tanggal_bayar ?? now())->locale('id')->translatedFormat('d F Y');
   $jabatanDisplay = $item->jabatan_nama
       ?: $item->pegawai?->jabatanStruktural?->nama
       ?: $item->pegawai?->klasifikasiSdm?->nama

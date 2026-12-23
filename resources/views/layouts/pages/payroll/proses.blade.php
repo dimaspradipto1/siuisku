@@ -46,15 +46,39 @@
         <div class="card-body py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
           <form method="GET" action="{{ route('proses-payroll.index') }}" class="d-flex flex-wrap align-items-center gap-2">
             <label class="small fw-semibold mb-0">Periode:</label>
-            <select name="periode_id" class="form-select form-select-sm" style="width: 240px;" onchange="this.form.submit()">
+            <select name="periode_id" class="form-select form-select-sm" style="width: 230px;" onchange="this.form.submit()">
               @foreach ($periodes as $per)
                 <option value="{{ $per->id }}" @selected($selectedPeriode && $selectedPeriode->id === $per->id)>
                   {{ $per->nama }} ({{ $per->items_count }} peg)
                 </option>
               @endforeach
             </select>
-            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm" placeholder="Cari NUP / Nama / Unit Kerja..." style="width: 220px;">
+            @if (Auth::user()?->hasPermission('payroll.process'))
+              <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addPeriodePayrollModal" title="Buat Periode Payroll Baru (25–25)">
+                <i class="bi bi-plus-lg me-1"></i>Periode Baru
+              </button>
+            @endif
+            @if (! empty($unitKerjaOptions) && $unitKerjaOptions->isNotEmpty())
+              <select name="unit_kerja" class="form-select form-select-sm" style="width: 190px;" onchange="this.form.submit()">
+                <option value="">-- Semua Unit Kerja --</option>
+                @foreach ($unitKerjaOptions as $unitNama)
+                  <option value="{{ $unitNama }}" @selected(($selectedUnit ?? '') === $unitNama)>{{ $unitNama }}</option>
+                @endforeach
+              </select>
+            @endif
+            @if (! empty($sumberDanas) && $sumberDanas->isNotEmpty())
+              <select name="sumber_dana_id" class="form-select form-select-sm" style="width: 185px;" onchange="this.form.submit()">
+                <option value="">-- Semua Sumber Dana --</option>
+                @foreach ($sumberDanas as $sd)
+                  <option value="{{ $sd->id }}" @selected((int) ($selectedSumberDanaId ?? 0) === (int) $sd->id)>{{ $sd->nama }}</option>
+                @endforeach
+              </select>
+            @endif
+            <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm" placeholder="Cari NUP / Nama..." style="width: 180px;">
             <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i></button>
+            @if ($search !== '' || ($selectedUnit ?? '') !== '' || (int) ($selectedSumberDanaId ?? 0) > 0)
+              <a href="{{ route('proses-payroll.index', ['periode_id' => $selectedPeriode?->id]) }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            @endif
           </form>
           @if ($selectedPeriode)
             <div class="small text-muted">
@@ -123,7 +147,7 @@
                       </td>
                     </tr>
                   @empty
-                    <tr><td colspan="11" class="text-center text-muted py-4">Belum ada data payroll untuk periode ini. Klik <strong>Generate / Hitung Ulang</strong>.</td></tr>
+                    <tr><td colspan="11" class="text-center text-muted py-4">Belum ada data payroll untuk periode ini. Klik <strong>Hitung Gaji</strong>.</td></tr>
                   @endforelse
                 </tbody>
               </table>
@@ -136,6 +160,54 @@
       @endif
     </div>
   </main>
+
+  @if (Auth::user()?->hasPermission('payroll.process'))
+    <div class="modal fade" id="addPeriodePayrollModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <form action="{{ route('proses-payroll.periode.store') }}" method="POST">
+            @csrf
+            <div class="modal-header">
+              <h5 class="modal-title"><i class="bi bi-calendar-plus text-primary me-1"></i>Buat Periode Payroll Baru</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-2">
+                <div class="col-7">
+                  <label class="form-label small fw-semibold">Bulan</label>
+                  <select name="bulan" class="form-select form-select-sm" required>
+                    @foreach (range(1, 12) as $m)
+                      <option value="{{ $m }}" @selected((int) now('Asia/Jakarta')->month === $m)>
+                        {{ \Carbon\Carbon::create(2026, $m, 1)->locale('id')->translatedFormat('F') }}
+                      </option>
+                    @endforeach
+                  </select>
+                </div>
+                <div class="col-5">
+                  <label class="form-label small fw-semibold">Tahun</label>
+                  <input type="number" name="tahun" class="form-control form-control-sm" value="{{ now('Asia/Jakarta')->year }}" min="2020" max="2100" required>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Sumber Dana Default</label>
+                  <select name="sumber_dana_id" class="form-select form-select-sm">
+                    <option value="">-- Sesuai Profil Gaji Masing-Masing --</option>
+                    @foreach ($sumberDanas ?? [] as $sd)
+                      <option value="{{ $sd->id }}">{{ $sd->kode }} - {{ $sd->nama }}</option>
+                    @endforeach
+                  </select>
+                </div>
+              </div>
+              <div class="form-text mt-2">Rentang cut-off otomatis diatur tanggal <strong>25 bulan sebelumnya s.d. 25 bulan berjalan</strong>.</div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Buat Periode</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  @endif
 
   @if ($selectedPeriode && ! $selectedPeriode->isLocked())
     @foreach ($items as $it)

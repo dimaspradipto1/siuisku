@@ -12,6 +12,7 @@
             <span class="breadcrumb-item">Payroll</span>
             <span class="breadcrumb-item active">Pinjaman Pegawai</span>
           </nav>
+          <span class="small text-muted">Daftar Pinjaman Aktif, Potong Insentif Panitia, &amp; Pelunasan</span>
         </div>
         <div class="d-flex flex-wrap gap-2">
           @if (Route::has('pengajuan-pinjaman.index'))

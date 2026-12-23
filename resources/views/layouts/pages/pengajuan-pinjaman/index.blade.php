@@ -11,8 +11,14 @@
             <span class="breadcrumb-item">Operasional</span>
             <span class="breadcrumb-item active">Pengajuan &amp; Report Pinjaman</span>
           </nav>
+          <span class="small text-muted">Validasi &amp; ACC Pengajuan Baru (Keuangan → WR II) serta Rekap Report Excel</span>
         </div>
         <div class="d-flex flex-wrap gap-2">
+          @if (Auth::user()?->hasPermission('payroll.view') && Route::has('pinjaman-pegawai.index'))
+            <a href="{{ route('pinjaman-pegawai.index') }}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-wallet2 me-1"></i>Kelola Pinjaman Aktif
+            </a>
+          @endif
           <a href="{{ route('pengajuan-pinjaman.export') }}" class="btn btn-success btn-sm">
             <i class="bi bi-file-earmark-excel me-1"></i>Export Report Excel
           </a>

@@ -513,6 +513,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
 
         Route::prefix('payroll/proses')->name('proses-payroll.')->group(function () {
             Route::get('/', 'prosesIndex')->name('index');
+            Route::post('periode', 'storePeriode')->middleware('permission:payroll.process')->name('periode.store');
             Route::post('{periode}/generate', 'generate')->middleware('permission:payroll.process')->name('generate');
             Route::put('item/{item}', 'updateItem')->middleware('permission:payroll.process')->name('item.update');
             Route::post('{periode}/finalize', 'finalize')->middleware('permission:payroll.approve')->name('finalize');
