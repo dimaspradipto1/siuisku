@@ -337,6 +337,61 @@ class PayrollCalculationService
     }
 
     /**
+     * Buka kunci periode payroll (Final/Dibayarkan -> Simulasi) secara atomik
+     * dan kembalikan potongan cicilan pinjaman yang tercatat saat finalisasi periode ini.
+     */
+    public function unlockPeriod(PeriodePayroll $periode): int
+    {
+        if (! $periode->isLocked()) {
+            return 0;
+        }
+
+        $rolledBackLoans = 0;
+
+        DB::transaction(function () use ($periode, &$rolledBackLoans): void {
+            if (Schema::hasTable('pinjaman_pembayarans')) {
+                $payments = PinjamanPembayaran::query()
+                    ->with('pinjaman')
+                    ->where('periode_kode', $periode->kode)
+                    ->where('sumber_keterangan', "Finalisasi Payroll {$periode->nama}")
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($payments as $payment) {
+                    $loan = $payment->pinjaman;
+                    if ($loan) {
+                        $newTotalTerbayar = max(0, (int) $loan->total_terbayar - (int) $payment->nominal_pokok);
+                        $newSisa = (int) $loan->sisa_pinjaman + (int) $payment->nominal_pokok;
+                        $newDendaTerbayar = max(0, (int) ($loan->denda_terbayar ?? 0) - (int) $payment->nominal_denda);
+
+                        $prevKode = PinjamanPembayaran::query()
+                            ->where('pinjaman_pegawai_id', $loan->id)
+                            ->where('id', '!=', $payment->id)
+                            ->orderByDesc('periode_kode')
+                            ->value('periode_kode');
+
+                        $loan->update([
+                            'total_terbayar' => $newTotalTerbayar,
+                            'sisa_pinjaman' => $newSisa,
+                            'denda_terbayar' => $newDendaTerbayar,
+                            'terakhir_bayar_periode' => $prevKode,
+                            'status' => $newSisa > 0 ? PinjamanPegawai::STATUS_AKTIF : PinjamanPegawai::STATUS_LUNAS,
+                            'lunas_at' => $newSisa > 0 ? null : $loan->lunas_at,
+                        ]);
+                        $rolledBackLoans++;
+                    }
+
+                    $payment->delete();
+                }
+            }
+
+            $periode->update(['status' => 'simulasi']);
+        });
+
+        return $rolledBackLoans;
+    }
+
+    /**
      * @param  \Illuminate\Support\Collection<int, PinjamanPegawai>  $loans
      * @return array<string, mixed>
      */

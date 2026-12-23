@@ -516,6 +516,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::post('{periode}/generate', 'generate')->middleware('permission:payroll.process')->name('generate');
             Route::put('item/{item}', 'updateItem')->middleware('permission:payroll.process')->name('item.update');
             Route::post('{periode}/finalize', 'finalize')->middleware('permission:payroll.approve')->name('finalize');
+            Route::post('{periode}/unlock', 'unlock')->middleware('permission:payroll.approve')->name('unlock');
             Route::get('slip/{item}', 'slip')->name('slip');
             Route::get('{periode}/export', 'exportExcel')->name('export');
         });

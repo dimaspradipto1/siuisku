@@ -282,6 +282,71 @@ class PayrollProcessTest extends TestCase
             ->assertSee(number_format((int) $item->take_home_pay, 0, ',', '.'));
     }
 
+    public function test_admin_or_keuangan_can_unlock_finalized_payroll_period_and_rollback_loan_deduction(): void
+    {
+        $this->seed(\Database\Seeders\PayrollMasterSeeder::class);
+        $admin = $this->createAdmin();
+
+        $pegawai = \App\Models\Pegawai::create(['nip' => '20268801', 'nama' => 'Pegawai Pinjaman Unlock']);
+        $this->actingAs($admin)->post(route('payroll-profile.sync'))->assertRedirect();
+
+        $jenisPinjaman = \App\Models\JenisPinjaman::firstOrCreate(
+            ['kode' => 'KOP'],
+            ['nama' => 'Pinjaman Koperasi', 'sumber_pinjaman' => 'yayasan', 'maks_tenor_bulan' => 12, 'bunga_persen' => 0, 'is_active' => true]
+        );
+        $loan = \App\Models\PinjamanPegawai::create([
+            'pegawai_id' => $pegawai->id,
+            'jenis_pinjaman_id' => $jenisPinjaman->id,
+            'tanggal_pinjam' => '2026-10-01',
+            'mulai_potong_periode' => '2026-12',
+            'potong_gaji' => true,
+            'potong_insentif' => false,
+            'pokok_pinjaman' => 1000000,
+            'tenor_bulan' => 2,
+            'cicilan_per_bulan' => 500000,
+            'total_terbayar' => 0,
+            'sisa_pinjaman' => 1000000,
+            'denda_per_bulan' => 100000,
+            'status' => \App\Models\PinjamanPegawai::STATUS_AKTIF,
+        ]);
+
+        $periode = \App\Models\PeriodePayroll::firstOrCreate(
+            ['kode' => '2026-12'],
+            [
+                'nama' => 'Desember 2026',
+                'bulan' => 12,
+                'tahun' => 2026,
+                'tanggal_mulai' => '2026-11-25',
+                'tanggal_selesai' => '2026-12-25',
+                'status' => 'draft',
+            ]
+        );
+
+        $this->actingAs($admin)->post(route('proses-payroll.generate', $periode))->assertRedirect();
+        $this->actingAs($admin)->post(route('proses-payroll.finalize', $periode))->assertRedirect();
+
+        $this->assertSame('final', $periode->refresh()->status);
+        $this->assertSame(500000, (int) $loan->refresh()->sisa_pinjaman);
+        $this->assertSame(500000, (int) $loan->total_terbayar);
+
+        // Buka kunci -> status kembali simulasi & cicilan pinjaman dikembalikan
+        $this->actingAs($admin)
+            ->post(route('proses-payroll.unlock', $periode))
+            ->assertRedirect(route('proses-payroll.index', ['periode_id' => $periode->id]))
+            ->assertSessionHas('success');
+
+        $this->assertSame('simulasi', $periode->refresh()->status);
+        $this->assertSame(1000000, (int) $loan->refresh()->sisa_pinjaman);
+        $this->assertSame(0, (int) $loan->total_terbayar);
+        $this->assertDatabaseHas('activity_logs', ['title' => 'Membuka Kunci Periode Payroll']);
+
+        // Setelah dibuka kunci, bisa dihitung ulang lagi
+        $this->actingAs($admin)
+            ->post(route('proses-payroll.generate', $periode))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+    }
+
     private function createAdmin(): User
     {
         return User::create([

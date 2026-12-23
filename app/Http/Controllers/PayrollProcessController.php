@@ -668,6 +668,23 @@ class PayrollProcessController extends Controller
             ->with('success', "Periode {$periode->nama} telah dikunci (Final) dan cicilan pinjaman aktif sudah dipotong.");
     }
 
+    public function unlock(PeriodePayroll $periode): RedirectResponse
+    {
+        $rolledBack = $this->payrollService->unlockPeriod($periode);
+
+        \App\Models\ActivityLog::record(
+            auth()->user(),
+            'system',
+            'Membuka Kunci Periode Payroll',
+            "Membuka kunci {$periode->nama} (status kembali ke Simulasi; {$rolledBack} potongan cicilan pinjaman periode ini dikembalikan).",
+            'warning',
+        );
+
+        return redirect()
+            ->route('proses-payroll.index', ['periode_id' => $periode->id])
+            ->with('success', "Kunci {$periode->nama} berhasil dibuka (status kembali ke Simulasi). Anda kini dapat mengubah atau menghitung ulang payroll.");
+    }
+
     public function slip(PayrollItem $item): View
     {
         $item->load(['periode', 'pegawai.bank', 'pegawai.jabatanStruktural', 'pegawai.klasifikasiSdm', 'pegawai.unitKerja', 'pegawai.user', 'sumberDana']);
