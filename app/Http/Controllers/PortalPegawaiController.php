@@ -464,9 +464,66 @@ class PortalPegawaiController extends Controller
                 $entry->tanggal = \Carbon\Carbon::parse($dateKey);
                 $entry->jam_datang = $f->jam_datang ? substr((string) $f->jam_datang, 0, 5) : null;
                 $entry->jam_pulang = $f->jam_pulang ? substr((string) $f->jam_pulang, 0, 5) : null;
-                $parts = array_filter(['Mesin Finger', $f->verifikasi, $f->kantor]);
-                $entry->keterangan = implode(' • ', $parts);
+                $entry->verifikasi = $f->verifikasi ?: null;
+                $entry->keterangan = $f->verifikasi ? "Mesin Finger • {$f->verifikasi}" : 'Mesin Finger';
                 $byDate[$dateKey] = $entry;
+            }
+        }
+
+        // Ambil hari libur nasional & cuti/izin disetujui pada bulan ini untuk memperkaya kalender
+        $monthStart = \Carbon\Carbon::create($tahun, $bulan, 1)->startOfDay();
+        $monthEnd = (clone $monthStart)->endOfMonth();
+        $holidayMap = [];
+        if (Schema::hasTable('hari_liburs')) {
+            $holidays = \App\Models\HariLibur::query()
+                ->whereDate('tanggal_mulai', '<=', $monthEnd->toDateString())
+                ->where(function ($q) use ($monthStart): void {
+                    $q->whereNull('tanggal_selesai')
+                        ->orWhereDate('tanggal_selesai', '>=', $monthStart->toDateString());
+                })
+                ->get(['nama', 'tanggal_mulai', 'tanggal_selesai']);
+
+            foreach ($holidays as $h) {
+                $s = \Carbon\Carbon::parse($h->tanggal_mulai)->max($monthStart);
+                $e = \Carbon\Carbon::parse($h->tanggal_selesai ?? $h->tanggal_mulai)->min($monthEnd);
+                for ($d = $s->copy(); $d->lte($e); $d->addDay()) {
+                    $holidayMap[$d->toDateString()] = $h->nama ?: 'Hari Libur';
+                }
+            }
+        }
+
+        $leaveMap = [];
+        if ($pegawaiIds !== [] && Schema::hasTable('pengajuan_cutis')) {
+            $cutis = PengajuanCuti::query()
+                ->with('jenisCuti:id,nama')
+                ->whereIn('pegawai_id', $pegawaiIds)
+                ->where('status', PengajuanCuti::STATUS_DISETUJUI)
+                ->whereDate('tanggal_mulai', '<=', $monthEnd->toDateString())
+                ->whereDate('tanggal_selesai', '>=', $monthStart->toDateString())
+                ->get();
+            foreach ($cutis as $c) {
+                $s = \Carbon\Carbon::parse($c->tanggal_mulai)->max($monthStart);
+                $e = \Carbon\Carbon::parse($c->tanggal_selesai)->min($monthEnd);
+                for ($d = $s->copy(); $d->lte($e); $d->addDay()) {
+                    $leaveMap[$d->toDateString()] = ['type' => 'cuti', 'label' => 'Cuti: '.($c->jenisCuti?->nama ?: 'Cuti')];
+                }
+            }
+        }
+
+        if ($pegawaiIds !== [] && Schema::hasTable('pengajuan_izins')) {
+            $izins = PengajuanIzin::query()
+                ->with('jenisIzin:id,nama')
+                ->whereIn('pegawai_id', $pegawaiIds)
+                ->where('status', PengajuanIzin::STATUS_DISETUJUI)
+                ->whereDate('tanggal_mulai', '<=', $monthEnd->toDateString())
+                ->whereDate('tanggal_selesai', '>=', $monthStart->toDateString())
+                ->get();
+            foreach ($izins as $iz) {
+                $s = \Carbon\Carbon::parse($iz->tanggal_mulai)->max($monthStart);
+                $e = \Carbon\Carbon::parse($iz->tanggal_selesai)->min($monthEnd);
+                for ($d = $s->copy(); $d->lte($e); $d->addDay()) {
+                    $leaveMap[$d->toDateString()] ??= ['type' => 'izin', 'label' => 'Izin: '.($iz->jenisIzin?->nama ?: 'Izin')];
+                }
             }
         }
 
@@ -476,6 +533,9 @@ class PortalPegawaiController extends Controller
         return view('layouts.pages.portal.kehadiran', [
             'pegawai' => $pegawai,
             'presensis' => $presensis,
+            'presensiByDate' => $byDate,
+            'holidayMap' => $holidayMap,
+            'leaveMap' => $leaveMap,
             'bulan' => $bulan,
             'tahun' => $tahun,
             'mode' => $request->query('mode', 'riwayat'),
