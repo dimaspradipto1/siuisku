@@ -10,6 +10,7 @@ use App\Models\PegawaiPayrollProfile;
 use App\Models\PeriodePayroll;
 use App\Models\PinjamanPegawai;
 use App\Models\PinjamanPembayaran;
+use App\Models\PotonganPegawai;
 use App\Models\PotonganRutin;
 use App\Models\PresensiHarian;
 use App\Models\SkalaGajiPokok;
@@ -514,16 +515,43 @@ class PayrollCalculationService
         }
 
         $potonganInfaq = (int) $profile->potongan_infaq;
+        $potonganKegiatan = (int) ($profile->potongan_kegiatan ?? 0);
+        $potonganSumbangan = (int) ($profile->potongan_sumbangan ?? 0);
+        $potonganLainPegawai = 0;
+
+        if (Schema::hasTable('potongan_pegawais')) {
+            $pegawaiPotongans = PotonganPegawai::query()
+                ->where('pegawai_id', $pegawai->id)
+                ->where('is_active', true)
+                ->where(function ($q) use ($periode): void {
+                    $q->where('bersifat_rutin', true)
+                        ->orWhere('periode_kode', $periode->kode);
+                })
+                ->get(['kategori', 'nominal']);
+
+            foreach ($pegawaiPotongans as $pp) {
+                match ($pp->kategori) {
+                    PotonganPegawai::KATEGORI_KEGIATAN => $potonganKegiatan += (int) $pp->nominal,
+                    PotonganPegawai::KATEGORI_SUMBANGAN => $potonganSumbangan += (int) $pp->nominal,
+                    default => $potonganLainPegawai += (int) $pp->nominal,
+                };
+            }
+        }
+
+        $potonganLainnyaTotal = $potonganLainnya + $potonganLainPegawai;
+
         $totalPotongan = $iuranJht
             + $iuranJp
             + $iuranBpjsKes
             + $pph21Potong
             + $potonganPengajian
+            + $potonganKegiatan
+            + $potonganSumbangan
             + $potonganInfaq
             + $potonganKehadiran
             + $pinjamanBank
             + $pinjamanYayasan
-            + $potonganLainnya;
+            + $potonganLainnyaTotal;
 
         $thp = $brutoGaji - $totalPotongan;
 
@@ -590,13 +618,15 @@ class PayrollCalculationService
             'tarif_ter_persen' => $tarifTer,
             'pph21' => $pph21Potong,
             'potongan_pengajian' => $potonganPengajian,
+            'potongan_kegiatan' => $potonganKegiatan,
+            'potongan_sumbangan' => $potonganSumbangan,
             'potongan_infaq' => $potonganInfaq,
             'hari_alpa' => $hariAlpa,
             'kali_terlambat' => $kaliTerlambat,
             'potongan_kehadiran' => $potonganKehadiran,
             'potongan_pinjaman_bank' => $pinjamanBank,
             'potongan_pinjaman_yayasan' => $pinjamanYayasan,
-            'potongan_lainnya' => $potonganLainnya,
+            'potongan_lainnya' => $potonganLainnyaTotal,
             'total_potongan' => $totalPotongan,
             'take_home_pay' => $thp,
             'peringatan_umk' => $peringatan,

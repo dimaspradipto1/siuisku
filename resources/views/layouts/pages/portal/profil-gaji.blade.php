@@ -131,6 +131,7 @@
                   <tr><th class="text-muted">Tunjangan Keluarga</th><td>Rp {{ number_format($tunjKeluarga, 0, ',', '.') }}</td></tr>
                   <tr><th class="text-muted">Tunjangan Transport</th><td>Rp {{ number_format($tunjTransport, 0, ',', '.') }}</td></tr>
                   <tr><th class="text-muted">Tunjangan Rumah</th><td>Rp {{ number_format($tunjRumah, 0, ',', '.') }}</td></tr>
+                  <tr><th class="text-muted">Potongan Kegiatan / Sumbangan</th><td>Kegiatan Rp {{ number_format((int) ($profile->potongan_kegiatan ?? 0), 0, ',', '.') }} • Sumbangan Rp {{ number_format((int) ($profile->potongan_sumbangan ?? 0), 0, ',', '.') }}</td></tr>
                   <tr><th class="text-muted">Potongan Infaq / BPJS</th><td>Infaq Rp {{ number_format((int) $profile->potongan_infaq, 0, ',', '.') }} • BPJS: <strong>{{ $profile->ikut_bpjs ? 'Aktif' : 'Tidak' }}</strong></td></tr>
                 </table>
               </div>

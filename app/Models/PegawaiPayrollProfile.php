@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'tunjangan_transport',
     'tunjangan_rumah',
     'potongan_infaq',
+    'potongan_kegiatan',
+    'potongan_sumbangan',
     'ikut_bpjs',
     'is_active',
 ])]
@@ -35,6 +37,8 @@ class PegawaiPayrollProfile extends Model
             'tunjangan_transport' => 'integer',
             'tunjangan_rumah' => 'integer',
             'potongan_infaq' => 'integer',
+            'potongan_kegiatan' => 'integer',
+            'potongan_sumbangan' => 'integer',
             'ikut_bpjs' => 'boolean',
             'is_active' => 'boolean',
         ];

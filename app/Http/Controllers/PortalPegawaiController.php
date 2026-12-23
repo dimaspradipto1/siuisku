@@ -21,7 +21,9 @@ use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\PeriodeCuti;
 use App\Models\PinjamanPegawai;
+use App\Models\PotonganPegawai;
 use App\Models\PresensiHarian;
+use App\Models\SertifikasiStaff;
 use App\Models\RiwayatDiklat;
 use App\Models\RiwayatHomebase;
 use App\Models\RiwayatHubunganKerja;
@@ -1296,6 +1298,9 @@ class PortalPegawaiController extends Controller
             'kompensasi' => 'Kompensasi',
         ];
 
+        $sertifikasis = collect();
+        $potongans = collect();
+
         if ($pegawai) {
             $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
 
@@ -1307,13 +1312,27 @@ class PortalPegawaiController extends Controller
                     ->get();
             } elseif ($section === 'kepegawaian') {
                 $rows = match ($sub) {
-                    'pangkat' => Schema::hasTable('riwayat_pangkats') ? RiwayatPangkat::where('pegawai_id', $pegawai->id)->latest('id')->get() : collect(),
-                    'klasifikasi' => Schema::hasTable('riwayat_klasifikasi_sdms') ? RiwayatKlasifikasiSdm::where('pegawai_id', $pegawai->id)->latest('id')->get() : collect(),
-                    'fungsional' => Schema::hasTable('riwayat_jabatan_fungsionals') ? RiwayatJabatanFungsional::where('pegawai_id', $pegawai->id)->latest('id')->get() : collect(),
-                    'struktural' => Schema::hasTable('riwayat_jabatan_strukturals') ? RiwayatJabatanStruktural::where('pegawai_id', $pegawai->id)->latest('id')->get() : collect(),
-                    'hubungan-kerja' => Schema::hasTable('riwayat_hubungan_kerjas') ? RiwayatHubunganKerja::where('pegawai_id', $pegawai->id)->latest('id')->get() : collect(),
-                    default => Schema::hasTable('riwayat_homebases') ? RiwayatHomebase::where('pegawai_id', $pegawai->id)->latest('id')->get() : collect(),
+                    'pangkat' => Schema::hasTable('riwayat_pangkats') ? RiwayatPangkat::whereIn('pegawai_id', $pegawaiIds)->latest('id')->get() : collect(),
+                    'klasifikasi' => Schema::hasTable('riwayat_klasifikasi_sdms') ? RiwayatKlasifikasiSdm::whereIn('pegawai_id', $pegawaiIds)->latest('id')->get() : collect(),
+                    'fungsional' => Schema::hasTable('riwayat_jabatan_fungsionals') ? RiwayatJabatanFungsional::whereIn('pegawai_id', $pegawaiIds)->latest('id')->get() : collect(),
+                    'struktural' => Schema::hasTable('riwayat_jabatan_strukturals') ? RiwayatJabatanStruktural::whereIn('pegawai_id', $pegawaiIds)->latest('id')->get() : collect(),
+                    'hubungan-kerja' => Schema::hasTable('riwayat_hubungan_kerjas') ? RiwayatHubunganKerja::whereIn('pegawai_id', $pegawaiIds)->latest('id')->get() : collect(),
+                    default => Schema::hasTable('riwayat_homebases') ? RiwayatHomebase::whereIn('pegawai_id', $pegawaiIds)->latest('id')->get() : collect(),
                 };
+
+                if ($sub === 'klasifikasi' && Schema::hasTable('sertifikasi_staffs')) {
+                    $sertifikasis = SertifikasiStaff::query()
+                        ->whereIn('pegawai_id', $pegawaiIds)
+                        ->latest('id')
+                        ->get();
+                }
+
+                if ($sub === 'hubungan-kerja' && Schema::hasTable('potongan_pegawais')) {
+                    $potongans = PotonganPegawai::query()
+                        ->whereIn('pegawai_id', $pegawaiIds)
+                        ->latest('id')
+                        ->get();
+                }
             } elseif ($section === 'kualifikasi') {
                 $rows = match ($sub) {
                     'diklat' => Schema::hasTable('riwayat_diklats') ? RiwayatDiklat::where('pegawai_id', $pegawai->id)->latest('id')->get() : collect(),
@@ -1332,6 +1351,10 @@ class PortalPegawaiController extends Controller
         $title = $titles[$section] ?? 'Data Riwayat';
         if ($section === 'keluarga' && array_key_exists($sub, KeluargaPegawai::HUBUNGAN_OPTIONS)) {
             $title = 'Data Keluarga — '.KeluargaPegawai::HUBUNGAN_OPTIONS[$sub];
+        } elseif ($section === 'kepegawaian' && $sub === 'klasifikasi') {
+            $title = 'Klasifikasi Staff & Sertifikasi (BNSP / Lokal)';
+        } elseif ($section === 'kepegawaian' && $sub === 'hubungan-kerja') {
+            $title = 'Hubungan Kerja, Potongan & Sumbangan';
         }
 
         return view('layouts.pages.portal.riwayat', [
@@ -1340,7 +1363,80 @@ class PortalPegawaiController extends Controller
             'sub' => $sub,
             'title' => $title,
             'rows' => $rows,
+            'sertifikasis' => $sertifikasis,
+            'potongans' => $potongans,
         ]);
+    }
+
+    public function sertifikasiStore(Request $request): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        abort_unless($pegawai !== null, 403, 'Akun Anda belum tertaut ke data pegawai.');
+
+        $validated = $request->validate([
+            'kategori' => ['required', 'in:bnsp,lokal'],
+            'nama_sertifikasi' => ['required', 'string', 'max:200'],
+            'lembaga_penerbit' => ['nullable', 'string', 'max:150'],
+            'nomor_sertifikat' => ['nullable', 'string', 'max:100'],
+            'tanggal_terbit' => ['nullable', 'date'],
+            'tanggal_berlaku_sampai' => ['nullable', 'date', 'after_or_equal:tanggal_terbit'],
+            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'keterangan' => ['nullable', 'string', 'max:500'],
+        ], [
+            'kategori.required' => 'Jenis sertifikasi (BNSP / Lokal) wajib dipilih.',
+            'nama_sertifikasi.required' => 'Nama sertifikasi wajib diisi.',
+            'file.required' => 'File sertifikat wajib diunggah.',
+            'file.mimes' => 'File sertifikat harus berformat PDF, JPG, atau PNG.',
+            'file.max' => 'Ukuran file sertifikat maksimal 10 MB.',
+        ]);
+
+        $uploaded = $request->file('file');
+        $filePath = Storage::disk('local')->putFile("sertifikasi/{$pegawai->id}", $uploaded);
+
+        SertifikasiStaff::create([
+            'pegawai_id' => $pegawai->id,
+            'kategori' => $validated['kategori'],
+            'nama_sertifikasi' => trim($validated['nama_sertifikasi']),
+            'lembaga_penerbit' => filled($validated['lembaga_penerbit'] ?? null) ? trim((string) $validated['lembaga_penerbit']) : null,
+            'nomor_sertifikat' => filled($validated['nomor_sertifikat'] ?? null) ? trim((string) $validated['nomor_sertifikat']) : null,
+            'tanggal_terbit' => $validated['tanggal_terbit'] ?? null,
+            'tanggal_berlaku_sampai' => $validated['tanggal_berlaku_sampai'] ?? null,
+            'file_path' => $filePath,
+            'file_name' => $uploaded->getClientOriginalName(),
+            'keterangan' => filled($validated['keterangan'] ?? null) ? trim((string) $validated['keterangan']) : null,
+        ]);
+
+        return redirect()
+            ->route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'klasifikasi'])
+            ->with('success', 'Sertifikat berhasil diunggah ke Klasifikasi Staff.');
+    }
+
+    public function sertifikasiFile(Request $request, SertifikasiStaff $sertifikasiStaff): BinaryFileResponse
+    {
+        $user = $request->user();
+        $pegawai = $this->resolvePegawai($request);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
+
+        $isOwner = in_array((int) $sertifikasiStaff->pegawai_id, $pegawaiIds, true);
+        $isAdmin = $user->isSuperAdmin() || $user->hasPermission('pegawai.view');
+
+        abort_unless($isOwner || $isAdmin, 403);
+        abort_unless(is_string($sertifikasiStaff->file_path) && Storage::disk('local')->exists($sertifikasiStaff->file_path), 404);
+
+        return response()->file(Storage::disk('local')->path($sertifikasiStaff->file_path));
+    }
+
+    public function sertifikasiDestroy(Request $request, SertifikasiStaff $sertifikasiStaff): RedirectResponse
+    {
+        $pegawai = $this->resolvePegawai($request);
+        $pegawaiIds = $this->resolvePegawaiIds($request, $pegawai);
+        abort_unless(in_array((int) $sertifikasiStaff->pegawai_id, $pegawaiIds, true), 403, 'Anda hanya dapat menghapus sertifikat milik sendiri.');
+
+        $sertifikasiStaff->delete();
+
+        return redirect()
+            ->route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'klasifikasi'])
+            ->with('success', 'Sertifikat berhasil dihapus.');
     }
 
     public function keluargaStore(Request $request): RedirectResponse

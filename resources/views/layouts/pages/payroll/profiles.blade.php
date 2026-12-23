@@ -231,6 +231,16 @@
                   <input type="number" name="potongan_infaq" class="form-control form-control-sm {{ $isThisEditError && $errors->has('potongan_infaq') ? 'is-invalid' : '' }}" value="{{ $isThisEditError ? old('potongan_infaq') : $p->potongan_infaq }}" min="0" required>
                   @if ($isThisEditError) @error('potongan_infaq')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
                 </div>
+                <div class="col-md-6">
+                  <label class="form-label">Potongan Kegiatan Rutin (Rp)</label>
+                  <input type="number" name="potongan_kegiatan" class="form-control form-control-sm {{ $isThisEditError && $errors->has('potongan_kegiatan') ? 'is-invalid' : '' }}" value="{{ $isThisEditError ? old('potongan_kegiatan') : ($p->potongan_kegiatan ?? 0) }}" min="0">
+                  @if ($isThisEditError) @error('potongan_kegiatan')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Sumbangan Rutin (Rp)</label>
+                  <input type="number" name="potongan_sumbangan" class="form-control form-control-sm {{ $isThisEditError && $errors->has('potongan_sumbangan') ? 'is-invalid' : '' }}" value="{{ $isThisEditError ? old('potongan_sumbangan') : ($p->potongan_sumbangan ?? 0) }}" min="0">
+                  @if ($isThisEditError) @error('potongan_sumbangan')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
+                </div>
                 <div class="col-12 d-flex gap-4 mt-2">
                   <div class="form-check"><input type="hidden" name="ikut_bpjs" value="0"><input type="checkbox" name="ikut_bpjs" value="1" class="form-check-input" id="bpjs{{ $p->id }}" @checked($isThisEditError ? (bool) old('ikut_bpjs') : $p->ikut_bpjs)><label class="form-check-label" for="bpjs{{ $p->id }}">Ikut BPJS (JHT/JP/Kesehatan)</label></div>
                   <div class="form-check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="form-check-input" id="pAct{{ $p->id }}" @checked($isThisEditError ? (bool) old('is_active') : $p->is_active)><label class="form-check-label" for="pAct{{ $p->id }}">Aktif di Payroll</label></div>

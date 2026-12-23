@@ -3,6 +3,8 @@
 @section('content')
   @php
     $isKeluarga = ($section ?? '') === 'keluarga';
+    $isKlasifikasi = ($section ?? '') === 'kepegawaian' && ($sub ?? '') === 'klasifikasi';
+    $isHubunganKerja = ($section ?? '') === 'kepegawaian' && ($sub ?? '') === 'hubungan-kerja';
     $activeHubungan = in_array($sub ?? '', ['pasangan', 'anak', 'orang_tua'], true) ? $sub : '';
     $hubunganLabels = \App\Models\KeluargaPegawai::HUBUNGAN_OPTIONS;
     $addButtonLabel = $activeHubungan !== '' ? 'Tambah '.($hubunganLabels[$activeHubungan] ?? 'Keluarga') : 'Tambah Data Keluarga';
@@ -22,6 +24,12 @@
           <div class="page-header-actions">
             <button type="button" class="btn btn-success btn-sm" id="btnOpenTambahKeluarga">
               <i class="bi bi-plus-lg me-1"></i>{{ $addButtonLabel }}
+            </button>
+          </div>
+        @elseif ($isKlasifikasi && $pegawai)
+          <div class="page-header-actions">
+            <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#uploadSertifikasiModal">
+              <i class="bi bi-upload me-1"></i>Upload Sertifikat (BNSP / Lokal)
             </button>
           </div>
         @endif
@@ -157,8 +165,192 @@
           @endif
         </div>
       </div>
+      @if ($isKlasifikasi && $pegawai)
+        <div class="card border-top border-primary shadow-sm mt-3">
+          <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <h5 class="card-title mb-0"><i class="bi bi-patch-check text-primary me-1"></i>Sertifikasi Mandiri (BNSP &amp; Sertifikasi Lokal)</h5>
+              <small class="text-muted">Unggah sertifikat kompetensi BNSP maupun sertifikasi lokal Anda secara mandiri.</small>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadSertifikasiModal">
+              <i class="bi bi-plus-lg me-1"></i>Upload Sertifikat
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width: 44px;">#</th>
+                    <th>Kategori</th>
+                    <th>Nama Sertifikasi</th>
+                    <th>Lembaga &amp; No. Sertifikat</th>
+                    <th>Masa Berlaku</th>
+                    <th class="text-center" style="width: 110px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse ($sertifikasis ?? [] as $sIdx => $sert)
+                    <tr>
+                      <td>{{ $sIdx + 1 }}</td>
+                      <td><span class="badge {{ $sert->kategoriBadgeClass() }}">{{ $sert->kategoriLabel() }}</span></td>
+                      <td>
+                        <div class="fw-semibold">{{ $sert->nama_sertifikasi }}</div>
+                        @if ($sert->keterangan)<small class="text-muted">{{ $sert->keterangan }}</small>@endif
+                      </td>
+                      <td>
+                        <div>{{ $sert->lembaga_penerbit ?: '-' }}</div>
+                        @if ($sert->nomor_sertifikat)<small class="text-muted">No: {{ $sert->nomor_sertifikat }}</small>@endif
+                      </td>
+                      <td class="text-nowrap">
+                        {{ $sert->tanggal_terbit?->locale('id')->translatedFormat('d M Y') ?: '-' }}
+                        @if ($sert->tanggal_berlaku_sampai)
+                          <br><small class="text-muted">s.d. {{ $sert->tanggal_berlaku_sampai->locale('id')->translatedFormat('d M Y') }}</small>
+                        @endif
+                      </td>
+                      <td class="text-center text-nowrap">
+                        <a href="{{ route('portal.sertifikasi.file', $sert) }}" target="_blank" class="btn btn-sm btn-outline-primary" title="Lihat / Unduh Sertifikat">
+                          <i class="bi bi-eye"></i>
+                        </a>
+                        <form action="{{ route('portal.sertifikasi.destroy', $sert) }}" method="POST" class="d-inline" data-confirm="Hapus sertifikat {{ $sert->nama_sertifikasi }}?" data-confirm-title="Hapus Sertifikat?" data-confirm-btn="Ya, Hapus">
+                          @csrf @method('DELETE')
+                          <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
+                        </form>
+                      </td>
+                    </tr>
+                  @empty
+                    <tr>
+                      <td colspan="6" class="text-center text-muted py-4">
+                        Belum ada sertifikat yang diunggah. Klik <strong>Upload Sertifikat</strong> untuk menambahkan sertifikasi BNSP atau Lokal.
+                      </td>
+                    </tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      @endif
+
+      @if ($isHubunganKerja && $pegawai)
+        <div class="card border-top border-warning shadow-sm mt-3">
+          <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <h5 class="card-title mb-0"><i class="bi bi-scissors text-warning me-1"></i>Data Potongan &amp; Sumbangan Saya</h5>
+              <small class="text-muted">Rincian potongan kegiatan, sumbangan, dan potongan lainnya yang tercatat pada akun Anda.</small>
+            </div>
+            <span class="small text-muted">{{ ($potongans ?? collect())->count() }} data</span>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width: 44px;">#</th>
+                    <th>Kategori</th>
+                    <th>Nama Potongan / Sumbangan</th>
+                    <th class="text-end">Nominal</th>
+                    <th class="text-center">Sifat</th>
+                    <th class="text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse ($potongans ?? [] as $pIdx => $pot)
+                    <tr>
+                      <td>{{ $pIdx + 1 }}</td>
+                      <td><span class="badge {{ $pot->kategoriBadgeClass() }}">{{ $pot->kategoriLabel() }}</span></td>
+                      <td>
+                        <div class="fw-semibold">{{ $pot->nama_potongan }}</div>
+                        @if ($pot->keterangan)<small class="text-muted">{{ $pot->keterangan }}</small>@endif
+                      </td>
+                      <td class="text-end fw-semibold text-danger">Rp {{ number_format($pot->nominal, 0, ',', '.') }}</td>
+                      <td class="text-center">
+                        @if ($pot->bersifat_rutin)
+                          <span class="badge bg-info-subtle text-info">Rutin Bulanan</span>
+                        @else
+                          <span class="badge bg-secondary-subtle text-secondary">Sekali ({{ $pot->periode_kode }})</span>
+                        @endif
+                      </td>
+                      <td class="text-center">
+                        <span class="badge {{ $pot->is_active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">
+                          {{ $pot->is_active ? 'Aktif' : 'Non-Aktif' }}
+                        </span>
+                      </td>
+                    </tr>
+                  @empty
+                    <tr>
+                      <td colspan="6" class="text-center text-muted py-4">Belum ada catatan potongan kegiatan atau sumbangan pada akun Anda.</td>
+                    </tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      @endif
     </div>
   </main>
+
+  @if ($isKlasifikasi && $pegawai)
+    <div class="modal fade" id="uploadSertifikasiModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <form action="{{ route('portal.sertifikasi.store') }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            <div class="modal-header">
+              <h5 class="modal-title"><i class="bi bi-patch-check text-primary me-1"></i>Upload Sertifikasi Staff</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-2">
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Jenis Sertifikasi <span class="text-danger">*</span></label>
+                  <select name="kategori" class="form-select form-select-sm" required>
+                    <option value="" selected disabled>-- Pilih Jenis Sertifikasi --</option>
+                    <option value="bnsp">Sertifikasi BNSP</option>
+                    <option value="lokal">Sertifikasi Lokal</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Nama Sertifikasi <span class="text-danger">*</span></label>
+                  <input type="text" name="nama_sertifikasi" class="form-control form-control-sm" maxlength="200" placeholder="Contoh: Junior Web Developer / Sertifikasi Manajemen SDM" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Lembaga Penerbit</label>
+                  <input type="text" name="lembaga_penerbit" class="form-control form-control-sm" maxlength="150" placeholder="Contoh: BNSP / LSP / UIS">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Nomor Sertifikat</label>
+                  <input type="text" name="nomor_sertifikat" class="form-control form-control-sm" maxlength="100" placeholder="Opsional">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Tanggal Terbit</label>
+                  <input type="date" name="tanggal_terbit" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Berlaku Sampai</label>
+                  <input type="date" name="tanggal_berlaku_sampai" class="form-control form-control-sm">
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Upload File Sertifikat <span class="text-danger">*</span></label>
+                  <input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
+                  <div class="form-text">Format: PDF, JPG, PNG (maks. 10 MB).</div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Keterangan</label>
+                  <textarea name="keterangan" class="form-control form-control-sm" rows="2" maxlength="500"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-upload me-1"></i>Simpan Sertifikat</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  @endif
 
   @if ($isKeluarga && $pegawai)
     <div class="modal fade" id="keluargaFormModal" tabindex="-1" aria-hidden="true">

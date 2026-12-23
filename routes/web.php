@@ -6,6 +6,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\InsentifPanitiaController;
 use App\Http\Controllers\PayrollMasterController;
 use App\Http\Controllers\PayrollProcessController;
+use App\Http\Controllers\PotonganPegawaiController;
 use App\Http\Controllers\PortalPegawaiController;
 use App\Http\Controllers\AgamaController;
 use App\Http\Controllers\AuthController;
@@ -511,6 +512,13 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::delete('{insentifPanitia}', 'destroy')->middleware('permission:payroll.process')->name('destroy');
         });
 
+        Route::prefix('payroll/potongan-pegawai')->name('potongan-pegawai.')->controller(PotonganPegawaiController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('permission:payroll.process')->name('store');
+            Route::put('{potonganPegawai}', 'update')->middleware('permission:payroll.process')->name('update');
+            Route::delete('{potonganPegawai}', 'destroy')->middleware('permission:payroll.process')->name('destroy');
+        });
+
         Route::prefix('payroll/proses')->name('proses-payroll.')->group(function () {
             Route::get('/', 'prosesIndex')->name('index');
             Route::post('periode', 'storePeriode')->middleware('permission:payroll.process')->name('periode.store');
@@ -559,6 +567,9 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('keluarga', 'keluargaStore')->name('keluarga.store');
         Route::put('keluarga/{keluargaPegawai}', 'keluargaUpdate')->name('keluarga.update');
         Route::delete('keluarga/{keluargaPegawai}', 'keluargaDestroy')->name('keluarga.destroy');
+        Route::post('sertifikasi', 'sertifikasiStore')->name('sertifikasi.store');
+        Route::get('sertifikasi/{sertifikasiStaff}/file', 'sertifikasiFile')->name('sertifikasi.file');
+        Route::delete('sertifikasi/{sertifikasiStaff}', 'sertifikasiDestroy')->name('sertifikasi.destroy');
         Route::get('riwayat/{section?}', 'riwayat')->name('riwayat');
     });
 });

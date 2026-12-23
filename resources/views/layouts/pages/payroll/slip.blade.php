@@ -266,13 +266,15 @@
         <tr><td class="text-center">10</td><td>Iuran Pensiun</td><td>{{ $rupiah($item->iuran_jp) }}</td></tr>
         <tr><td class="text-center">11</td><td>Iuran Kesehatan (1%)</td><td>{{ $rupiah($item->iuran_bpjs_kes) }}</td></tr>
         <tr><td class="text-center">12</td><td>Potongan Pengajian</td><td>{{ $rupiah($item->potongan_pengajian) }}</td></tr>
-        <tr><td class="text-center">13</td><td>Pajak PPH 21</td><td>{{ $rupiah($item->pph21) }}</td></tr>
+        <tr><td class="text-center">13</td><td>Potongan Kegiatan</td><td>{{ $rupiah($item->potongan_kegiatan ?? 0) }}</td></tr>
+        <tr><td class="text-center">14</td><td>Pajak PPH 21</td><td>{{ $rupiah($item->pph21) }}</td></tr>
 
         <tr class="section-row"><td></td><td>Potongan Lain Lain :</td><td></td></tr>
-        <tr><td class="text-center">14</td><td>Potongan Pinjaman</td><td>{{ $rupiah($totalPinjaman) }}</td></tr>
-        <tr><td class="text-center">15</td><td>Zakat</td><td>{{ $rupiah($item->potongan_infaq) }}</td></tr>
-        <tr><td class="text-center">16</td><td>Potongan Lainnya</td><td>{{ $rupiah($item->potongan_lainnya) }}</td></tr>
-        <tr><td class="text-center">17</td><td>Potongan Kehadiran</td><td>{{ $rupiah($item->potongan_kehadiran) }}</td></tr>
+        <tr><td class="text-center">15</td><td>Potongan Pinjaman</td><td>{{ $rupiah($totalPinjaman) }}</td></tr>
+        <tr><td class="text-center">16</td><td>Zakat / Infaq</td><td>{{ $rupiah($item->potongan_infaq) }}</td></tr>
+        <tr><td class="text-center">17</td><td>Sumbangan</td><td>{{ $rupiah($item->potongan_sumbangan ?? 0) }}</td></tr>
+        <tr><td class="text-center">18</td><td>Potongan Lainnya</td><td>{{ $rupiah($item->potongan_lainnya) }}</td></tr>
+        <tr><td class="text-center">19</td><td>Potongan Kehadiran</td><td>{{ $rupiah($item->potongan_kehadiran) }}</td></tr>
 
         <tr class="total-row">
           <td></td>

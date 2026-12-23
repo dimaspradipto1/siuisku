@@ -99,6 +99,8 @@ class PayrollProcessController extends Controller
             'tunjangan_transport' => ['required', 'integer', 'min:0'],
             'tunjangan_rumah' => ['required', 'integer', 'min:0'],
             'potongan_infaq' => ['required', 'integer', 'min:0'],
+            'potongan_kegiatan' => ['nullable', 'integer', 'min:0'],
+            'potongan_sumbangan' => ['nullable', 'integer', 'min:0'],
         ], [
             'jenjang_pendidikan.required' => 'Jenjang pendidikan wajib dipilih.',
             'jenjang_pendidikan.in' => 'Jenjang pendidikan tidak valid.',
@@ -131,10 +133,19 @@ class PayrollProcessController extends Controller
 
         $payload = [
             ...$validated,
+            'potongan_kegiatan' => (int) ($validated['potongan_kegiatan'] ?? 0),
+            'potongan_sumbangan' => (int) ($validated['potongan_sumbangan'] ?? 0),
             'status_kawin' => $request->boolean('status_kawin'),
             'ikut_bpjs' => $request->boolean('ikut_bpjs', true),
             'is_active' => $request->boolean('is_active', true),
         ];
+
+        if (! Schema::hasColumn('pegawai_payroll_profiles', 'potongan_kegiatan')) {
+            unset($payload['potongan_kegiatan']);
+        }
+        if (! Schema::hasColumn('pegawai_payroll_profiles', 'potongan_sumbangan')) {
+            unset($payload['potongan_sumbangan']);
+        }
 
         if (Schema::hasColumn('pegawai_payroll_profiles', 'gaji_pokok_override')) {
             $payload['gaji_pokok_override'] = $override;

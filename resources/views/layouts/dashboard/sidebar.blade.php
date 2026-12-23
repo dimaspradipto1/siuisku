@@ -146,9 +146,9 @@
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' ? 'show' : '' }}">
                       <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'pangkat']) }}"><span class="nav-dot"></span>Pangkat</a></li>
-                      <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'klasifikasi']) }}"><span class="nav-dot"></span>Klasifikasi SDM</a></li>
-                      <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'struktural']) }}"><span class="nav-dot"></span>Jabatan Struktural</a></li>
-                      <li><a class="nav-link" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'hubungan-kerja']) }}"><span class="nav-dot"></span>Hubungan Kerja</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' && request()->query('sub') === 'klasifikasi' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'klasifikasi']) }}"><span class="nav-dot"></span>Klasifikasi SDM &amp; Sertifikasi</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' && request()->query('sub') === 'struktural' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'struktural']) }}"><span class="nav-dot"></span>Jabatan Struktural</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' && request()->query('sub') === 'hubungan-kerja' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'hubungan-kerja']) }}"><span class="nav-dot"></span>Hubungan Kerja &amp; Potongan</a></li>
                       <li><a class="nav-link" href="{{ route('portal.slip-gaji') }}"><span class="nav-dot"></span>Riwayat Tunjangan &amp; Gaji</a></li>
                   </ul>
               </li>
@@ -312,18 +312,19 @@
               @endif
 
               @if ($canPayrollView)
-              <li class="nav-item has-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'proses-payroll.*') ? 'active open' : '' }}">
-                  <a class="nav-link {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'proses-payroll.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'proses-payroll.*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'potongan-pegawai.*', 'proses-payroll.*') ? 'active open' : '' }}">
+                  <a class="nav-link {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'potongan-pegawai.*', 'proses-payroll.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'potongan-pegawai.*', 'proses-payroll.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="bi bi-wallet2"></i></span>
                       <span class="nav-text">Payroll</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'proses-payroll.*') ? 'show' : '' }}">
+                  <ul class="nav-submenu {{ request()->routeIs('payroll-profile.*', 'pinjaman-pegawai.*', 'insentif-panitia.*', 'potongan-pegawai.*', 'proses-payroll.*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('payroll-profile.*') ? 'active' : '' }}" href="{{ route('payroll-profile.index') }}"><span class="nav-dot"></span>Profil Gaji Pegawai</a></li>
                       @if ($canPinjamanGlobal)
                       <li><a class="nav-link {{ request()->routeIs('pinjaman-pegawai.*') ? 'active' : '' }}" href="{{ route('pinjaman-pegawai.index') }}"><span class="nav-dot"></span>Pinjaman Pegawai</a></li>
                       @endif
                       <li><a class="nav-link {{ request()->routeIs('insentif-panitia.*') ? 'active' : '' }}" href="{{ route('insentif-panitia.index') }}"><span class="nav-dot"></span>Insentif Panitia</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('potongan-pegawai.*') ? 'active' : '' }}" href="{{ route('potongan-pegawai.index') }}"><span class="nav-dot"></span>Potongan &amp; Sumbangan</a></li>
                       <li><a class="nav-link {{ request()->routeIs('proses-payroll.*') ? 'active' : '' }}" href="{{ route('proses-payroll.index') }}"><span class="nav-dot"></span>Proses &amp; Slip Gaji</a></li>
                   </ul>
               </li>

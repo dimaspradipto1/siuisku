@@ -121,7 +121,7 @@
                     @php
                       $tunjangan = $it->tunjangan_struktural + $it->tunjangan_fungsional + $it->tunjangan_keluarga + $it->tunjangan_transport + $it->tunjangan_rumah + $it->insentif;
                       $bpjs = $it->iuran_jht + $it->iuran_jp + $it->iuran_bpjs_kes;
-                      $potLain = $it->potongan_pengajian + $it->potongan_infaq + $it->potongan_kehadiran + $it->potongan_pinjaman_bank + $it->potongan_pinjaman_yayasan + $it->potongan_lainnya;
+                      $potLain = $it->potongan_pengajian + ($it->potongan_kegiatan ?? 0) + ($it->potongan_sumbangan ?? 0) + $it->potongan_infaq + $it->potongan_kehadiran + $it->potongan_pinjaman_bank + $it->potongan_pinjaman_yayasan + $it->potongan_lainnya;
                     @endphp
                     <tr>
                       <td>{{ $it->nip ?: '-' }}</td>
