@@ -222,12 +222,22 @@
           @foreach ($monthsToRender as $mNum)
             @php
               $mStart = \Carbon\Carbon::create($tahun, $mNum, 1)->locale('id');
+              $mEnd = $mStart->copy()->endOfMonth();
               $mDays = $mStart->daysInMonth;
               // Minggu = 0 ... Sabtu = 6
               $firstDow = (int) $mStart->dayOfWeek;
               $prevM = $mStart->copy()->subMonth();
               $prevMDays = $prevM->daysInMonth;
               $totalGrid = (int) ceil(($firstDow + $mDays) / 7) * 7;
+
+              $monthHolidays = $holidayList->filter(function ($h) use ($mStart, $mEnd): bool {
+                  $hs = \Carbon\Carbon::parse($h->tanggal_mulai);
+                  $he = \Carbon\Carbon::parse($h->tanggal_selesai ?? $h->tanggal_mulai);
+
+                  return $hs->lte($mEnd) && $he->gte($mStart);
+              })->values();
+              $mNasional = $monthHolidays->filter(fn ($h) => ($h->kategori ?? 'nasional') === 'nasional')->values();
+              $mAkademik = $monthHolidays->filter(fn ($h) => ($h->kategori ?? 'nasional') === 'akademik')->values();
             @endphp
             <div class="{{ $isYearly ? 'col-12 col-md-6 col-xl-4' : 'col-12' }}">
               <div class="gov-cal-card {{ $isYearly ? 'gov-cal-compact' : 'gov-cal-full' }}">
@@ -361,57 +371,43 @@
                     @endfor
                   </div>
                 </div>
+
+                {{-- Daftar Libur Nasional & Libur Akademik khusus bulan ini --}}
+                <div class="gov-cal-footer">
+                  @if ($mNasional->isEmpty() && $mAkademik->isEmpty())
+                    <div class="gov-cal-footer-empty">Tidak ada libur nasional / akademik</div>
+                  @else
+                    @foreach ($mNasional as $ln)
+                      @php
+                        $hs = \Carbon\Carbon::parse($ln->tanggal_mulai)->max($mStart);
+                        $he = \Carbon\Carbon::parse($ln->tanggal_selesai ?? $ln->tanggal_mulai)->min($mEnd);
+                        $tglTxt = $hs->eq($he)
+                            ? $hs->format('j').' '.$mStart->translatedFormat('M')
+                            : $hs->format('j').'–'.$he->format('j').' '.$mStart->translatedFormat('M');
+                      @endphp
+                      <div class="gov-hol-item gov-hol-nasional">
+                        <span class="gov-hol-date">{{ $tglTxt }}</span>
+                        <span class="gov-hol-name">{{ $ln->nama }}</span>
+                      </div>
+                    @endforeach
+                    @foreach ($mAkademik as $la)
+                      @php
+                        $hs = \Carbon\Carbon::parse($la->tanggal_mulai)->max($mStart);
+                        $he = \Carbon\Carbon::parse($la->tanggal_selesai ?? $la->tanggal_mulai)->min($mEnd);
+                        $tglTxt = $hs->eq($he)
+                            ? $hs->format('j').' '.$mStart->translatedFormat('M')
+                            : $hs->format('j').'–'.$he->format('j').' '.$mStart->translatedFormat('M');
+                      @endphp
+                      <div class="gov-hol-item gov-hol-akademik">
+                        <span class="gov-hol-date">{{ $tglTxt }}</span>
+                        <span class="gov-hol-name">{{ $la->nama }}</span>
+                      </div>
+                    @endforeach
+                  @endif
+                </div>
               </div>
             </div>
           @endforeach
-        </div>
-
-        {{-- Daftar Libur Nasional & Libur Akademik di bawah Kalender --}}
-        <div class="card border-0 shadow-sm mt-3">
-          <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center">
-            <strong class="small text-uppercase text-muted">
-              <i class="bi bi-calendar-event me-1"></i>Daftar Libur Nasional &amp; Libur Akademik ({{ $isYearly ? "Tahun {$tahun}" : $monthStart->translatedFormat('F Y') }})
-            </strong>
-            <span class="small text-muted">Tersinkron dari Setting Kalender</span>
-          </div>
-          <div class="card-body py-3">
-            <div class="row g-3" style="font-size: 12.5px;">
-              <div class="col-12 col-md-6">
-                <div class="fw-bold text-danger mb-2"><i class="bi bi-flag-fill me-1"></i>Libur Nasional ({{ $liburNasionalList->count() }})</div>
-                @forelse ($liburNasionalList as $ln)
-                  @php
-                    $tStr = $ln->tanggal_mulai?->locale('id')->translatedFormat('d F Y');
-                    if ($ln->tanggal_selesai && $ln->tanggal_selesai->ne($ln->tanggal_mulai)) {
-                        $tStr .= ' – '.$ln->tanggal_selesai->locale('id')->translatedFormat('d F Y');
-                    }
-                  @endphp
-                  <div class="d-flex align-items-start gap-2 mb-1">
-                    <span class="badge bg-danger text-nowrap">{{ $tStr }}</span>
-                    <span>{{ $ln->nama }}</span>
-                  </div>
-                @empty
-                  <div class="text-muted small">Tidak ada Libur Nasional pada periode ini.</div>
-                @endforelse
-              </div>
-              <div class="col-12 col-md-6">
-                <div class="fw-bold text-warning-emphasis mb-2"><i class="bi bi-mortarboard-fill me-1 text-warning"></i>Libur Akademik ({{ $liburAkademikList->count() }})</div>
-                @forelse ($liburAkademikList as $la)
-                  @php
-                    $tStr = $la->tanggal_mulai?->locale('id')->translatedFormat('d F Y');
-                    if ($la->tanggal_selesai && $la->tanggal_selesai->ne($la->tanggal_mulai)) {
-                        $tStr .= ' – '.$la->tanggal_selesai->locale('id')->translatedFormat('d F Y');
-                    }
-                  @endphp
-                  <div class="d-flex align-items-start gap-2 mb-1">
-                    <span class="badge bg-warning text-dark text-nowrap">{{ $tStr }}</span>
-                    <span>{{ $la->nama }}</span>
-                  </div>
-                @empty
-                  <div class="text-muted small">Tidak ada Libur Akademik pada periode ini.</div>
-                @endforelse
-              </div>
-            </div>
-          </div>
         </div>
       @endif
     </div>
@@ -501,6 +497,60 @@
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
       border: 1px solid #e2e8f0;
       height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .gov-cal-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+    }
+    .gov-cal-full .gov-cal-footer {
+      font-size: 12.5px;
+      gap: 6px;
+    }
+    .gov-cal-footer-empty {
+      color: #94a3b8;
+      font-size: 10.5px;
+      font-style: italic;
+    }
+    .gov-hol-item {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      line-height: 1.3;
+    }
+    .gov-hol-date {
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+    .gov-cal-full .gov-hol-date {
+      font-size: 11px;
+      padding: 2px 8px;
+    }
+    .gov-hol-nasional .gov-hol-date {
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .gov-hol-nasional .gov-hol-name {
+      color: #991b1b;
+      font-weight: 600;
+    }
+    .gov-hol-akademik .gov-hol-date {
+      background: #facc15;
+      color: #111827;
+    }
+    .gov-hol-akademik .gov-hol-name {
+      color: #854d0e;
+      font-weight: 600;
     }
     .gov-cal-header {
       display: flex;
