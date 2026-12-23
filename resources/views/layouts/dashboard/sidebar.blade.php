@@ -166,7 +166,6 @@
                   </ul>
               </li>
 
-              <li class="nav-item"><a class="nav-link" href="{{ route('portal.riwayat', 'pengembangan') }}"><span class="nav-icon"><i class="ph-light ph-trend-up"></i></span><span class="nav-text">Pengembangan Diri</span></a></li>
               <li class="nav-item"><a class="nav-link" href="{{ route('portal.riwayat', 'kompensasi') }}"><span class="nav-icon"><i class="ph-light ph-medal"></i></span><span class="nav-text">Kompensasi</span></a></li>
               @endif
 

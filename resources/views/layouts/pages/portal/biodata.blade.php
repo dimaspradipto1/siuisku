@@ -267,7 +267,6 @@
                     $sideMenus['pengabdian'] = 'Pelaksanaan Pengabdian';
                   }
                   $sideMenus['penunjang'] = 'Penunjang';
-                  $sideMenus['pengembangan'] = 'Pengembangan';
                   $sideMenus['slip-gaji'] = 'Slip Gaji Saya';
                   $sideMenus['permohonan'] = 'Permohonan';
                 @endphp
