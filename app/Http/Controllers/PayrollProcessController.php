@@ -18,7 +18,10 @@ use App\Services\PayrollCalculationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
+use Throwable;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -96,25 +99,73 @@ class PayrollProcessController extends Controller
             'tunjangan_transport' => ['required', 'integer', 'min:0'],
             'tunjangan_rumah' => ['required', 'integer', 'min:0'],
             'potongan_infaq' => ['required', 'integer', 'min:0'],
+        ], [
+            'jenjang_pendidikan.required' => 'Jenjang pendidikan wajib dipilih.',
+            'jenjang_pendidikan.in' => 'Jenjang pendidikan tidak valid.',
+            'gaji_pokok_override.integer' => 'Basic gaji khusus harus berupa angka bulat.',
+            'gaji_pokok_override.min' => 'Basic gaji khusus tidak boleh bernilai negatif.',
+            'gaji_pokok_override.max' => 'Basic gaji khusus melebihi batas maksimal (Rp 500.000.000).',
+            'tmt_kerja.date' => 'Format TMT masuk kerja tidak valid.',
+            'status_pajak_id.exists' => 'Status pajak (PTKP) tidak valid.',
+            'level_struktural_id.exists' => 'Level jabatan struktural tidak valid.',
+            'tunjangan_fungsional_dosen_id.exists' => 'Jabatan fungsional dosen tidak valid.',
+            'sumber_dana_id.exists' => 'Sumber dana tidak valid.',
+            'jumlah_anak.required' => 'Jumlah anak wajib diisi.',
+            'jumlah_anak.integer' => 'Jumlah anak harus berupa angka.',
+            'jumlah_anak.min' => 'Jumlah anak minimal 0.',
+            'jumlah_anak.max' => 'Jumlah anak maksimal 10.',
+            'tunjangan_transport.required' => 'Tunjangan transport wajib diisi.',
+            'tunjangan_transport.integer' => 'Tunjangan transport harus berupa angka.',
+            'tunjangan_transport.min' => 'Tunjangan transport minimal 0.',
+            'tunjangan_rumah.required' => 'Tunjangan rumah wajib diisi.',
+            'tunjangan_rumah.integer' => 'Tunjangan rumah harus berupa angka.',
+            'tunjangan_rumah.min' => 'Tunjangan rumah minimal 0.',
+            'potongan_infaq.required' => 'Potongan infaq wajib diisi.',
+            'potongan_infaq.integer' => 'Potongan infaq harus berupa angka.',
+            'potongan_infaq.min' => 'Potongan infaq minimal 0.',
         ]);
 
         $override = isset($validated['gaji_pokok_override']) && (int) $validated['gaji_pokok_override'] > 0
             ? (int) $validated['gaji_pokok_override']
             : null;
 
-        $profile->update([
+        $payload = [
             ...$validated,
-            'gaji_pokok_override' => $override,
             'status_kawin' => $request->boolean('status_kawin'),
             'ikut_bpjs' => $request->boolean('ikut_bpjs', true),
             'is_active' => $request->boolean('is_active', true),
-        ]);
+        ];
+
+        if (Schema::hasColumn('pegawai_payroll_profiles', 'gaji_pokok_override')) {
+            $payload['gaji_pokok_override'] = $override;
+        } else {
+            unset($payload['gaji_pokok_override']);
+            if ($override !== null) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['gaji_pokok_override' => 'Kolom Basic Gaji Khusus belum tersedia di database. Jalankan "php artisan migrate --force" terlebih dahulu.']);
+            }
+        }
+
+        try {
+            $profile->update($payload);
+        } catch (Throwable $e) {
+            Log::error('Gagal memperbarui profil gaji pegawai: '.$e->getMessage());
+
+            return back()
+                ->withInput()
+                ->with('error', 'Profil gaji gagal disimpan karena kendala sistem. Pastikan migrasi database sudah dijalankan.');
+        }
 
         return back()->with('success', 'Profil gaji pegawai berhasil diperbarui.');
     }
 
     public function profileBasicGajiTemplate(): StreamedResponse
     {
+        if (! Schema::hasColumn('pegawai_payroll_profiles', 'gaji_pokok_override')) {
+            return back()->with('error', 'Kolom Basic Gaji Khusus belum tersedia di database. Jalankan "php artisan migrate --force" terlebih dahulu.');
+        }
+
         $this->payrollService->syncMissingProfiles();
 
         $profiles = PegawaiPayrollProfile::query()
@@ -196,6 +247,10 @@ class PayrollProcessController extends Controller
             'file.mimes' => 'Format file harus .xlsx, .xls, .xlsm, .ods, atau .csv.',
             'file.max' => 'Ukuran file maksimal 10 MB.',
         ]);
+
+        if (! Schema::hasColumn('pegawai_payroll_profiles', 'gaji_pokok_override')) {
+            return back()->with('error', 'Kolom Basic Gaji Khusus belum tersedia di database. Jalankan "php artisan migrate --force" terlebih dahulu.');
+        }
 
         $this->payrollService->syncMissingProfiles();
 

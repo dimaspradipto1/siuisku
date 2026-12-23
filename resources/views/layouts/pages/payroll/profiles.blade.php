@@ -123,7 +123,8 @@
               </div>
               <div class="mb-2">
                 <label class="form-label small fw-semibold">File Excel (.xlsx, .xls, .xlsm, .ods, .csv)</label>
-                <input type="file" name="file" class="form-control form-control-sm" accept=".xlsx,.xls,.xlsm,.ods,.csv" required>
+                <input type="file" name="file" class="form-control form-control-sm {{ $errors->has('file') ? 'is-invalid' : '' }}" accept=".xlsx,.xls,.xlsm,.ods,.csv" required>
+                @error('file')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 <div class="form-text">Ukuran file maksimal 10 MB.</div>
               </div>
             </div>
@@ -138,37 +139,45 @@
   @endif
 
   @foreach ($profiles as $p)
-    @php $basicModal = $p->resolvedBasicGaji(); @endphp
+    @php
+      $basicModal = $p->resolvedBasicGaji();
+      $isThisEditError = (string) old('_edit_profile_id') === (string) $p->id;
+    @endphp
     <div class="modal fade" id="editProf{{ $p->id }}" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
-          <form action="{{ route('payroll-profile.update', $p) }}" method="POST">
+          <form action="{{ route('payroll-profile.update', $p) }}" method="POST" novalidate>
             @csrf @method('PUT')
+            <input type="hidden" name="_edit_profile_id" value="{{ $p->id }}">
             <div class="modal-header"><h5 class="modal-title">Edit Profil Gaji — {{ $p->pegawai?->nama }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
               <div class="row g-2">
                 <div class="col-md-4">
                   <label class="form-label">Jenjang Pendidikan (MKG)</label>
-                  <select name="jenjang_pendidikan" class="form-select form-select-sm" required>
-                    @foreach ($jenjangList as $j)<option value="{{ $j }}" @selected($p->jenjang_pendidikan === $j)>{{ $j }}</option>@endforeach
+                  <select name="jenjang_pendidikan" class="form-select form-select-sm {{ $isThisEditError && $errors->has('jenjang_pendidikan') ? 'is-invalid' : '' }}" required>
+                    @foreach ($jenjangList as $j)<option value="{{ $j }}" @selected(($isThisEditError ? old('jenjang_pendidikan') : $p->jenjang_pendidikan) === $j)>{{ $j }}</option>@endforeach
                   </select>
+                  @if ($isThisEditError) @error('jenjang_pendidikan')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
                 </div>
                 <div class="col-md-4">
                   <label class="form-label">TMT Masuk Kerja</label>
-                  <input type="date" name="tmt_kerja" class="form-control form-control-sm" value="{{ $p->tmt_kerja?->format('Y-m-d') }}">
+                  <input type="date" name="tmt_kerja" class="form-control form-control-sm {{ $isThisEditError && $errors->has('tmt_kerja') ? 'is-invalid' : '' }}" value="{{ $isThisEditError ? old('tmt_kerja') : $p->tmt_kerja?->format('Y-m-d') }}">
+                  @if ($isThisEditError) @error('tmt_kerja')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
                 </div>
                 <div class="col-md-4">
                   <label class="form-label">Status Pajak (PTKP)</label>
-                  <select name="status_pajak_id" class="form-select form-select-sm">
-                    @foreach ($statusPajaks as $sp)<option value="{{ $sp->id }}" @selected($p->status_pajak_id === $sp->id)>{{ $sp->kode }} (TER {{ $sp->kategori_ter }})</option>@endforeach
+                  <select name="status_pajak_id" class="form-select form-select-sm {{ $isThisEditError && $errors->has('status_pajak_id') ? 'is-invalid' : '' }}">
+                    @foreach ($statusPajaks as $sp)<option value="{{ $sp->id }}" @selected((string) ($isThisEditError ? old('status_pajak_id') : $p->status_pajak_id) === (string) $sp->id)>{{ $sp->kode }} (TER {{ $sp->kategori_ter }})</option>@endforeach
                   </select>
+                  @if ($isThisEditError) @error('status_pajak_id')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
                 </div>
                 <div class="col-12">
                   <div class="p-2 px-3 rounded-3 border bg-light">
                     <div class="row align-items-center g-2">
                       <div class="col-md-6">
                         <label class="form-label fw-semibold mb-1">Basic Gaji Khusus / SK (Rp) <span class="text-muted fw-normal">(Opsional)</span></label>
-                        <input type="number" name="gaji_pokok_override" class="form-control form-control-sm" value="{{ $p->gaji_pokok_override }}" min="0" step="1000" placeholder="Kosongkan untuk otomatis ikut Skala MKG">
+                        <input type="number" name="gaji_pokok_override" class="form-control form-control-sm {{ $isThisEditError && $errors->has('gaji_pokok_override') ? 'is-invalid' : '' }}" value="{{ $isThisEditError ? old('gaji_pokok_override') : $p->gaji_pokok_override }}" min="0" step="1000" placeholder="Kosongkan untuk otomatis ikut Skala MKG">
+                        @if ($isThisEditError) @error('gaji_pokok_override')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
                       </div>
                       <div class="col-md-6 small text-muted">
                         <div>Acuan Skala MKG saat ini: <strong class="text-dark">Rp {{ number_format($basicModal['mkg_nominal'], 0, ',', '.') }}</strong> ({{ $p->jenjang_pendidikan }}, {{ $basicModal['masa_kerja'] }} th)</div>
@@ -179,36 +188,52 @@
                 </div>
                 <div class="col-md-6">
                   <label class="form-label">Level Jabatan Struktural</label>
-                  <select name="level_struktural_id" class="form-select form-select-sm">
-                    @foreach ($levels as $lvl)<option value="{{ $lvl->id }}" @selected($p->level_struktural_id === $lvl->id)>Lv.{{ $lvl->level }} - {{ $lvl->nama }} (Rp {{ number_format($lvl->tunjangan_bulanan, 0, ',', '.') }})</option>@endforeach
+                  <select name="level_struktural_id" class="form-select form-select-sm {{ $isThisEditError && $errors->has('level_struktural_id') ? 'is-invalid' : '' }}">
+                    @foreach ($levels as $lvl)<option value="{{ $lvl->id }}" @selected((string) ($isThisEditError ? old('level_struktural_id') : $p->level_struktural_id) === (string) $lvl->id)>Lv.{{ $lvl->level }} - {{ $lvl->nama }} (Rp {{ number_format($lvl->tunjangan_bulanan, 0, ',', '.') }})</option>@endforeach
                   </select>
+                  @if ($isThisEditError) @error('level_struktural_id')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
                 </div>
                 <div class="col-md-6">
                   <label class="form-label">Jabatan Fungsional Dosen</label>
-                  <select name="tunjangan_fungsional_dosen_id" class="form-select form-select-sm">
+                  <select name="tunjangan_fungsional_dosen_id" class="form-select form-select-sm {{ $isThisEditError && $errors->has('tunjangan_fungsional_dosen_id') ? 'is-invalid' : '' }}">
                     <option value="">-- Non-Dosen / Tendik (2% GP) --</option>
-                    @foreach ($fungsionals as $f)<option value="{{ $f->id }}" @selected($p->tunjangan_fungsional_dosen_id === $f->id)>{{ $f->nama }} (Dasar Rp {{ number_format($f->tunjangan_dasar, 0, ',', '.') }})</option>@endforeach
+                    @foreach ($fungsionals as $f)<option value="{{ $f->id }}" @selected((string) ($isThisEditError ? old('tunjangan_fungsional_dosen_id') : $p->tunjangan_fungsional_dosen_id) === (string) $f->id)>{{ $f->nama }} (Dasar Rp {{ number_format($f->tunjangan_dasar, 0, ',', '.') }})</option>@endforeach
                   </select>
+                  @if ($isThisEditError) @error('tunjangan_fungsional_dosen_id')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
                 </div>
                 <div class="col-md-6">
                   <label class="form-label">Sumber Dana</label>
-                  <select name="sumber_dana_id" class="form-select form-select-sm">
-                    @foreach ($sumberDanas as $sd)<option value="{{ $sd->id }}" @selected($p->sumber_dana_id === $sd->id)>{{ $sd->kode }} - {{ $sd->nama }}</option>@endforeach
+                  <select name="sumber_dana_id" class="form-select form-select-sm {{ $isThisEditError && $errors->has('sumber_dana_id') ? 'is-invalid' : '' }}">
+                    @foreach ($sumberDanas as $sd)<option value="{{ $sd->id }}" @selected((string) ($isThisEditError ? old('sumber_dana_id') : $p->sumber_dana_id) === (string) $sd->id)>{{ $sd->kode }} - {{ $sd->nama }}</option>@endforeach
                   </select>
+                  @if ($isThisEditError) @error('sumber_dana_id')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
                 </div>
                 <div class="col-md-3">
                   <label class="form-label">Jumlah Anak</label>
-                  <input type="number" name="jumlah_anak" class="form-control form-control-sm" value="{{ $p->jumlah_anak }}" min="0" max="10" required>
+                  <input type="number" name="jumlah_anak" class="form-control form-control-sm {{ $isThisEditError && $errors->has('jumlah_anak') ? 'is-invalid' : '' }}" value="{{ $isThisEditError ? old('jumlah_anak') : $p->jumlah_anak }}" min="0" max="10" required>
+                  @if ($isThisEditError) @error('jumlah_anak')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
                 </div>
                 <div class="col-md-3 d-flex align-items-end">
-                  <div class="form-check mb-1"><input type="checkbox" name="status_kawin" value="1" class="form-check-input" id="kw{{ $p->id }}" @checked($p->status_kawin)><label class="form-check-label" for="kw{{ $p->id }}">Kawin (10% GP)</label></div>
+                  <div class="form-check mb-1"><input type="checkbox" name="status_kawin" value="1" class="form-check-input" id="kw{{ $p->id }}" @checked($isThisEditError ? (bool) old('status_kawin') : $p->status_kawin)><label class="form-check-label" for="kw{{ $p->id }}">Kawin (10% GP)</label></div>
                 </div>
-                <div class="col-md-4"><label class="form-label">Tunj. Transport (Rp)</label><input type="number" name="tunjangan_transport" class="form-control form-control-sm" value="{{ $p->tunjangan_transport }}" min="0" required></div>
-                <div class="col-md-4"><label class="form-label">Tunj. Rumah (Rp)</label><input type="number" name="tunjangan_rumah" class="form-control form-control-sm" value="{{ $p->tunjangan_rumah }}" min="0" required></div>
-                <div class="col-md-4"><label class="form-label">Potongan Infaq (Rp)</label><input type="number" name="potongan_infaq" class="form-control form-control-sm" value="{{ $p->potongan_infaq }}" min="0" required></div>
+                <div class="col-md-4">
+                  <label class="form-label">Tunj. Transport (Rp)</label>
+                  <input type="number" name="tunjangan_transport" class="form-control form-control-sm {{ $isThisEditError && $errors->has('tunjangan_transport') ? 'is-invalid' : '' }}" value="{{ $isThisEditError ? old('tunjangan_transport') : $p->tunjangan_transport }}" min="0" required>
+                  @if ($isThisEditError) @error('tunjangan_transport')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Tunj. Rumah (Rp)</label>
+                  <input type="number" name="tunjangan_rumah" class="form-control form-control-sm {{ $isThisEditError && $errors->has('tunjangan_rumah') ? 'is-invalid' : '' }}" value="{{ $isThisEditError ? old('tunjangan_rumah') : $p->tunjangan_rumah }}" min="0" required>
+                  @if ($isThisEditError) @error('tunjangan_rumah')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Potongan Infaq (Rp)</label>
+                  <input type="number" name="potongan_infaq" class="form-control form-control-sm {{ $isThisEditError && $errors->has('potongan_infaq') ? 'is-invalid' : '' }}" value="{{ $isThisEditError ? old('potongan_infaq') : $p->potongan_infaq }}" min="0" required>
+                  @if ($isThisEditError) @error('potongan_infaq')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif
+                </div>
                 <div class="col-12 d-flex gap-4 mt-2">
-                  <div class="form-check"><input type="hidden" name="ikut_bpjs" value="0"><input type="checkbox" name="ikut_bpjs" value="1" class="form-check-input" id="bpjs{{ $p->id }}" @checked($p->ikut_bpjs)><label class="form-check-label" for="bpjs{{ $p->id }}">Ikut BPJS (JHT/JP/Kesehatan)</label></div>
-                  <div class="form-check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="form-check-input" id="pAct{{ $p->id }}" @checked($p->is_active)><label class="form-check-label" for="pAct{{ $p->id }}">Aktif di Payroll</label></div>
+                  <div class="form-check"><input type="hidden" name="ikut_bpjs" value="0"><input type="checkbox" name="ikut_bpjs" value="1" class="form-check-input" id="bpjs{{ $p->id }}" @checked($isThisEditError ? (bool) old('ikut_bpjs') : $p->ikut_bpjs)><label class="form-check-label" for="bpjs{{ $p->id }}">Ikut BPJS (JHT/JP/Kesehatan)</label></div>
+                  <div class="form-check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="form-check-input" id="pAct{{ $p->id }}" @checked($isThisEditError ? (bool) old('is_active') : $p->is_active)><label class="form-check-label" for="pAct{{ $p->id }}">Aktif di Payroll</label></div>
                 </div>
               </div>
             </div>
@@ -222,3 +247,23 @@
     </div>
   @endforeach
 @endsection
+
+@push('scripts')
+  @if ($errors->any())
+    <script>
+      window.addEventListener('load', function () {
+        @if (old('_edit_profile_id'))
+          const editModal = document.getElementById('editProf{{ (int) old('_edit_profile_id') }}');
+          if (editModal && window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(editModal).show();
+          }
+        @elseif ($errors->has('file'))
+          const importModal = document.getElementById('importBasicGajiModal');
+          if (importModal && window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(importModal).show();
+          }
+        @endif
+      });
+    </script>
+  @endif
+@endpush
