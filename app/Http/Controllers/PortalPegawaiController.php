@@ -1463,6 +1463,20 @@ class PortalPegawaiController extends Controller
                         ->get();
                 }
                 if (Schema::hasTable('jenis_penghargaans')) {
+                    if (JenisPenghargaan::query()->doesntExist()) {
+                        foreach ([
+                            ['kode' => 'PRS-UNIV', 'nama' => 'Prestasi / Penghargaan Tingkat Universitas'],
+                            ['kode' => 'PRS-KOTA', 'nama' => 'Prestasi / Penghargaan Tingkat Kota / Kabupaten'],
+                            ['kode' => 'PRS-PROV', 'nama' => 'Prestasi / Penghargaan Tingkat Provinsi'],
+                            ['kode' => 'PRS-NAS', 'nama' => 'Prestasi / Penghargaan Tingkat Nasional'],
+                            ['kode' => 'PRS-INT', 'nama' => 'Prestasi / Penghargaan Tingkat Internasional'],
+                            ['kode' => 'SATYA', 'nama' => 'Penghargaan Masa Kerja / Satyalancana'],
+                            ['kode' => 'LAIN', 'nama' => 'Penghargaan / Prestasi Lainnya'],
+                        ] as $defaultJenis) {
+                            JenisPenghargaan::firstOrCreate(['kode' => $defaultJenis['kode']], ['nama' => $defaultJenis['nama']]);
+                        }
+                    }
+
                     $jenisPenghargaans = JenisPenghargaan::query()
                         ->orderBy('nama')
                         ->get(['id', 'nama']);

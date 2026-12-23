@@ -313,8 +313,8 @@
                   <div class="row g-3">
                     <div class="col-12">
                       <label class="form-label small fw-semibold">Jenis Penghargaan <span class="text-danger">*</span></label>
-                      <select name="jenis_penghargaan_id" id="phJenis" class="form-select form-select-sm" required>
-                        <option value="">-- Pilih Jenis Penghargaan --</option>
+                      <select name="jenis_penghargaan_id" id="phJenis" class="form-select form-select-sm select2" data-placeholder="Cari &amp; pilih jenis penghargaan..." required>
+                        <option value=""></option>
                         @foreach ($jenisPenghargaans ?? [] as $jp)
                           <option value="{{ $jp->id }}">{{ $jp->nama }}</option>
                         @endforeach
@@ -757,11 +757,21 @@
         const fileEl = document.getElementById('phFile');
         const storeUrl = @json(route('portal.penghargaan.store'));
 
+        function setJenisValue(val) {
+          jenisEl.value = val || '';
+          if (typeof window.$ !== 'undefined' && window.$.fn && window.$.fn.select2) {
+            if (!window.$(jenisEl).hasClass('select2-hidden-accessible') && typeof window.initSelect2 === 'function') {
+              window.initSelect2(modalEl);
+            }
+            window.$(jenisEl).val(val || '').trigger('change');
+          }
+        }
+
         document.getElementById('btnOpenTambahPenghargaan')?.addEventListener('click', function () {
           formEl.action = storeUrl;
           methodEl.value = 'POST';
           titleEl.textContent = 'Tambah Prestasi / Penghargaan';
-          jenisEl.value = '';
+          setJenisValue('');
           namaEl.value = '';
           tanggalEl.value = '';
           noSkEl.value = '';
@@ -776,7 +786,7 @@
             formEl.action = btn.dataset.action;
             methodEl.value = 'PUT';
             titleEl.textContent = 'Ubah Prestasi / Penghargaan';
-            jenisEl.value = btn.dataset.jenis || '';
+            setJenisValue(btn.dataset.jenis || '');
             namaEl.value = btn.dataset.nama || '';
             tanggalEl.value = btn.dataset.tanggal || '';
             noSkEl.value = btn.dataset.noSk || '';
