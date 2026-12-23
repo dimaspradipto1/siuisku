@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\HariLibur;
+use App\Services\KalenderAkademikImportService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class SettingKalenderController extends Controller
@@ -122,6 +125,52 @@ class SettingKalenderController extends Controller
             ->with('success', $created > 0
                 ? "{$created} Libur Nasional tahun {$tahun} berhasil disinkronkan dari kalender pemerintah."
                 : "Seluruh Libur Nasional tahun {$tahun} sudah terdaftar.");
+    }
+
+    public function template(KalenderAkademikImportService $importer): StreamedResponse
+    {
+        $spreadsheet = $importer->buildExcelTemplate();
+        $filename = 'Template_Kalender_Akademik_'.now('Asia/Jakarta')->format('Ymd').'.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet): void {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    public function import(Request $request, KalenderAkademikImportService $importer): RedirectResponse
+    {
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:pdf,xlsx,xls,xlsm,ods,csv,txt', 'max:10240'],
+            'mode_pdf' => ['nullable', 'in:semua,libur'],
+        ], [
+            'file.required' => 'Pilih file PDF SK atau Excel terlebih dahulu.',
+            'file.mimes' => 'Format file harus PDF, XLSX, XLS, XLSM, ODS, atau CSV.',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower((string) $file->getClientOriginalExtension());
+        $onlyHolidays = ($validated['mode_pdf'] ?? 'semua') === 'libur';
+
+        try {
+            $result = $ext === 'pdf'
+                ? $importer->importFromPdf($file->getRealPath(), $onlyHolidays)
+                : $importer->importFromExcel($file->getRealPath());
+        } catch (Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $targetYear = $result['first_year'] ?? now('Asia/Jakarta')->year;
+        $detail = $ext === 'pdf'
+            ? " (Gasal: {$result['gasal']}, Genap: {$result['genap']})"
+            : '';
+
+        return redirect()
+            ->route('setting-kalender.index', ['tahun' => $targetYear, 'kategori' => HariLibur::KATEGORI_AKADEMIK])
+            ->with('success', "Import Kalender Akademik berhasil: {$result['imported']} agenda baru, {$result['updated']} diperbarui{$detail} dan otomatis tersinkron ke kalender.");
     }
 
     /**

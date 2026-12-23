@@ -239,4 +239,97 @@ class NotulenFeaturesTest extends TestCase
             ->assertSee('Hari Kemerdekaan Republik Indonesia')
             ->assertSee('Libur Semester Ganjil');
     }
+
+    public function test_setting_kalender_import_pdf_parser_and_excel_syncs_to_portal(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Import Kalender',
+            'username' => 'admin_import_kalender',
+            'email' => 'admin.import.kalender@uis.ac.id',
+            'roles' => 'admin',
+            'password' => 'password123',
+        ]);
+        $staff = User::create([
+            'name' => 'Staff Import Kalender',
+            'username' => 'staff_import_kalender',
+            'email' => 'staff.import.kalender@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+        Pegawai::create([
+            'user_id' => $staff->id,
+            'nip' => '20267710',
+            'nama' => 'Staff Import Kalender',
+        ]);
+
+        // 1. Unit/Service verification for SK PDF text parser (Gasal + Genap, skipping Page-1 SK header)
+        $sampleSkText = <<<'TXT'
+KEPUTUSAN REKTOR UNIVERSITAS IBNU SINA
+TENTANG PENETAPAN KALENDER AKADEMIK
+Memperhatikan : Hasil rapat pimpinan pada hari Selasa, 21 Juli 2026
+Lampiran : SK Rektor
+KALENDER AKADEMIK 2026-2027
+Kegiatan Proses Belajar Mengajar (PBM) Semester Gasal 2026/2027
+Family Gathering 01 - 02 Agustus 2026
+Wisuda XV UIS 05 Desember 2026
+Libur Natal dan Tahun Baru 21 Desember 2026 - 02 Januari 2027
+Kegiatan Proses Belajar Mengajar (PBM) Semester Genap 2026/2027
+Libur Puasa dan Hari Raya 08 Februari - 13 Maret 2027
+TXT;
+
+        $svc = app(\App\Services\KalenderAkademikImportService::class);
+        $all = $svc->parseAcademicPdfText($sampleSkText, false);
+        $this->assertCount(4, $all);
+        $this->assertSame('Family Gathering', $all[0]['nama']);
+        $this->assertSame('2026-08-01', $all[0]['tanggal_mulai']);
+        $this->assertSame('2026-08-02', $all[0]['tanggal_selesai']);
+        $this->assertSame('gasal', $all[0]['semester']);
+        $this->assertSame('2026-12-21', $all[2]['tanggal_mulai']);
+        $this->assertSame('2027-01-02', $all[2]['tanggal_selesai']);
+        $this->assertSame('genap', $all[3]['semester']);
+
+        $onlyHolidays = $svc->parseAcademicPdfText($sampleSkText, true);
+        $this->assertCount(2, $onlyHolidays);
+        $this->assertSame('Libur Natal dan Tahun Baru', $onlyHolidays[0]['nama']);
+        $this->assertSame('Libur Puasa dan Hari Raya', $onlyHolidays[1]['nama']);
+
+        // 2. Download Template Excel
+        $this->actingAs($admin)
+            ->get(route('setting-kalender.template'))
+            ->assertOk();
+
+        // 3. Upload CSV/Excel via Setting Kalender Import -> auto-syncs to Portal Kehadiran
+        $csvContent = "Kategori,Nama Agenda / Libur,Tanggal Mulai,Tanggal Selesai,Keterangan\n"
+            ."akademik,Libur Natal dan Tahun Baru,2026-12-21,2027-01-02,Semester Gasal 2026/2027\n"
+            ."akademik,Libur Puasa dan Hari Raya,2027-02-08,2027-03-13,Semester Genap 2026/2027\n";
+        $csvFile = UploadedFile::fake()->createWithContent('kalender-akademik.csv', $csvContent);
+
+        $this->actingAs($admin)
+            ->post(route('setting-kalender.import'), ['file' => $csvFile])
+            ->assertRedirect(route('setting-kalender.index', ['tahun' => 2026, 'kategori' => 'akademik']));
+
+        $this->assertTrue(\App\Models\HariLibur::query()
+            ->where('kategori', 'akademik')
+            ->where('nama', 'Libur Natal dan Tahun Baru')
+            ->whereDate('tanggal_mulai', '2026-12-21')
+            ->whereDate('tanggal_selesai', '2027-01-02')
+            ->exists());
+        $this->assertTrue(\App\Models\HariLibur::query()
+            ->where('kategori', 'akademik')
+            ->where('nama', 'Libur Puasa dan Hari Raya')
+            ->whereDate('tanggal_mulai', '2027-02-08')
+            ->whereDate('tanggal_selesai', '2027-03-13')
+            ->exists());
+
+        // Verify synced to Portal Kehadiran (Desember 2026 & Februari 2027)
+        $this->actingAs($staff)
+            ->get(route('portal.kehadiran', ['bulan' => 12, 'tahun' => 2026, 'view' => 'kalender']))
+            ->assertOk()
+            ->assertSee('Libur Natal dan Tahun Baru');
+
+        $this->actingAs($staff)
+            ->get(route('portal.kehadiran', ['bulan' => 2, 'tahun' => 2027, 'view' => 'kalender']))
+            ->assertOk()
+            ->assertSee('Libur Puasa dan Hari Raya');
+    }
 }

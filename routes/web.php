@@ -223,6 +223,8 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::resource('jenis-hari', JenisHariController::class)->only(['index', 'update']);
         Route::middleware('permission:referensi.view')->prefix('referensi/setting-kalender')->name('setting-kalender.')->controller(SettingKalenderController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('template', 'template')->middleware('permission:referensi.create')->name('template');
+        Route::post('import', 'import')->middleware('permission:referensi.create')->name('import');
         Route::post('/', 'store')->middleware('permission:referensi.create')->name('store');
         Route::post('sync-nasional', 'syncNasional')->middleware('permission:referensi.create')->name('sync-nasional');
         Route::put('{hariLibur}', 'update')->middleware('permission:referensi.update')->name('update');

@@ -22,6 +22,9 @@
                 <i class="bi bi-arrow-repeat me-1"></i>Sync Libur Nasional {{ $tahun }}
               </button>
             </form>
+            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#importKalenderModal">
+              <i class="bi bi-file-earmark-arrow-up me-1"></i>Import SK (PDF / Excel)
+            </button>
             <button type="button" class="btn btn-success btn-sm" id="btnTambahKalender">
               <i class="bi bi-plus-lg me-1"></i>Tambah Libur / Agenda
             </button>
@@ -32,6 +35,12 @@
       @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show py-2 small">
           <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
+          <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
+        </div>
+      @endif
+      @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show py-2 small">
+          <i class="bi bi-exclamation-triangle me-1"></i>{{ session('error') }}
           <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
         </div>
       @endif
@@ -136,6 +145,50 @@
       </div>
     </div>
   </main>
+
+  <div class="modal fade" id="importKalenderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form action="{{ route('setting-kalender.import') }}" method="POST" enctype="multipart/form-data">
+          @csrf
+          <div class="modal-header">
+            <h5 class="modal-title"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>Import Kalender Akademik (PDF / Excel)</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="alert alert-light border small mb-3">
+              <strong>Otomatis Baca SK PDF &amp; Excel:</strong>
+              <ul class="mb-0 ps-3 mt-1">
+                <li><strong>PDF SK Kalender Akademik</strong>: Sistem otomatis membaca seluruh halaman SK, mengekstrak agenda <strong>Semester Gasal &amp; Genap</strong>, dan langsung menyinkronkannya ke kalender.</li>
+                <li><strong>Excel (.xlsx, .xls, .csv)</strong>: Gunakan template di bawah untuk impor massal.</li>
+              </ul>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Mode Pembacaan PDF SK</label>
+              <select name="mode_pdf" class="form-select form-select-sm">
+                <option value="semua" selected>Semua Agenda Kalender Akademik (Gasal &amp; Genap)</option>
+                <option value="libur">Hanya Hari Libur Akademik (Libur Natal, Puasa, Hari Raya, dll.)</option>
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Upload File PDF SK / Excel <span class="text-danger">*</span></label>
+              <input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv" required>
+              <div class="form-text">Format: PDF, XLSX, XLS, XLSM, ODS, CSV (maks. 10 MB).</div>
+            </div>
+            <div class="mt-2">
+              <a href="{{ route('setting-kalender.template') }}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Download Template Excel
+              </a>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-upload me-1"></i>Import &amp; Sinkronkan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 
   <div class="modal fade" id="kalenderFormModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
