@@ -135,6 +135,79 @@ class PayrollProcessTest extends TestCase
         $this->assertSame(1100000, $loan->sisa_pinjaman);
     }
 
+    public function test_custom_basic_gaji_override_and_excel_import_affect_payroll_calculation(): void
+    {
+        $this->seed(\Database\Seeders\PayrollMasterSeeder::class);
+        $admin = $this->createAdmin();
+
+        $pegawaiA = \App\Models\Pegawai::create(['nip' => '20261001', 'nama' => 'Staf Gaji Khusus']);
+        $pegawaiB = \App\Models\Pegawai::create(['nip' => '20261002', 'nama' => 'Staf Skala MKG']);
+
+        $this->actingAs($admin)->post(route('payroll-profile.sync'))->assertRedirect();
+
+        $profileA = \App\Models\PegawaiPayrollProfile::where('pegawai_id', $pegawaiA->id)->sole();
+        $profileB = \App\Models\PegawaiPayrollProfile::where('pegawai_id', $pegawaiB->id)->sole();
+
+        // Set Basic Gaji Khusus via form update
+        $this->actingAs($admin)
+            ->put(route('payroll-profile.update', $profileA), [
+                'jenjang_pendidikan' => 'S1',
+                'gaji_pokok_override' => 5250000,
+                'tmt_kerja' => '2024-01-01',
+                'status_pajak_id' => $profileA->status_pajak_id,
+                'level_struktural_id' => $profileA->level_struktural_id,
+                'sumber_dana_id' => $profileA->sumber_dana_id,
+                'jumlah_anak' => 0,
+                'tunjangan_transport' => 200000,
+                'tunjangan_rumah' => 200000,
+                'potongan_infaq' => 0,
+                'ikut_bpjs' => 1,
+                'is_active' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(5250000, $profileA->refresh()->gaji_pokok_override);
+        $this->assertSame('khusus', $profileA->resolvedBasicGaji()['sumber']);
+        $this->assertSame('mkg', $profileB->resolvedBasicGaji()['sumber']);
+
+        // Generate payroll -> Pegawai A harus pakai 5.250.000, Pegawai B pakai Skala MKG
+        $periode = \App\Models\PeriodePayroll::firstOrCreate(
+            ['kode' => '2026-12'],
+            [
+                'nama' => 'Desember 2026',
+                'bulan' => 12,
+                'tahun' => 2026,
+                'tanggal_mulai' => '2026-11-25',
+                'tanggal_selesai' => '2026-12-25',
+                'status' => 'draft',
+            ]
+        );
+
+        app(\App\Services\PayrollCalculationService::class)->generateForPeriod($periode);
+
+        $itemA = \App\Models\PayrollItem::where('periode_payroll_id', $periode->id)->where('pegawai_id', $pegawaiA->id)->sole();
+        $itemB = \App\Models\PayrollItem::where('periode_payroll_id', $periode->id)->where('pegawai_id', $pegawaiB->id)->sole();
+        $this->assertSame(5250000, (int) $itemA->gaji_pokok);
+        $this->assertSame($profileB->resolvedBasicGaji(\Carbon\Carbon::parse('2026-12-25'))['mkg_nominal'], (int) $itemB->gaji_pokok);
+
+        // Template Excel download
+        $this->actingAs($admin)
+            ->get(route('payroll-profile.template'))
+            ->assertOk();
+
+        // Import CSV/Excel: ubah Pegawai B jadi 4.800.000 & reset Pegawai A ke MKG (0)
+        $csv = "NUP,Nama Pegawai,Basic Gaji Khusus (Rp)\n20261001,Staf Gaji Khusus,0\n20261002,Staf Skala MKG,4800000\n";
+        $upload = \Illuminate\Http\UploadedFile::fake()->createWithContent('basic_gaji.csv', $csv);
+
+        $this->actingAs($admin)
+            ->post(route('payroll-profile.import-basic-gaji'), ['file' => $upload])
+            ->assertRedirect(route('payroll-profile.index'))
+            ->assertSessionHas('success');
+
+        $this->assertNull($profileA->refresh()->gaji_pokok_override);
+        $this->assertSame(4800000, $profileB->refresh()->gaji_pokok_override);
+    }
+
     private function createAdmin(): User
     {
         return User::create([

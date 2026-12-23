@@ -486,6 +486,8 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::prefix('payroll/profil-gaji')->name('payroll-profile.')->group(function () {
             Route::get('/', 'profileIndex')->name('index');
             Route::post('sync', 'profileSync')->middleware('permission:payroll.process')->name('sync');
+            Route::get('template-basic-gaji', 'profileBasicGajiTemplate')->middleware('permission:payroll.process')->name('template');
+            Route::post('import-basic-gaji', 'profileImportBasicGaji')->middleware('permission:payroll.process')->name('import-basic-gaji');
             Route::put('{profile}', 'profileUpdate')->middleware('permission:payroll.process')->name('update');
         });
 

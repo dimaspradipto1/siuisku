@@ -21,7 +21,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -83,6 +86,7 @@ class PayrollProcessController extends Controller
     {
         $validated = $request->validate([
             'jenjang_pendidikan' => ['required', Rule::in(SkalaGajiPokok::JENJANG_LIST)],
+            'gaji_pokok_override' => ['nullable', 'integer', 'min:0', 'max:500000000'],
             'tmt_kerja' => ['nullable', 'date'],
             'status_pajak_id' => ['nullable', 'exists:status_pajaks,id'],
             'level_struktural_id' => ['nullable', 'exists:level_tunjangan_strukturals,id'],
@@ -94,14 +98,222 @@ class PayrollProcessController extends Controller
             'potongan_infaq' => ['required', 'integer', 'min:0'],
         ]);
 
+        $override = isset($validated['gaji_pokok_override']) && (int) $validated['gaji_pokok_override'] > 0
+            ? (int) $validated['gaji_pokok_override']
+            : null;
+
         $profile->update([
             ...$validated,
+            'gaji_pokok_override' => $override,
             'status_kawin' => $request->boolean('status_kawin'),
             'ikut_bpjs' => $request->boolean('ikut_bpjs', true),
             'is_active' => $request->boolean('is_active', true),
         ]);
 
         return back()->with('success', 'Profil gaji pegawai berhasil diperbarui.');
+    }
+
+    public function profileBasicGajiTemplate(): StreamedResponse
+    {
+        $this->payrollService->syncMissingProfiles();
+
+        $profiles = PegawaiPayrollProfile::query()
+            ->with(['pegawai.unitKerja:id,nama'])
+            ->join('pegawais', 'pegawais.id', '=', 'pegawai_payroll_profiles.pegawai_id')
+            ->orderBy('pegawais.nama')
+            ->select('pegawai_payroll_profiles.*')
+            ->get();
+
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Basic Gaji Pegawai');
+
+        $headers = [
+            'A1' => 'NUP',
+            'B1' => 'Nama Pegawai',
+            'C1' => 'Unit Kerja',
+            'D1' => 'Pendidikan',
+            'E1' => 'Acuan MKG (Rp)',
+            'F1' => 'Basic Gaji Khusus (Rp)',
+        ];
+
+        foreach ($headers as $cell => $label) {
+            $sheet->setCellValue($cell, $label);
+        }
+
+        $sheet->getStyle('A1:F1')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1D3A8A']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(24);
+
+        $rowNum = 2;
+        foreach ($profiles as $profile) {
+            $resolved = $profile->resolvedBasicGaji();
+            $sheet->setCellValueExplicit("A{$rowNum}", (string) ($profile->pegawai?->nip ?? ''), DataType::TYPE_STRING);
+            $sheet->setCellValue("B{$rowNum}", (string) ($profile->pegawai?->nama ?? ''));
+            $sheet->setCellValue("C{$rowNum}", (string) ($profile->pegawai?->unitKerja?->nama ?? '-'));
+            $sheet->setCellValue("D{$rowNum}", (string) $profile->jenjang_pendidikan);
+            $sheet->setCellValue("E{$rowNum}", $resolved['mkg_nominal']);
+            $sheet->setCellValue("F{$rowNum}", $profile->gaji_pokok_override ?: '');
+            $sheet->getStyle("E{$rowNum}:F{$rowNum}")->getNumberFormat()->setFormatCode('#,##0');
+            $rowNum++;
+        }
+
+        foreach (['A' => 18, 'B' => 34, 'C' => 28, 'D' => 14, 'E' => 18, 'F' => 24] as $col => $width) {
+            $sheet->getColumnDimension($col)->setWidth($width);
+        }
+
+        // Sheet petunjuk
+        $guide = $spreadsheet->createSheet();
+        $guide->setTitle('Petunjuk');
+        $guide->setCellValue('A1', 'PETUNJUK IMPORT BASIC GAJI PEGAWAI');
+        $guide->getStyle('A1')->getFont()->setBold(true)->setSize(12);
+        $guide->setCellValue('A3', '1. Isi kolom "Basic Gaji Khusus (Rp)" pada sheet "Basic Gaji Pegawai" dengan angka nominal rupiah (contoh: 4500000).');
+        $guide->setCellValue('A4', '2. Kosongkan kolom tersebut jika tidak ingin mengubah data pegawai pada baris itu.');
+        $guide->setCellValue('A5', '3. Isi angka 0 atau kata "MKG" jika ingin mengembalikan basic gaji pegawai agar mengikuti acuan Skala MKG otomatis.');
+        $guide->setCellValue('A6', '4. Format file yang didukung: .xlsx, .xls, .xlsm, .ods, atau .csv.');
+        $guide->getColumnDimension('A')->setWidth(96);
+
+        $spreadsheet->setActiveSheetIndex(0);
+        $filename = 'Template_Basic_Gaji_Pegawai_'.now('Asia/Jakarta')->format('Ymd').'.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet): void {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    public function profileImportBasicGaji(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,xlsm,ods,csv,txt', 'max:10240'],
+        ], [
+            'file.required' => 'Pilih file Excel terlebih dahulu.',
+            'file.mimes' => 'Format file harus .xlsx, .xls, .xlsm, .ods, atau .csv.',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
+        ]);
+
+        $this->payrollService->syncMissingProfiles();
+
+        $file = $request->file('file');
+        $reader = IOFactory::createReaderForFile($file->getRealPath());
+        $reader->setReadDataOnly(true);
+        $spreadsheet = $reader->load($file->getRealPath());
+        $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+
+        if (count($rows) < 2) {
+            return back()->with('error', 'File Excel tidak memiliki baris data untuk diimport.');
+        }
+
+        // Deteksi indeks kolom header secara fleksibel
+        $headerRow = array_map(fn ($v) => mb_strtolower(trim((string) $v)), $rows[0]);
+        $nupIdx = $this->findColumnIndex($headerRow, ['nup', 'nip']);
+        $namaIdx = $this->findColumnIndex($headerRow, ['nama pegawai', 'nama']);
+        $gajiIdx = $this->findColumnIndex($headerRow, ['basic gaji khusus (rp)', 'basic gaji khusus', 'basic gaji', 'gaji pokok khusus', 'gaji pokok']);
+
+        if ($gajiIdx === null || ($nupIdx === null && $namaIdx === null)) {
+            return back()->with('error', 'Header Excel tidak sesuai. Pastikan terdapat kolom NUP / Nama Pegawai dan Basic Gaji Khusus (Rp).');
+        }
+
+        $profiles = PegawaiPayrollProfile::query()->with('pegawai:id,nip,nama')->get();
+        $byNip = [];
+        $byCleanName = [];
+        foreach ($profiles as $prof) {
+            if (! $prof->pegawai) {
+                continue;
+            }
+            $nip = trim((string) $prof->pegawai->nip);
+            if ($nip !== '') {
+                $byNip[$nip] = $prof;
+            }
+            $clean = PortalPegawaiController::cleanPersonName((string) $prof->pegawai->nama);
+            if ($clean !== '') {
+                $byCleanName[$clean] = $prof;
+            }
+        }
+
+        $updated = 0;
+        $resetToMkg = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($rows, $nupIdx, $namaIdx, $gajiIdx, $byNip, $byCleanName, &$updated, &$resetToMkg, &$skipped): void {
+            for ($i = 1; $i < count($rows); $i++) {
+                $row = $rows[$i];
+                $rawGaji = trim((string) ($row[$gajiIdx] ?? ''));
+                if ($rawGaji === '') {
+                    continue;
+                }
+
+                $nipVal = $nupIdx !== null ? trim((string) ($row[$nupIdx] ?? '')) : '';
+                $namaVal = $namaIdx !== null ? trim((string) ($row[$namaIdx] ?? '')) : '';
+
+                $profile = ($nipVal !== '' && isset($byNip[$nipVal]))
+                    ? $byNip[$nipVal]
+                    : ($namaVal !== '' ? ($byCleanName[PortalPegawaiController::cleanPersonName($namaVal)] ?? null) : null);
+
+                if (! $profile) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if (strtoupper($rawGaji) === 'MKG' || $rawGaji === '0') {
+                    $profile->update(['gaji_pokok_override' => null]);
+                    $resetToMkg++;
+
+                    continue;
+                }
+
+                $digits = preg_replace('/[^\d]/', '', $rawGaji) ?? '';
+                $nominal = (int) $digits;
+                if ($nominal <= 0) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $profile->update(['gaji_pokok_override' => $nominal]);
+                $updated++;
+            }
+        });
+
+        $parts = [];
+        if ($updated > 0) {
+            $parts[] = "{$updated} basic gaji khusus diperbarui";
+        }
+        if ($resetToMkg > 0) {
+            $parts[] = "{$resetToMkg} dikembalikan ke Skala MKG";
+        }
+        if ($skipped > 0) {
+            $parts[] = "{$skipped} baris dilewati (pegawai tidak ditemukan/nominal tidak valid)";
+        }
+
+        $msg = $parts !== []
+            ? 'Import Basic Gaji selesai: '.implode(', ', $parts).'.'
+            : 'Tidak ada perubahan basic gaji pada file yang diunggah.';
+
+        return redirect()->route('payroll-profile.index')->with('success', $msg);
+    }
+
+    /**
+     * @param  array<int, string>  $headers
+     * @param  array<int, string>  $candidates
+     */
+    private function findColumnIndex(array $headers, array $candidates): ?int
+    {
+        foreach ($candidates as $cand) {
+            foreach ($headers as $idx => $h) {
+                if ($h === $cand || str_contains($h, $cand)) {
+                    return $idx;
+                }
+            }
+        }
+
+        return null;
     }
 
     // =========================================================================

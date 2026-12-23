@@ -326,7 +326,9 @@ class PayrollCalculationService
             $masaKerja = min($param->maks_masa_kerja_tahun, (int) $profile->tmt_kerja->diffInYears($cutoffDate));
         }
 
-        $gajiPokok = SkalaGajiPokok::lookupGajiPokok($profile->jenjang_pendidikan, $masaKerja);
+        $gajiPokok = ($profile->gaji_pokok_override !== null && (int) $profile->gaji_pokok_override > 0)
+            ? (int) $profile->gaji_pokok_override
+            : SkalaGajiPokok::lookupGajiPokok($profile->jenjang_pendidikan, $masaKerja);
 
         $levelObj = $profile->levelStruktural;
         $levelNum = $levelObj?->level ?? 9;
