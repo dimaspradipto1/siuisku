@@ -321,7 +321,7 @@
                               } else {
                                   $dotCls = 'gov-dot-partial';
                                   $statusText = 'Hadir (Belum Scan Pulang)';
-                                  $statusBadge = 'bg-warning text-dark';
+                                  $statusBadge = 'bg-warning text-white';
                               }
                               $noteText = $rec->keterangan ?: ($hol['nama'] ?? 'Tercatat di sistem');
                           } elseif ($lv) {
