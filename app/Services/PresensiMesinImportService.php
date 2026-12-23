@@ -22,19 +22,14 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 class PresensiMesinImportService
 {
     private const HEADERS = [
-        'cloud id' => 'cloud_id',
         'id' => 'finger_id',
         'nama' => 'nama_pegawai',
         'tanggal absensi' => 'tanggal_absensi',
         'jam absensi' => 'jam_absensi',
         'verifikasi' => 'verifikasi',
-        'tipe absensi' => 'tipe_absensi',
-        'jabatan' => 'jabatan',
-        'kantor' => 'kantor',
     ];
 
     private const REQUIRED_HEADERS = [
-        'id',
         'nama',
         'tanggal absensi',
         'jam absensi',
@@ -387,26 +382,22 @@ class PresensiMesinImportService
             return null;
         }
 
-        $values['cloud_id'] = $this->optionalText($values['cloud_id'], 64, 'Cloud ID');
-        $values['finger_id'] = $this->requiredText($values['finger_id'], 64, 'ID');
-        $values['nama_pegawai'] = $this->requiredText($values['nama_pegawai'], 150, 'Nama');
-        $values['verifikasi'] = $this->optionalText($values['verifikasi'], 50, 'Verifikasi');
-        $values['tipe_absensi'] = $this->optionalText($values['tipe_absensi'], 100, 'Tipe Absensi');
-        $values['jabatan'] = $this->optionalText($values['jabatan'], 150, 'Jabatan');
-        $values['kantor'] = $this->optionalText($values['kantor'], 150, 'Kantor');
+        $fingerId = $this->optionalText($values['finger_id'] ?? '', 64, 'ID') ?? '-';
+        $namaPegawai = $this->requiredText($values['nama_pegawai'] ?? '', 150, 'Nama');
+        $verifikasi = $this->optionalText($values['verifikasi'] ?? '', 50, 'Verifikasi');
 
-        $cloudId = $values['cloud_id'];
-
+        // Hanya ambil Nama (dicocokkan dengan sistem), Tanggal & Jam Absensi (Masuk/Pulang), dan Verifikasi;
+        // kolom lain (Cloud ID, Tipe Absensi, Jabatan, Kantor) diabaikan.
         return [
-            'cloud_id' => $cloudId,
-            'finger_id' => $values['finger_id'],
-            'nama_pegawai' => $values['nama_pegawai'],
+            'cloud_id' => null,
+            'finger_id' => $fingerId,
+            'nama_pegawai' => $namaPegawai,
             'tanggal_absensi' => $this->readDate($sheet, $columns['tanggal_absensi'], $row),
             'jam_absensi' => $this->readTime($sheet, $columns['jam_absensi'], $row),
-            'verifikasi' => $values['verifikasi'],
-            'tipe_absensi' => $values['tipe_absensi'],
-            'jabatan' => $values['jabatan'],
-            'kantor' => $values['kantor'],
+            'verifikasi' => $verifikasi,
+            'tipe_absensi' => null,
+            'jabatan' => null,
+            'kantor' => null,
         ];
     }
 

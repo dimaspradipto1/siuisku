@@ -169,10 +169,6 @@
                   <input type="text" id="presensiVerifikasi" name="verifikasi" class="form-control" maxlength="50" value="{{ old('verifikasi') }}" placeholder="Card, Sidik Jari, Wajah">
                 </div>
                 <div class="col-md-6">
-                  <label for="presensiTipeAbsensi" class="form-label">Tipe Absensi</label>
-                  <input type="text" id="presensiTipeAbsensi" name="tipe_absensi" class="form-control" maxlength="100" value="{{ old('tipe_absensi') }}" placeholder="Absensi Masuk, Absensi Pulang">
-                </div>
-                <div class="col-md-6">
                   <label for="presensiJabatan" class="form-label">Jabatan</label>
                   <input type="text" id="presensiJabatan" name="jabatan" class="form-control" maxlength="150" value="{{ old('jabatan') }}" placeholder="Terisi otomatis sesuai pegawai">
                 </div>
@@ -213,11 +209,11 @@
               <div class="mb-3">
                 <label for="presensiFile" class="form-label fw-semibold text-primary">File Excel Mesin Finger</label>
                 <input type="file" id="presensiFile" name="file" class="form-control" accept=".xlsx,.xls,.xlsm,.ods,.csv" required>
-                <small class="text-muted">Mendukung .xlsx, .xls, .xlsm, .ods, &amp; .csv (maks. 10 MB). Kolom ID, Nama, Tanggal Absensi, dan Jam Absensi wajib tersedia.</small>
+                <small class="text-muted">Mendukung .xlsx, .xls, .xlsm, .ods, &amp; .csv (maks. 10 MB). Kolom Nama, Tanggal Absensi, dan Jam Absensi wajib tersedia.</small>
               </div>
               <hr>
               <p class="text-muted mb-2">
-                Kolom Verifikasi, Tipe Absensi, Jabatan, Kantor, dan Cloud ID boleh dikosongkan. Sistem otomatis mencocokkan log ke data pegawai berdasarkan NUP atau Nama Pegawai.
+                Sistem hanya mengambil data <strong>Nama</strong> (disesuaikan otomatis dengan pegawai di sistem), <strong>Jam Masuk</strong>, <strong>Jam Pulang</strong>, dan <strong>Verifikasi</strong>. Kolom lain (Cloud ID, Tipe Absensi, Jabatan, Kantor) diabaikan.
               </p>
               <a id="input-presensi-template" href="{{ route('input-presensi.template') }}" class="btn btn-info btn-sm text-white">
                 <i class="fa-solid fa-download me-1"></i> Download Template

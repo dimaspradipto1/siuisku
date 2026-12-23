@@ -443,8 +443,8 @@ class PortalPegawaiController extends Controller
         if ($pegawaiIds !== [] && Schema::hasTable('presensi_mesins')) {
             $fingerRows = \Illuminate\Support\Facades\DB::table('presensi_mesins')
                 ->select('tanggal_absensi')
-                ->selectRaw('COALESCE(MIN(CASE WHEN tipe_absensi = ? THEN jam_absensi END), MIN(jam_absensi)) AS jam_datang', ['Absensi Masuk'])
-                ->selectRaw('COALESCE(MAX(CASE WHEN tipe_absensi = ? THEN jam_absensi END), CASE WHEN COUNT(*) > 1 AND MAX(jam_absensi) <> MIN(jam_absensi) THEN MAX(jam_absensi) END) AS jam_pulang', ['Absensi Pulang'])
+                ->selectRaw('MIN(jam_absensi) AS jam_datang')
+                ->selectRaw('CASE WHEN COUNT(*) > 1 AND MAX(jam_absensi) <> MIN(jam_absensi) THEN MAX(jam_absensi) END AS jam_pulang')
                 ->selectRaw('MAX(verifikasi) AS verifikasi')
                 ->selectRaw('MAX(kantor) AS kantor')
                 ->whereIn('pegawai_id', $pegawaiIds)

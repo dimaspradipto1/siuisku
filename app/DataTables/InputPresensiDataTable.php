@@ -125,10 +125,9 @@ class InputPresensiDataTable extends DataTable
 
         $logs = DB::table('presensi_mesins')
             ->select('pegawai_id')
-            ->selectRaw('COALESCE(MIN(CASE WHEN tipe_absensi = ? THEN jam_absensi END), MIN(jam_absensi)) AS jam_datang', ['Absensi Masuk'])
-            ->selectRaw('COALESCE(MAX(CASE WHEN tipe_absensi = ? THEN jam_absensi END), CASE WHEN COUNT(*) > 1 AND MAX(jam_absensi) <> MIN(jam_absensi) THEN MAX(jam_absensi) END) AS jam_pulang', ['Absensi Pulang'])
+            ->selectRaw('MIN(jam_absensi) AS jam_datang')
+            ->selectRaw('CASE WHEN COUNT(*) > 1 AND MAX(jam_absensi) <> MIN(jam_absensi) THEN MAX(jam_absensi) END AS jam_pulang')
             ->selectRaw('GROUP_CONCAT(DISTINCT verifikasi) AS verifikasi')
-            ->selectRaw('GROUP_CONCAT(DISTINCT tipe_absensi) AS tipe_absensi')
             ->selectRaw('MAX(jabatan) AS jabatan')
             ->selectRaw('MAX(kantor) AS kantor')
             ->selectRaw('COUNT(*) AS total_logs')
@@ -176,7 +175,6 @@ class InputPresensiDataTable extends DataTable
             ->selectRaw('COALESCE(manual.jam_datang, logs.jam_datang) AS jam_datang')
             ->selectRaw('COALESCE(manual.jam_pulang, logs.jam_pulang) AS jam_pulang')
             ->selectRaw('COALESCE(manual.verifikasi, logs.verifikasi) AS verifikasi')
-            ->selectRaw('COALESCE(manual.tipe_absensi, logs.tipe_absensi) AS tipe_absensi')
             ->selectRaw('COALESCE(manual.jabatan, logs.jabatan, jabatan_fungsionals.nama) AS jabatan')
             ->selectRaw('COALESCE(manual.kantor, logs.kantor) AS kantor')
             ->when(is_array($scopedUnitIds = auth()->user()?->scopedUnitKerjaIds()), function (QueryBuilder $query) use ($scopedUnitIds): void {
@@ -249,10 +247,9 @@ class InputPresensiDataTable extends DataTable
             Column::make('nip')->title('NUP')->searchable(true),
             Column::make('pegawai_nama')->title('Pegawai')->searchable(true),
             Column::computed('status')->title('Status')->searchable(false),
-            Column::make('jam_datang')->title('Jam Datang')->searchable(false),
+            Column::make('jam_datang')->title('Jam Masuk')->searchable(false),
             Column::make('jam_pulang')->title('Jam Pulang')->searchable(false),
             Column::make('verifikasi')->title('Verifikasi')->searchable(false),
-            Column::make('tipe_absensi')->title('Tipe Absensi')->searchable(false),
             Column::make('jabatan')->title('Jabatan')->searchable(false),
             Column::make('keterangan')->title('Keterangan')->searchable(false),
             Column::computed('action')->title('Aksi')->exportable(false)->printable(false)->width(90)->addClass('text-center text-nowrap'),

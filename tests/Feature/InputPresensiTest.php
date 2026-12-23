@@ -87,8 +87,7 @@ class InputPresensiTest extends TestCase
         $this->assertStringContainsString('Hadir', $response->json('data.0.status'));
         $this->assertStringContainsString('Sidik Jari', $response->json('data.0.verifikasi'));
         $this->assertStringContainsString('Wajah', $response->json('data.0.verifikasi'));
-        $this->assertStringContainsString('Absensi Masuk', $response->json('data.0.tipe_absensi'));
-        $this->assertStringContainsString('Absensi Pulang', $response->json('data.0.tipe_absensi'));
+        $this->assertNull($response->json('data.0.tipe_absensi'));
 
         $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('input-presensi.index', [

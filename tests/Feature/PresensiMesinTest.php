@@ -78,7 +78,11 @@ class PresensiMesinTest extends TestCase
             'nama_pegawai' => 'Lailatul Qadry',
             'tanggal_absensi' => '2026-11-27',
             'jam_absensi' => '12:57:00',
-            'tipe_absensi' => 'Absensi Masuk',
+            'verifikasi' => 'Card',
+            'tipe_absensi' => null,
+            'cloud_id' => null,
+            'jabatan' => null,
+            'kantor' => null,
         ]);
     }
 
