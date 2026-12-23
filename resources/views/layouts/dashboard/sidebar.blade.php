@@ -537,11 +537,11 @@
               @endif
 
               @if ($canPayrollView)
-              <!-- Referensi Payroll (khusus Keuangan & Super Admin) -->
+              <!-- Referensi Master Payroll (khusus Keuangan & Super Admin) -->
               <li class="nav-item has-submenu {{ request()->routeIs('status-pajak.*', 'periode-payroll.*', 'sumber-dana.*', 'komponen-gaji.*', 'skala-gaji.*', 'potongan-rutin.*', 'jenis-pinjaman.*', 'penandatangan-slip.*') ? 'open' : '' }}">
                   <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('status-pajak.*', 'periode-payroll.*', 'sumber-dana.*', 'komponen-gaji.*', 'skala-gaji.*', 'potongan-rutin.*', 'jenis-pinjaman.*', 'penandatangan-slip.*') ? 'true' : 'false' }}">
-                      <span class="nav-icon"><i class="bi bi-cash-coin"></i></span>
-                      <span class="nav-text">Payroll</span>
+                      <span class="nav-icon"><i class="bi bi-sliders"></i></span>
+                      <span class="nav-text">Master Payroll</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('status-pajak.*', 'periode-payroll.*', 'sumber-dana.*', 'komponen-gaji.*', 'skala-gaji.*', 'potongan-rutin.*', 'jenis-pinjaman.*', 'penandatangan-slip.*') ? 'show' : '' }}">
