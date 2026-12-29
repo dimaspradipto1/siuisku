@@ -105,6 +105,80 @@
         .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
             background-color: var(--accent-color, #0d6efd);
         }
+        /* Global Professional Modal System (Balanced 2-Column Ready & Responsive for 14"-16" Laptops, Tablet & Mobile) */
+        .modal .modal-content {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.14);
+            overflow: hidden;
+            max-height: calc(100vh - 1.75rem);
+            display: flex;
+            flex-direction: column;
+        }
+        .modal .modal-content > form {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            max-height: 100%;
+            overflow: hidden;
+        }
+        .modal .modal-header {
+            padding: 0.85rem 1.25rem;
+            border-bottom: 1px solid #e2e8f0;
+            border-top: 3px solid #1e3a8a;
+            flex-shrink: 0;
+        }
+        .modal .modal-title {
+            font-size: 1rem;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+        .modal .modal-body {
+            padding: 1rem 1.25rem;
+            overflow-y: auto;
+            flex: 1 1 auto;
+        }
+        .modal .modal-footer {
+            padding: 0.7rem 1.25rem;
+            border-top: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+            flex-shrink: 0;
+        }
+        .modal .form-label {
+            margin-bottom: 0.25rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #334155;
+        }
+        @media (min-width: 992px) {
+            .modal .modal-dialog:not(.modal-sm):not(.modal-lg):not(.modal-xl) {
+                max-width: min(820px, 94vw);
+            }
+            .modal .modal-dialog.modal-lg {
+                max-width: min(940px, 95vw);
+            }
+            .modal .modal-dialog.modal-xl {
+                max-width: min(1100px, 96vw);
+            }
+        }
+        @media (max-width: 991.98px) {
+            .modal .modal-dialog:not(.modal-sm) {
+                max-width: 94vw;
+                margin: 0.75rem auto;
+            }
+        }
+        @media (max-width: 575.98px) {
+            .modal .modal-dialog {
+                max-width: 96vw;
+                margin: 0.5rem auto;
+            }
+            .modal .modal-header,
+            .modal .modal-body,
+            .modal .modal-footer {
+                padding-left: 0.9rem;
+                padding-right: 0.9rem;
+            }
+        }
         /* Global Uniform Action Button Sizing across ALL Tables & Menus */
         .table td .btn.btn-sm {
             height: 30px;

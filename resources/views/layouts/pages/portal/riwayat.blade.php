@@ -331,12 +331,12 @@
                       <input type="date" name="tanggal_sk" id="phTanggalSk" class="form-control form-control-sm">
                     </div>
                   </div>
-                  <div class="row g-2">
-                    <div class="col-12 col-lg-7">
+                  <div class="row g-3">
+                    <div class="col-12 col-lg-6">
                       <label class="form-label small fw-semibold mb-1">Nama Prestasi / Penghargaan <span class="text-danger">*</span></label>
                       <textarea name="nama_penghargaan" id="phNama" rows="3" class="form-control form-control-sm" placeholder="Contoh: Pegawai Berprestasi Tingkat Universitas"></textarea>
                     </div>
-                    <div class="col-12 col-lg-5 d-flex flex-column gap-2">
+                    <div class="col-12 col-lg-6 d-flex flex-column gap-2">
                       <div>
                         <label class="form-label small fw-semibold mb-1">No. SK / Nomor Sertifikat</label>
                         <input type="text" name="no_sk" id="phNoSk" class="form-control form-control-sm" placeholder="Opsional">
@@ -497,43 +497,49 @@
               <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-              <div class="row g-2">
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Jenis Sertifikasi <span class="text-danger">*</span></label>
-                  <select name="kategori" class="form-select form-select-sm" required>
-                    <option value="" selected disabled>-- Pilih Jenis Sertifikasi --</option>
-                    <option value="bnsp">Sertifikasi BNSP</option>
-                    <option value="lokal">Sertifikasi Lokal</option>
-                  </select>
+              <div class="row g-3">
+                <div class="col-12 col-lg-6 d-flex flex-column gap-2">
+                  <div>
+                    <label class="form-label small fw-semibold">Jenis Sertifikasi <span class="text-danger">*</span></label>
+                    <select name="kategori" class="form-select form-select-sm" required>
+                      <option value="" selected disabled>-- Pilih Jenis Sertifikasi --</option>
+                      <option value="bnsp">Sertifikasi BNSP</option>
+                      <option value="lokal">Sertifikasi Lokal</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Nama Sertifikasi <span class="text-danger">*</span></label>
+                    <input type="text" name="nama_sertifikasi" class="form-control form-control-sm" maxlength="200" placeholder="Contoh: Junior Web Developer / Sertifikasi Manajemen SDM" required>
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Lembaga Penerbit</label>
+                    <input type="text" name="lembaga_penerbit" class="form-control form-control-sm" maxlength="150" placeholder="Contoh: BNSP / LSP / UIS">
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Nomor Sertifikat</label>
+                    <input type="text" name="nomor_sertifikat" class="form-control form-control-sm" maxlength="100" placeholder="Opsional">
+                  </div>
                 </div>
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Nama Sertifikasi <span class="text-danger">*</span></label>
-                  <input type="text" name="nama_sertifikasi" class="form-control form-control-sm" maxlength="200" placeholder="Contoh: Junior Web Developer / Sertifikasi Manajemen SDM" required>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Lembaga Penerbit</label>
-                  <input type="text" name="lembaga_penerbit" class="form-control form-control-sm" maxlength="150" placeholder="Contoh: BNSP / LSP / UIS">
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Nomor Sertifikat</label>
-                  <input type="text" name="nomor_sertifikat" class="form-control form-control-sm" maxlength="100" placeholder="Opsional">
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Tanggal Terbit</label>
-                  <input type="date" name="tanggal_terbit" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Berlaku Sampai</label>
-                  <input type="date" name="tanggal_berlaku_sampai" class="form-control form-control-sm">
-                </div>
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Upload File Sertifikat <span class="text-danger">*</span></label>
-                  <input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
-                  <div class="form-text">Format: PDF, JPG, PNG (maks. 10 MB).</div>
-                </div>
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Keterangan</label>
-                  <textarea name="keterangan" class="form-control form-control-sm" rows="2" maxlength="500"></textarea>
+                <div class="col-12 col-lg-6 d-flex flex-column gap-2">
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Tanggal Terbit</label>
+                      <input type="date" name="tanggal_terbit" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Berlaku Sampai</label>
+                      <input type="date" name="tanggal_berlaku_sampai" class="form-control form-control-sm">
+                    </div>
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Upload File Sertifikat <span class="text-danger">*</span></label>
+                    <input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
+                    <div class="form-text">Format: PDF, JPG, PNG (maks. 10 MB).</div>
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Keterangan</label>
+                    <textarea name="keterangan" class="form-control form-control-sm" rows="3" maxlength="500"></textarea>
+                  </div>
                 </div>
               </div>
             </div>

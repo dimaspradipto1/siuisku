@@ -480,35 +480,40 @@
             </div>
             <div class="modal-body">
               <div class="row g-3">
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Nama Kegiatan Wajib <span class="text-danger">*</span></label>
-                  <input type="text" name="nama" class="form-control form-control-sm" placeholder="Contoh: Undangan Pengajian Bulanan" required>
+                <div class="col-12 col-lg-6 d-flex flex-column gap-2">
+                  <div>
+                    <label class="form-label small fw-semibold">Nama Kegiatan Wajib <span class="text-danger">*</span></label>
+                    <input type="text" name="nama" class="form-control form-control-sm" placeholder="Contoh: Undangan Pengajian Bulanan" required>
+                  </div>
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Tanggal Kegiatan <span class="text-danger">*</span></label>
+                      <input type="date" name="tanggal" id="kwTanggal" class="form-control form-control-sm" value="{{ now('Asia/Jakarta')->toDateString() }}" required>
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Periode Potong Gaji</label>
+                      <input type="month" name="periode_kode" id="kwPeriode" class="form-control form-control-sm" value="{{ \App\Models\KegiatanWajib::defaultPeriodeKodeForDate(now('Asia/Jakarta')) }}">
+                    </div>
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Nominal Potongan Tidak Hadir (Rp) <span class="text-danger">*</span></label>
+                    <input type="number" name="nominal_potongan" class="form-control form-control-sm kw-num" min="0" step="1000" placeholder="Contoh: 100000" required>
+                    <small class="text-muted" style="font-size: 11px;">Diset 1 kali untuk seluruh staff tidak hadir (otomatis ikut cut-off 25–25).</small>
+                  </div>
                 </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Tanggal Kegiatan <span class="text-danger">*</span></label>
-                  <input type="date" name="tanggal" id="kwTanggal" class="form-control form-control-sm" value="{{ now('Asia/Jakarta')->toDateString() }}" required>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Periode Potong Gaji (YYYY-MM)</label>
-                  <input type="month" name="periode_kode" id="kwPeriode" class="form-control form-control-sm" value="{{ \App\Models\KegiatanWajib::defaultPeriodeKodeForDate(now('Asia/Jakarta')) }}">
-                  <small class="text-muted" style="font-size: 11px;">Otomatis ikut cut-off 25–25, dapat disesuaikan.</small>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Nominal Potongan Tidak Hadir (Rp) <span class="text-danger">*</span></label>
-                  <input type="number" name="nominal_potongan" class="form-control form-control-sm kw-num" min="0" step="1000" placeholder="Contoh: 100000" required>
-                  <small class="text-muted" style="font-size: 11px;">Diset 1 kali untuk seluruh staff tidak hadir.</small>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Tempat / Lokasi</label>
-                  <input type="text" name="tempat" class="form-control form-control-sm" placeholder="Contoh: Aula Ibnu Sina">
-                </div>
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Lampiran Surat Undangan (PDF / JPG / PNG, maks 5 MB)</label>
-                  <input type="file" name="file_undangan" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
-                </div>
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Keterangan</label>
-                  <textarea name="keterangan" rows="2" class="form-control form-control-sm" placeholder="Catatan tambahan (opsional)"></textarea>
+                <div class="col-12 col-lg-6 d-flex flex-column gap-2">
+                  <div>
+                    <label class="form-label small fw-semibold">Tempat / Lokasi</label>
+                    <input type="text" name="tempat" class="form-control form-control-sm" placeholder="Contoh: Aula Ibnu Sina">
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Lampiran Surat Undangan (PDF / JPG / PNG, maks 5 MB)</label>
+                    <input type="file" name="file_undangan" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Keterangan</label>
+                    <textarea name="keterangan" rows="2" class="form-control form-control-sm" placeholder="Catatan tambahan (opsional)"></textarea>
+                  </div>
                 </div>
               </div>
             </div>
@@ -543,33 +548,39 @@
                 Perubahan nominal potongan atau periode gaji akan otomatis disinkronkan ke seluruh staff tidak hadir pada kegiatan ini.
               </div>
               <div class="row g-3">
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Nama Kegiatan Wajib <span class="text-danger">*</span></label>
-                  <input type="text" name="nama" id="editKwNama" class="form-control form-control-sm" required>
+                <div class="col-12 col-lg-6 d-flex flex-column gap-2">
+                  <div>
+                    <label class="form-label small fw-semibold">Nama Kegiatan Wajib <span class="text-danger">*</span></label>
+                    <input type="text" name="nama" id="editKwNama" class="form-control form-control-sm" required>
+                  </div>
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Tanggal Kegiatan <span class="text-danger">*</span></label>
+                      <input type="date" name="tanggal" id="editKwTanggal" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Periode Potong Gaji</label>
+                      <input type="month" name="periode_kode" id="editKwPeriode" class="form-control form-control-sm">
+                    </div>
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Nominal Potongan (Rp) <span class="text-danger">*</span></label>
+                    <input type="number" name="nominal_potongan" id="editKwNominal" class="form-control form-control-sm kw-num" min="0" step="1000" required>
+                  </div>
                 </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Tanggal Kegiatan <span class="text-danger">*</span></label>
-                  <input type="date" name="tanggal" id="editKwTanggal" class="form-control form-control-sm" required>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Periode Potong Gaji (YYYY-MM)</label>
-                  <input type="month" name="periode_kode" id="editKwPeriode" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Nominal Potongan (Rp) <span class="text-danger">*</span></label>
-                  <input type="number" name="nominal_potongan" id="editKwNominal" class="form-control form-control-sm kw-num" min="0" step="1000" required>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Tempat / Lokasi</label>
-                  <input type="text" name="tempat" id="editKwTempat" class="form-control form-control-sm">
-                </div>
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Ganti Lampiran Surat Undangan (Opsional)</label>
-                  <input type="file" name="file_undangan" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
-                </div>
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Keterangan</label>
-                  <textarea name="keterangan" id="editKwKeterangan" rows="2" class="form-control form-control-sm"></textarea>
+                <div class="col-12 col-lg-6 d-flex flex-column gap-2">
+                  <div>
+                    <label class="form-label small fw-semibold">Tempat / Lokasi</label>
+                    <input type="text" name="tempat" id="editKwTempat" class="form-control form-control-sm">
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Ganti Lampiran Surat Undangan (Opsional)</label>
+                    <input type="file" name="file_undangan" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Keterangan</label>
+                    <textarea name="keterangan" id="editKwKeterangan" rows="2" class="form-control form-control-sm"></textarea>
+                  </div>
                 </div>
               </div>
             </div>

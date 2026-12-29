@@ -176,52 +176,60 @@
               <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-              <div class="row g-2">
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Staff / Pegawai <span class="text-danger">*</span></label>
-                  <select id="potonganPegawaiId" name="pegawai_id" class="form-select form-select-sm" required>
-                    <option value="">-- Pilih Staff --</option>
-                    @foreach ($pegawais as $pg)
-                      <option value="{{ $pg->id }}">{{ $pg->nama }}</option>
-                    @endforeach
-                  </select>
+              <div class="row g-3">
+                <div class="col-12 col-lg-6 d-flex flex-column gap-2">
+                  <div>
+                    <label class="form-label small fw-semibold">Staff / Pegawai <span class="text-danger">*</span></label>
+                    <select id="potonganPegawaiId" name="pegawai_id" class="form-select form-select-sm" required>
+                      <option value="">-- Pilih Staff --</option>
+                      @foreach ($pegawais as $pg)
+                        <option value="{{ $pg->id }}">{{ $pg->nama }}</option>
+                      @endforeach
+                    </select>
+                  </div>
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Kategori <span class="text-danger">*</span></label>
+                      <select id="potonganKategori" name="kategori" class="form-select form-select-sm" required>
+                        @foreach (\App\Models\PotonganPegawai::KATEGORI_OPTIONS as $k => $lbl)
+                          <option value="{{ $k }}">{{ $lbl }}</option>
+                        @endforeach
+                      </select>
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Nominal (Rp) <span class="text-danger">*</span></label>
+                      <input type="number" id="potonganNominal" name="nominal" class="form-control form-control-sm" min="1000" step="1000" placeholder="Contoh: 50000" required>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Nama Potongan / Sumbangan <span class="text-danger">*</span></label>
+                    <input type="text" id="potonganNama" name="nama_potongan" class="form-control form-control-sm" maxlength="150" placeholder="Contoh: Potongan Kegiatan Milad / Sumbangan Sosial" required>
+                  </div>
                 </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Kategori <span class="text-danger">*</span></label>
-                  <select id="potonganKategori" name="kategori" class="form-select form-select-sm" required>
-                    @foreach (\App\Models\PotonganPegawai::KATEGORI_OPTIONS as $k => $lbl)
-                      <option value="{{ $k }}">{{ $lbl }}</option>
-                    @endforeach
-                  </select>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Nominal (Rp) <span class="text-danger">*</span></label>
-                  <input type="number" id="potonganNominal" name="nominal" class="form-control form-control-sm" min="1000" step="1000" placeholder="Contoh: 50000" required>
-                </div>
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Nama Potongan / Sumbangan <span class="text-danger">*</span></label>
-                  <input type="text" id="potonganNama" name="nama_potongan" class="form-control form-control-sm" maxlength="150" placeholder="Contoh: Potongan Kegiatan Milad / Sumbangan Sosial" required>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-semibold">Sifat Pemotongan</label>
-                  <select id="potonganRutin" name="bersifat_rutin" class="form-select form-select-sm">
-                    <option value="1">Rutin Setiap Bulan</option>
-                    <option value="0">Sekali Potong (Periode Tertentu)</option>
-                  </select>
-                </div>
-                <div class="col-md-6" id="potonganPeriodeWrap">
-                  <label class="form-label small fw-semibold">Periode (YYYY-MM)</label>
-                  <input type="month" id="potonganPeriode" name="periode_kode" class="form-control form-control-sm" value="{{ now('Asia/Jakarta')->format('Y-m') }}">
-                </div>
-                <div class="col-12">
-                  <label class="form-label small fw-semibold">Keterangan</label>
-                  <textarea id="potonganKeterangan" name="keterangan" class="form-control form-control-sm" rows="2" maxlength="500"></textarea>
-                </div>
-                <div class="col-12 mt-1">
-                  <div class="form-check">
-                    <input type="hidden" name="is_active" value="0">
-                    <input type="checkbox" id="potonganAktif" name="is_active" value="1" class="form-check-input" checked>
-                    <label class="form-check-label small" for="potonganAktif">Aktif (otomatis dipotong pada Slip Gaji)</label>
+                <div class="col-12 col-lg-6 d-flex flex-column gap-2">
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Sifat Pemotongan</label>
+                      <select id="potonganRutin" name="bersifat_rutin" class="form-select form-select-sm">
+                        <option value="1">Rutin Setiap Bulan</option>
+                        <option value="0">Sekali Potong</option>
+                      </select>
+                    </div>
+                    <div class="col-6" id="potonganPeriodeWrap">
+                      <label class="form-label small fw-semibold">Periode (YYYY-MM)</label>
+                      <input type="month" id="potonganPeriode" name="periode_kode" class="form-control form-control-sm" value="{{ now('Asia/Jakarta')->format('Y-m') }}">
+                    </div>
+                  </div>
+                  <div>
+                    <label class="form-label small fw-semibold">Keterangan</label>
+                    <textarea id="potonganKeterangan" name="keterangan" class="form-control form-control-sm" rows="2" maxlength="500"></textarea>
+                  </div>
+                  <div class="mt-1">
+                    <div class="form-check">
+                      <input type="hidden" name="is_active" value="0">
+                      <input type="checkbox" id="potonganAktif" name="is_active" value="1" class="form-check-input" checked>
+                      <label class="form-check-label small" for="potonganAktif">Aktif (otomatis dipotong pada Slip Gaji)</label>
+                    </div>
                   </div>
                 </div>
               </div>
