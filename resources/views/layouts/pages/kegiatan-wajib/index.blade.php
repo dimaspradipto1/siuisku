@@ -17,49 +17,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Unified Architectural Metric Strip (No pastel icon-box clichés) */
-    .kw-metric-strip {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      background: var(--kw-surface);
-      border: 1px solid var(--kw-border);
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    }
-
-    .kw-metric-cell {
-      padding: 1rem 1.25rem;
-      position: relative;
-      transition: background-color 0.15s ease;
-    }
-
-    .kw-metric-cell + .kw-metric-cell {
-      border-left: 1px solid var(--kw-border);
-    }
-
-    .kw-metric-label {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--kw-muted);
-      margin-bottom: 0.35rem;
-    }
-
-    .kw-metric-value {
-      font-size: 1.45rem;
-      font-weight: 700;
-      color: var(--kw-ink);
-      line-height: 1.2;
-    }
-
-    .kw-metric-sub {
-      font-size: 12px;
-      color: var(--kw-muted);
-      margin-top: 0.25rem;
-    }
-
     /* Main Card & Table */
     .kw-card {
       background: var(--kw-surface);
@@ -361,24 +318,6 @@
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
       @endif
-
-      <section class="kw-metric-strip mb-3" aria-label="Ringkasan Kegiatan Wajib">
-        <div class="kw-metric-cell">
-          <div class="kw-metric-label">Total Kegiatan Wajib</div>
-          <div class="kw-metric-value kw-num">{{ $summary['total_kegiatan'] }}</div>
-          <div class="kw-metric-sub">{{ $tahun > 0 ? "Periode Tahun {$tahun}" : 'Seluruh tahun tercatat' }}</div>
-        </div>
-        <div class="kw-metric-cell">
-          <div class="kw-metric-label">Staff Tidak Hadir (Kena Potong)</div>
-          <div class="kw-metric-value kw-num text-danger">{{ $summary['total_tidak_hadir'] }}</div>
-          <div class="kw-metric-sub">Otomatis masuk komponen Potongan Kegiatan</div>
-        </div>
-        <div class="kw-metric-cell">
-          <div class="kw-metric-label">Total Potongan Tersinkron</div>
-          <div class="kw-metric-value kw-num" style="color: #047857;">Rp {{ number_format($summary['total_nominal'], 0, ',', '.') }}</div>
-          <div class="kw-metric-sub">Terhubung langsung ke Slip Gaji periode terkait</div>
-        </div>
-      </section>
 
       <section class="kw-card">
         <div class="kw-card-header">
