@@ -297,6 +297,28 @@
               </table>
             </div>
           </div>
+
+          {{-- Panel Preview File Inline (PDF / Gambar) --}}
+          <div id="diPreviewPanel" class="mt-3 border rounded-3 overflow-hidden d-none" style="border-color: #e2e8f0 !important;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom" style="background: #f8fafc; border-color: #e2e8f0 !important;">
+              <div class="d-flex align-items-center gap-2 small fw-semibold" style="color: #0f172a;">
+                <i class="bi bi-file-earmark-text text-primary"></i>
+                <span id="diPreviewFileName">Preview File</span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <a href="#" id="diPreviewOpenTab" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11.5px;">
+                  <i class="bi bi-box-arrow-up-right me-1"></i>Tab Baru
+                </a>
+                <a href="#" id="diPreviewDownload" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size: 11.5px;">
+                  <i class="bi bi-download me-1"></i>Unduh
+                </a>
+                <button type="button" id="diPreviewClose" class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size: 11.5px;">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            </div>
+            <div id="diPreviewContent" class="bg-white text-center" style="min-height: 420px;"></div>
+          </div>
         </div>
         <div class="modal-footer d-flex justify-content-between align-items-center">
           <div>
@@ -347,11 +369,54 @@
 
       const modalEl = document.getElementById('detailDokumenUploaderModal');
       const selectAllEl = document.getElementById('selectAllDokumenInternal');
+      const previewPanel = document.getElementById('diPreviewPanel');
+      const previewContent = document.getElementById('diPreviewContent');
+      const previewFileName = document.getElementById('diPreviewFileName');
+      const previewOpenTab = document.getElementById('diPreviewOpenTab');
+      const previewDownload = document.getElementById('diPreviewDownload');
+
+      function closePreview() {
+        if (previewPanel) previewPanel.classList.add('d-none');
+        if (previewContent) previewContent.innerHTML = '';
+      }
+
+      function openPreview(fileUrl, fileName) {
+        if (!previewPanel || !previewContent || !fileUrl) return;
+        const lower = String(fileName || '').toLowerCase();
+        const isImage = /\.(jpg|jpeg|png|webp|gif)$/.test(lower);
+        const isPdf = /\.pdf$/.test(lower);
+
+        previewFileName.textContent = fileName || 'Preview Dokumen';
+        previewOpenTab.href = fileUrl;
+        previewDownload.href = fileUrl + (fileUrl.includes('?') ? '&' : '?') + 'download=1';
+
+        if (isPdf) {
+          previewContent.innerHTML = `<iframe src="${escapeHtml(fileUrl)}" class="w-100 border-0" style="height: 480px;" title="${escapeHtml(fileName)}"></iframe>`;
+        } else if (isImage) {
+          previewContent.innerHTML = `<div class="p-3"><img src="${escapeHtml(fileUrl)}" alt="${escapeHtml(fileName)}" class="img-fluid rounded border" style="max-height: 480px;"></div>`;
+        } else {
+          previewContent.innerHTML = `<div class="py-5 text-muted small">Format file <strong>${escapeHtml(fileName)}</strong> tidak mendukung preview langsung di browser. Silakan klik tombol <strong>Unduh</strong> di kanan atas.</div>`;
+        }
+
+        previewPanel.classList.remove('d-none');
+        previewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      document.getElementById('diPreviewClose')?.addEventListener('click', closePreview);
+      modalEl?.addEventListener('hidden.bs.modal', closePreview);
 
       document.addEventListener('click', function (e) {
+        const previewBtn = e.target.closest('.btn-preview-dokumen-file');
+        if (previewBtn) {
+          e.preventDefault();
+          openPreview(previewBtn.dataset.fileUrl, previewBtn.dataset.fileName);
+          return;
+        }
+
         const btn = e.target.closest('.btn-view-uploader-docs');
         if (!btn || !modalEl) return;
 
+        closePreview();
         let docs = [];
         try { docs = JSON.parse(btn.dataset.docs || '[]'); } catch (_) {}
 
@@ -365,12 +430,12 @@
             ? `<td class="text-center"><input type="checkbox" class="form-check-input dokumen-internal-checkbox" value="${d.id}"></td>`
             : '';
           const fileHtml = d.file_url
-            ? `<a href="${escapeHtml(d.file_url)}" target="_blank" class="text-decoration-none d-inline-flex align-items-center gap-1 fw-semibold"><i class="bi bi-file-earmark-text text-primary"></i><span>${escapeHtml(d.file_name || 'Lihat File')}</span></a>`
+            ? `<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none d-inline-flex align-items-center gap-1 fw-semibold btn-preview-dokumen-file" data-file-url="${escapeHtml(d.file_url)}" data-file-name="${escapeHtml(d.file_name || 'Lihat File')}"><i class="bi bi-file-earmark-text text-primary"></i><span>${escapeHtml(d.file_name || 'Lihat File')}</span></button>`
             : '<span class="text-muted">-</span>';
 
-          let aksiHtml = `<a href="${escapeHtml(d.show_url)}" class="btn btn-outline-primary btn-sm" title="Detail Lengkap"><i class="bi bi-eye"></i></a>`;
+          let aksiHtml = '';
           if (canUpdate) {
-            aksiHtml += ` <a href="${escapeHtml(d.edit_url)}" class="btn btn-outline-secondary btn-sm" title="Ubah"><i class="bi bi-pencil"></i></a>`;
+            aksiHtml += `<a href="${escapeHtml(d.edit_url)}" class="btn btn-outline-secondary btn-sm" title="Ubah"><i class="bi bi-pencil"></i></a>`;
           }
           if (canDelete) {
             aksiHtml += `
@@ -379,6 +444,9 @@
                 <input type="hidden" name="_method" value="DELETE">
                 <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus"><i class="bi bi-trash"></i></button>
               </form>`;
+          }
+          if (!aksiHtml) {
+            aksiHtml = '<span class="text-muted small">-</span>';
           }
 
           return `

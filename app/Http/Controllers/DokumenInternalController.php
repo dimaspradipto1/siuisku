@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -239,7 +240,7 @@ class DokumenInternalController extends Controller
             ->with('success', 'Dokumen internal yang dipilih berhasil dihapus.');
     }
 
-    public function download(DokumenInternal $dokumenInternal): StreamedResponse
+    public function download(Request $request, DokumenInternal $dokumenInternal): StreamedResponse|BinaryFileResponse
     {
         abort_unless(
             $dokumenInternal->file_path !== null
@@ -247,10 +248,14 @@ class DokumenInternalController extends Controller
             404,
         );
 
-        return Storage::disk('local')->download(
-            $dokumenInternal->file_path,
-            $dokumenInternal->file_name,
-        );
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download(
+                $dokumenInternal->file_path,
+                $dokumenInternal->file_name,
+            );
+        }
+
+        return response()->file(Storage::disk('local')->path($dokumenInternal->file_path));
     }
 
     /**
