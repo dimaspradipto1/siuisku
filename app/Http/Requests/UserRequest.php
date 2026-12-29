@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class UserRequest extends FormRequest
@@ -24,9 +25,14 @@ class UserRequest extends FormRequest
     {
         $user = $this->route('user');
         $isUpdate = $user !== null;
+        $nipRules = ['nullable', 'string', 'max:50'];
+        if (Schema::hasTable('pegawais')) {
+            $nipRules[] = Rule::unique('pegawais', 'nip')->ignore($user?->pegawai?->id);
+        }
 
         return [
             'name' => ['required', 'string', 'max:255'],
+            'nip' => $nipRules,
             'username' => [
                 'required',
                 'string',
@@ -70,6 +76,7 @@ class UserRequest extends FormRequest
     {
         return [
             'name.required' => 'Nama lengkap wajib diisi.',
+            'nip.unique' => 'NUP sudah digunakan oleh pegawai lain.',
             'username.required' => 'Username wajib diisi.',
             'username.alpha_dash' => 'Username hanya boleh berisi huruf, angka, strip (-), dan garis bawah (_).',
             'username.unique' => 'Username sudah digunakan.',

@@ -157,7 +157,7 @@
                 </div>
                 <div class="card-body">
                   <div class="row g-3">
-                    <div class="col-12">
+                    <div class="col-md-8">
                       <label for="name" class="form-label required">Nama Lengkap</label>
                       <input
                         type="text"
@@ -169,6 +169,22 @@
                         required
                       >
                       @error('name')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                      @enderror
+                    </div>
+
+                    <div class="col-md-4">
+                      <label for="nip" class="form-label">NUP</label>
+                      <input
+                        type="text"
+                        id="nip"
+                        name="nip"
+                        class="form-control @error('nip') is-invalid @enderror"
+                        value="{{ old('nip') }}"
+                        placeholder="Nomor Urut Pegawai"
+                        maxlength="50"
+                      >
+                      @error('nip')
                         <div class="invalid-feedback">{{ $message }}</div>
                       @enderror
                     </div>

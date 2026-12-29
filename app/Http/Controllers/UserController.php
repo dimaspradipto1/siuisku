@@ -7,6 +7,7 @@ use App\Http\Requests\UserRequest;
 use App\Models\ActivityLog;
 use App\Models\JenisJabatanStruktural;
 use App\Models\Modul;
+use App\Models\Pegawai;
 use App\Models\Role;
 use App\Models\UnitKerja;
 use App\Models\User;
@@ -86,6 +87,7 @@ class UserController extends Controller
         ]);
 
         $this->syncUserRoles($created, $assignments);
+        $this->syncUserPegawaiNup($created, $validated['nip'] ?? null);
 
         if (Schema::hasTable('user_moduls') && ($request->has('modul_ids') || $request->boolean('sync_moduls'))) {
             $created->moduls()->sync($validated['modul_ids'] ?? []);
@@ -122,7 +124,7 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        $relations = ['userRoles.modul', 'userRoles.role', 'userRoles.unitKerja', 'userRoles.jenisJabatanStruktural'];
+        $relations = ['pegawai', 'userRoles.modul', 'userRoles.role', 'userRoles.unitKerja', 'userRoles.jenisJabatanStruktural'];
         if (Schema::hasTable('user_moduls')) {
             $relations[] = 'moduls';
         }
@@ -163,6 +165,10 @@ class UserController extends Controller
         }
 
         $user->update($data);
+
+        if ($request->has('nip')) {
+            $this->syncUserPegawaiNup($user, $validated['nip'] ?? null);
+        }
 
         if ($assignments !== null) {
             $this->syncUserRoles($user, $assignments);
@@ -280,5 +286,30 @@ class UserController extends Controller
         }
 
         return $fallback;
+    }
+
+    private function syncUserPegawaiNup(User $user, ?string $rawNip): void
+    {
+        if (! Schema::hasTable('pegawais')) {
+            return;
+        }
+
+        $nip = filled($rawNip) ? trim((string) $rawNip) : null;
+        $pegawai = $user->pegawai()->first();
+
+        if ($pegawai) {
+            $pegawai->update(['nip' => $nip]);
+
+            return;
+        }
+
+        if ($nip !== null) {
+            Pegawai::create([
+                'user_id' => $user->id,
+                'nip' => $nip,
+                'nama' => $user->name,
+                'email' => $user->email,
+            ]);
+        }
     }
 }
