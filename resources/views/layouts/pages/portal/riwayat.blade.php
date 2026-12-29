@@ -69,7 +69,7 @@
         </div>
       @endif
 
-      @if (! $isKlasifikasi || ! $pegawai)
+      @if ((! $isKlasifikasi && ! $isHubunganKerja) || ! $pegawai)
       <div class="card border-top border-success">
         <div class="card-body">
           @if (! $pegawai)
@@ -424,7 +424,7 @@
       @endif
 
       @if ($isHubunganKerja && $pegawai)
-        <div class="card border-top border-warning shadow-sm mt-3">
+        <div class="card border-top border-warning shadow-sm">
           <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
               <h5 class="card-title mb-0"><i class="bi bi-scissors text-warning me-1"></i>Data Potongan &amp; Sumbangan Saya</h5>

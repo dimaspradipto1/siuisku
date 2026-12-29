@@ -149,7 +149,6 @@
                       <li><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' && request()->query('sub') === 'klasifikasi' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'klasifikasi']) }}"><span class="nav-dot"></span>Klasifikasi SDM &amp; Sertifikasi</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' && request()->query('sub') === 'struktural' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'struktural']) }}"><span class="nav-dot"></span>Jabatan Struktural</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.riwayat') && request()->route('section') === 'kepegawaian' && request()->query('sub') === 'hubungan-kerja' ? 'active' : '' }}" href="{{ route('portal.riwayat', ['section' => 'kepegawaian', 'sub' => 'hubungan-kerja']) }}"><span class="nav-dot"></span>Hubungan Kerja &amp; Potongan</a></li>
-                      <li><a class="nav-link" href="{{ route('portal.slip-gaji') }}"><span class="nav-dot"></span>Riwayat Tunjangan &amp; Gaji</a></li>
                   </ul>
               </li>
 
