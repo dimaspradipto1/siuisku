@@ -302,7 +302,7 @@
 
         {{-- Modal Tambah / Edit Prestasi & Penghargaan --}}
         <div class="modal fade" id="penghargaanModal" tabindex="-1" aria-hidden="true">
-          <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
               <form id="penghargaanForm" method="POST" action="{{ route('portal.penghargaan.store') }}" enctype="multipart/form-data">
                 @csrf
@@ -324,7 +324,7 @@
                     </div>
                     <div class="col-12">
                       <label class="form-label small fw-semibold">Nama Prestasi / Penghargaan <span class="text-danger">*</span></label>
-                      <input type="text" name="nama_penghargaan" id="phNama" class="form-control form-control-sm" placeholder="Contoh: Pegawai Berprestasi Tingkat Universitas" required>
+                      <textarea name="nama_penghargaan" id="phNama" rows="3" class="form-control form-control-sm" placeholder="Contoh: Pegawai Berprestasi Tingkat Universitas"></textarea>
                     </div>
                     <div class="col-md-6">
                       <label class="form-label small fw-semibold">Tanggal Penghargaan <span class="text-danger">*</span></label>
@@ -741,6 +741,7 @@
 
 @if ($isKompensasi && $pegawai)
   @push('scripts')
+    <script src="{{ asset('assets/vendor/tinymce/tinymce.min.js') }}"></script>
     <script>
       (function () {
         const modalEl = document.getElementById('penghargaanModal');
@@ -756,6 +757,35 @@
         const fileEl = document.getElementById('phFile');
         const storeUrl = @json(route('portal.penghargaan.store'));
 
+        function ensureTinyMce(initialValue) {
+          const val = initialValue || '';
+          if (typeof window.tinymce === 'undefined') {
+            if (namaEl) namaEl.value = val;
+            return;
+          }
+          const existing = window.tinymce.get('phNama');
+          if (existing) {
+            existing.setContent(val);
+            return;
+          }
+          window.tinymce.init({
+            selector: '#phNama',
+            license_key: 'gpl',
+            height: 170,
+            menubar: false,
+            statusbar: false,
+            promotion: false,
+            branding: false,
+            plugins: 'lists',
+            toolbar: 'undo redo | bold italic underline | bullist numlist | removeformat',
+            setup: function (editor) {
+              editor.on('init', function () {
+                editor.setContent(val);
+              });
+            }
+          });
+        }
+
         function setJenisValue(val) {
           jenisEl.value = val || '';
           if (typeof window.$ !== 'undefined' && window.$.fn && window.$.fn.select2) {
@@ -765,6 +795,22 @@
             window.$(jenisEl).val(val || '').trigger('change');
           }
         }
+
+        formEl?.addEventListener('submit', function (e) {
+          if (typeof window.tinymce !== 'undefined') {
+            const ed = window.tinymce.get('phNama');
+            if (ed) {
+              const plain = (ed.getContent({ format: 'text' }) || '').replace(/\s+/g, ' ').trim();
+              if (!plain) {
+                e.preventDefault();
+                alert('Nama prestasi / penghargaan wajib diisi.');
+                ed.focus();
+                return;
+              }
+              namaEl.value = plain;
+            }
+          }
+        });
 
         document.getElementById('btnOpenTambahPenghargaan')?.addEventListener('click', function () {
           formEl.action = storeUrl;
@@ -778,6 +824,7 @@
           ketEl.value = '';
           if (fileEl) fileEl.value = '';
           bootstrap.Modal.getOrCreateInstance(modalEl).show();
+          setTimeout(function () { ensureTinyMce(''); }, 120);
         });
 
         document.querySelectorAll('.btn-edit-penghargaan').forEach(function (btn) {
@@ -793,6 +840,7 @@
             ketEl.value = btn.dataset.keterangan || '';
             if (fileEl) fileEl.value = '';
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            setTimeout(function () { ensureTinyMce(btn.dataset.nama || ''); }, 120);
           });
         });
 

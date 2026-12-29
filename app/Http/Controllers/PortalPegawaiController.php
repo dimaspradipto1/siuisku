@@ -1650,7 +1650,7 @@ class PortalPegawaiController extends Controller
 
         $validated = $request->validate([
             'jenis_penghargaan_id' => ['required', 'integer', 'exists:jenis_penghargaans,id'],
-            'nama_penghargaan' => ['required', 'string', 'max:255'],
+            'nama_penghargaan' => ['required', 'string', 'max:2000'],
             'tanggal_penghargaan' => ['required', 'date'],
             'no_sk' => ['nullable', 'string', 'max:100'],
             'tanggal_sk' => ['nullable', 'date'],
@@ -1664,6 +1664,13 @@ class PortalPegawaiController extends Controller
             'file_penghargaan.max' => 'Ukuran file bukti maksimal 5 MB.',
         ]);
 
+        $cleanNama = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $validated['nama_penghargaan']), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+        if ($cleanNama === '') {
+            throw ValidationException::withMessages([
+                'nama_penghargaan' => 'Nama prestasi / penghargaan wajib diisi.',
+            ]);
+        }
+
         $filePath = null;
         if ($request->hasFile('file_penghargaan')) {
             $filePath = $request->file('file_penghargaan')->store('penghargaan', 'public');
@@ -1672,7 +1679,7 @@ class PortalPegawaiController extends Controller
         $penghargaan = RiwayatPenghargaan::create([
             'pegawai_id' => $pegawai->id,
             'jenis_penghargaan_id' => (int) $validated['jenis_penghargaan_id'],
-            'nama_penghargaan' => trim($validated['nama_penghargaan']),
+            'nama_penghargaan' => mb_substr($cleanNama, 0, 255),
             'tanggal_penghargaan' => $validated['tanggal_penghargaan'],
             'no_sk' => filled($validated['no_sk'] ?? null) ? trim((string) $validated['no_sk']) : null,
             'tanggal_sk' => $validated['tanggal_sk'] ?? null,
@@ -1701,7 +1708,7 @@ class PortalPegawaiController extends Controller
 
         $validated = $request->validate([
             'jenis_penghargaan_id' => ['required', 'integer', 'exists:jenis_penghargaans,id'],
-            'nama_penghargaan' => ['required', 'string', 'max:255'],
+            'nama_penghargaan' => ['required', 'string', 'max:2000'],
             'tanggal_penghargaan' => ['required', 'date'],
             'no_sk' => ['nullable', 'string', 'max:100'],
             'tanggal_sk' => ['nullable', 'date'],
@@ -1715,10 +1722,17 @@ class PortalPegawaiController extends Controller
             'file_penghargaan.max' => 'Ukuran file bukti maksimal 5 MB.',
         ]);
 
+        $cleanNama = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $validated['nama_penghargaan']), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+        if ($cleanNama === '') {
+            throw ValidationException::withMessages([
+                'nama_penghargaan' => 'Nama prestasi / penghargaan wajib diisi.',
+            ]);
+        }
+
         $previousFile = $riwayatPenghargaan->file_penghargaan;
         $payload = [
             'jenis_penghargaan_id' => (int) $validated['jenis_penghargaan_id'],
-            'nama_penghargaan' => trim($validated['nama_penghargaan']),
+            'nama_penghargaan' => mb_substr($cleanNama, 0, 255),
             'tanggal_penghargaan' => $validated['tanggal_penghargaan'],
             'no_sk' => filled($validated['no_sk'] ?? null) ? trim((string) $validated['no_sk']) : null,
             'tanggal_sk' => $validated['tanggal_sk'] ?? null,
