@@ -137,7 +137,7 @@
           <div class="modal-body px-4 py-3">
             <div class="mb-3">
               <label class="form-label small fw-semibold mb-1">Nama Dokumen <span class="text-danger">*</span></label>
-              <input type="text" name="nama_dokumen" class="form-control" value="{{ old('nama_dokumen') }}" placeholder="Contoh: Surat Tugas Pelatihan / Sertifikat" required>
+              <input type="text" name="nama_dokumen" class="form-control text-uppercase" value="{{ old('nama_dokumen') }}" placeholder="CONTOH: KK / KTP / IJAZAH S2" oninput="this.value = this.value.toUpperCase()" required>
             </div>
 
             <div class="mb-2">
@@ -183,7 +183,7 @@
           <div class="modal-body px-4 py-3">
             <div class="mb-3">
               <label class="form-label small fw-semibold mb-1">Nama Dokumen <span class="text-danger">*</span></label>
-              <input type="text" name="nama_dokumen" id="editDokumenNama" class="form-control" required>
+              <input type="text" name="nama_dokumen" id="editDokumenNama" class="form-control text-uppercase" oninput="this.value = this.value.toUpperCase()" required>
             </div>
 
             <div class="mb-2">

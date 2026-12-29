@@ -1276,7 +1276,7 @@ class PortalPegawaiController extends Controller
         $doc = DokumenInternal::create([
             'user_id' => $user->id,
             'no_dokumen' => 'DOC-'.now('Asia/Jakarta')->format('Ymd-His').'-'.$user->id,
-            'nama_dokumen' => trim($validated['nama_dokumen']),
+            'nama_dokumen' => mb_strtoupper(trim($validated['nama_dokumen']), 'UTF-8'),
             'tanggal_dokumen' => now('Asia/Jakarta')->toDateString(),
             'jenis_dokumen' => DokumenInternal::JENIS_DOKUMEN[0] ?? 'Lainnya',
             'menu_referensi' => DokumenInternal::MENU_REFERENSI[0] ?? 'Penunjang Lain',
@@ -1349,7 +1349,7 @@ class PortalPegawaiController extends Controller
         ]);
 
         $payload = [
-            'nama_dokumen' => trim($validated['nama_dokumen']),
+            'nama_dokumen' => mb_strtoupper(trim($validated['nama_dokumen']), 'UTF-8'),
         ];
 
         $oldFilePath = $dokumenInternal->file_path;

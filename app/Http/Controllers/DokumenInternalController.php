@@ -24,16 +24,81 @@ class DokumenInternalController extends Controller
 {
     public function index(DokumenInternalDataTable $dataTable): View|JsonResponse
     {
-        $dataTable->setCanDelete(Auth::user()->hasPermission('pegawai.delete'));
+        $user = Auth::user();
+        $canCreate = $user->hasPermission('pegawai.create');
+        $canUpdate = $user->hasPermission('pegawai.update');
+        $canDelete = $user->hasPermission('pegawai.delete');
 
-        return $dataTable->render('layouts.pages.dokumen-internal.index', [
+        if (request()->ajax()) {
+            $dataTable->setCanDelete($canDelete);
+
+            return $dataTable->render('layouts.pages.dokumen-internal.index');
+        }
+
+        $selectedJenisDokumen = request('jenis_dokumen');
+        $selectedMenuReferensi = request('menu_referensi');
+        $selectedStatusDokumen = request('status_dokumen');
+
+        $docsQuery = DokumenInternal::query()
+            ->with(['user.pegawai.unitKerja:id,nama', 'penerimas:id,nip,nama'])
+            ->when(filled($selectedJenisDokumen), fn ($q) => $q->where('jenis_dokumen', $selectedJenisDokumen))
+            ->when(filled($selectedMenuReferensi), fn ($q) => $q->where('menu_referensi', $selectedMenuReferensi))
+            ->when(filled($selectedStatusDokumen), fn ($q) => $q->where('status_dokumen', $selectedStatusDokumen))
+            ->latest('tanggal_dokumen')
+            ->latest('id');
+
+        $scopedUnits = $user->scopedUnitKerjaIds();
+        if (is_array($scopedUnits)) {
+            $docsQuery->where(function ($q) use ($scopedUnits, $user): void {
+                $q->where('user_id', $user->id)
+                    ->orWhereHas('user.pegawai', fn ($pq) => $pq->whereIn('unit_kerja_id', $scopedUnits))
+                    ->orWhereHas('penerimas', fn ($pq) => $pq->whereIn('unit_kerja_id', $scopedUnits));
+            });
+        }
+
+        $groupedUploaders = $docsQuery->get()
+            ->groupBy(function (DokumenInternal $doc): string {
+                $pegawai = $doc->user?->pegawai;
+                if ($pegawai) {
+                    return 'pegawai:'.$pegawai->id;
+                }
+                if ($doc->user_id) {
+                    return 'user:'.$doc->user_id;
+                }
+
+                return 'unknown:0';
+            })
+            ->map(function ($docs) {
+                /** @var \Illuminate\Support\Collection<int, DokumenInternal> $docs */
+                $first = $docs->first();
+                $pegawai = $first?->user?->pegawai;
+                $uploaderName = $pegawai?->nama ?: ($first?->user?->name ?: 'Tidak Diketahui');
+                $uploaderNip = $pegawai?->nip ?: '-';
+                $uploaderUnit = $pegawai?->unitKerja?->nama ?: '-';
+
+                return (object) [
+                    'nama' => $uploaderName,
+                    'nip' => $uploaderNip,
+                    'unit' => $uploaderUnit,
+                    'total' => $docs->count(),
+                    'latest_date' => $docs->max('created_at') ?: $docs->max('tanggal_dokumen'),
+                    'docs' => $docs->values(),
+                ];
+            })
+            ->sortBy('nama', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        return view('layouts.pages.dokumen-internal.index', [
+            'groupedUploaders' => $groupedUploaders,
             'jenisDokumenOptions' => DokumenInternal::JENIS_DOKUMEN,
             'menuReferensiOptions' => DokumenInternal::MENU_REFERENSI,
             'statusDokumenOptions' => DokumenInternal::STATUS_DOKUMEN,
-            'selectedJenisDokumen' => request('jenis_dokumen'),
-            'selectedMenuReferensi' => request('menu_referensi'),
-            'selectedStatusDokumen' => request('status_dokumen'),
-            'canCreate' => Auth::user()->hasPermission('pegawai.create'),
+            'selectedJenisDokumen' => $selectedJenisDokumen,
+            'selectedMenuReferensi' => $selectedMenuReferensi,
+            'selectedStatusDokumen' => $selectedStatusDokumen,
+            'canCreate' => $canCreate,
+            'canUpdate' => $canUpdate,
+            'canDelete' => $canDelete,
         ]);
     }
 
