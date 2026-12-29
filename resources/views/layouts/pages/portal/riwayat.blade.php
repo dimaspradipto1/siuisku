@@ -302,19 +302,19 @@
 
         {{-- Modal Tambah / Edit Prestasi & Penghargaan --}}
         <div class="modal fade" id="penghargaanModal" tabindex="-1" aria-hidden="true">
-          <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
+          <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" style="max-width: min(980px, 95vw);">
+            <div class="modal-content" style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
               <form id="penghargaanForm" method="POST" action="{{ route('portal.penghargaan.store') }}" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="_method" id="penghargaanMethod" value="POST">
-                <div class="modal-header">
-                  <h5 class="modal-title" id="penghargaanModalTitle">Tambah Prestasi / Penghargaan</h5>
+                <div class="modal-header py-2 px-3 bg-white border-bottom" style="border-top: 3px solid #1e3a8a;">
+                  <h5 class="modal-title fw-bold mb-0" style="font-size: 1rem; color: #0f172a;" id="penghargaanModalTitle">Tambah Prestasi / Penghargaan</h5>
                   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
-                <div class="modal-body">
-                  <div class="row g-3">
-                    <div class="col-12">
-                      <label class="form-label small fw-semibold">Jenis Penghargaan <span class="text-danger">*</span></label>
+                <div class="modal-body py-3 px-3">
+                  <div class="row g-2 mb-2">
+                    <div class="col-12 col-md-6 col-lg-6">
+                      <label class="form-label small fw-semibold mb-1">Jenis Penghargaan <span class="text-danger">*</span></label>
                       <select name="jenis_penghargaan_id" id="phJenis" class="form-select form-select-sm select2" data-placeholder="Cari &amp; pilih jenis penghargaan..." required>
                         <option value=""></option>
                         @foreach ($jenisPenghargaans ?? [] as $jp)
@@ -322,36 +322,40 @@
                         @endforeach
                       </select>
                     </div>
-                    <div class="col-12">
-                      <label class="form-label small fw-semibold">Nama Prestasi / Penghargaan <span class="text-danger">*</span></label>
-                      <textarea name="nama_penghargaan" id="phNama" rows="3" class="form-control form-control-sm" placeholder="Contoh: Pegawai Berprestasi Tingkat Universitas"></textarea>
-                    </div>
-                    <div class="col-md-6">
-                      <label class="form-label small fw-semibold">Tanggal Penghargaan <span class="text-danger">*</span></label>
+                    <div class="col-6 col-md-3 col-lg-3">
+                      <label class="form-label small fw-semibold mb-1">Tanggal Penghargaan <span class="text-danger">*</span></label>
                       <input type="date" name="tanggal_penghargaan" id="phTanggal" class="form-control form-control-sm" required>
                     </div>
-                    <div class="col-md-6">
-                      <label class="form-label small fw-semibold">Tanggal SK / Sertifikat</label>
+                    <div class="col-6 col-md-3 col-lg-3">
+                      <label class="form-label small fw-semibold mb-1">Tanggal SK / Sertifikat</label>
                       <input type="date" name="tanggal_sk" id="phTanggalSk" class="form-control form-control-sm">
                     </div>
-                    <div class="col-12">
-                      <label class="form-label small fw-semibold">No. SK / Nomor Sertifikat</label>
-                      <input type="text" name="no_sk" id="phNoSk" class="form-control form-control-sm" placeholder="Opsional">
+                  </div>
+                  <div class="row g-2">
+                    <div class="col-12 col-lg-7">
+                      <label class="form-label small fw-semibold mb-1">Nama Prestasi / Penghargaan <span class="text-danger">*</span></label>
+                      <textarea name="nama_penghargaan" id="phNama" rows="3" class="form-control form-control-sm" placeholder="Contoh: Pegawai Berprestasi Tingkat Universitas"></textarea>
                     </div>
-                    <div class="col-12">
-                      <label class="form-label small fw-semibold">File Bukti / Piagam (PDF / JPG / PNG, maks 5 MB)</label>
-                      <input type="file" name="file_penghargaan" id="phFile" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
-                      <small class="text-muted" id="phFileHint">Opsional. Kosongkan jika tidak ingin mengubah file.</small>
-                    </div>
-                    <div class="col-12">
-                      <label class="form-label small fw-semibold">Keterangan</label>
-                      <textarea name="keterangan" id="phKeterangan" rows="2" class="form-control form-control-sm" placeholder="Deskripsi singkat prestasi / penyelenggara"></textarea>
+                    <div class="col-12 col-lg-5 d-flex flex-column gap-2">
+                      <div>
+                        <label class="form-label small fw-semibold mb-1">No. SK / Nomor Sertifikat</label>
+                        <input type="text" name="no_sk" id="phNoSk" class="form-control form-control-sm" placeholder="Opsional">
+                      </div>
+                      <div>
+                        <label class="form-label small fw-semibold mb-1">File Bukti / Piagam (PDF / JPG / PNG, maks 5 MB)</label>
+                        <input type="file" name="file_penghargaan" id="phFile" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
+                        <small class="text-muted" id="phFileHint" style="font-size: 11px;">Opsional. Kosongkan jika tidak mengubah file.</small>
+                      </div>
+                      <div>
+                        <label class="form-label small fw-semibold mb-1">Keterangan</label>
+                        <textarea name="keterangan" id="phKeterangan" rows="2" class="form-control form-control-sm" placeholder="Deskripsi singkat prestasi / penyelenggara"></textarea>
+                      </div>
                     </div>
                   </div>
                 </div>
-                <div class="modal-footer">
-                  <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
-                  <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg me-1"></i>Simpan</button>
+                <div class="modal-footer py-2 px-3 bg-light border-top">
+                  <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+                  <button type="submit" class="btn btn-success btn-sm px-3"><i class="bi bi-check-lg me-1"></i>Simpan</button>
                 </div>
               </form>
             </div>
@@ -771,7 +775,7 @@
           window.tinymce.init({
             selector: '#phNama',
             license_key: 'gpl',
-            height: 170,
+            height: 185,
             menubar: false,
             statusbar: false,
             promotion: false,
