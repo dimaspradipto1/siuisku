@@ -2,11 +2,15 @@
 
 namespace App\DataTables;
 
+use App\Http\Controllers\SettingKalenderController;
+use App\Models\HariLibur;
 use App\Models\JenisKehadiran;
 use App\Models\Pegawai;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
 use Yajra\DataTables\Html\Column;
@@ -23,14 +27,53 @@ class MonitoringPresensiDataTable extends DataTable
 
     private string $periodEnd;
 
+    private int $periodMonth = 1;
+
+    private int $periodYear = 2026;
+
+    /** @var array<string, array{kategori: string, nama: string}> */
+    private array $holidayMap = [];
+
     public function forPeriod(CarbonImmutable $periodStart, CarbonImmutable $periodEnd): self
     {
         $this->periodStart = $periodStart->toDateString();
         $this->periodEnd = $periodEnd->toDateString();
+        $this->periodMonth = $periodEnd->month;
+        $this->periodYear = $periodEnd->year;
         $this->periodDates = [];
 
         for ($date = $periodStart; $date->lte($periodEnd); $date = $date->addDay()) {
             $this->periodDates[] = $date;
+        }
+
+        // Load National & Academic Holidays for this period so weekends/holidays aren't marked Alpha
+        $this->holidayMap = [];
+        SettingKalenderController::ensureNationalHolidaysForYear($periodStart->year);
+        if ($periodEnd->year !== $periodStart->year) {
+            SettingKalenderController::ensureNationalHolidaysForYear($periodEnd->year);
+        }
+
+        if (Schema::hasTable('hari_liburs')) {
+            $hasKategori = Schema::hasColumn('hari_liburs', 'kategori');
+            $holidays = HariLibur::query()
+                ->whereDate('tanggal_mulai', '<=', $this->periodEnd)
+                ->where(function ($q): void {
+                    $q->whereNull('tanggal_selesai')
+                        ->orWhereDate('tanggal_selesai', '>=', $this->periodStart);
+                })
+                ->get();
+
+            foreach ($holidays as $h) {
+                $kat = $hasKategori ? ($h->kategori ?: 'nasional') : 'nasional';
+                $s = Carbon::parse($h->tanggal_mulai)->max(Carbon::parse($this->periodStart));
+                $e = Carbon::parse($h->tanggal_selesai ?? $h->tanggal_mulai)->min(Carbon::parse($this->periodEnd));
+                for ($d = $s->copy(); $d->lte($e); $d->addDay()) {
+                    $ds = $d->toDateString();
+                    if (! isset($this->holidayMap[$ds]) || $kat === 'nasional') {
+                        $this->holidayMap[$ds] = ['kategori' => $kat, 'nama' => $h->nama ?: 'Hari Libur'];
+                    }
+                }
+            }
         }
 
         return $this;
@@ -38,10 +81,27 @@ class MonitoringPresensiDataTable extends DataTable
 
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
+        $month = $this->periodMonth;
+        $year = $this->periodYear;
+        $unitKerjaId = request()->query('unit_kerja_id');
+
         $dataTable = (new EloquentDataTable($query))
-            ->addColumn('pegawai', function (Pegawai $pegawai): string {
-                return '<div class="fw-semibold">'.e($pegawai->pegawai_nama).'</div>'
-                    .'<small class="text-muted">'.e($pegawai->unit_kerja ?? '-').'<br>'.e($pegawai->nip ?? '-').'</small>';
+            ->addColumn('pegawai', function (Pegawai $pegawai) use ($month, $year, $unitKerjaId): string {
+                $calUrl = route('monitoring-presensi.index', array_filter([
+                    'view' => 'kalender',
+                    'pegawai_id' => $pegawai->id,
+                    'month' => $month,
+                    'year' => $year,
+                    'unit_kerja_id' => $unitKerjaId,
+                ]));
+
+                return '<div class="d-flex justify-content-between align-items-start gap-2">'
+                    .'<div>'
+                    .'<div class="fw-semibold">'.e($pegawai->pegawai_nama).'</div>'
+                    .'<small class="text-muted">'.e($pegawai->unit_kerja ?? '-').'<br>'.e($pegawai->nip ?? '-').'</small>'
+                    .'</div>'
+                    .'<a href="'.e($calUrl).'" class="btn btn-outline-primary btn-sm flex-shrink-0" style="height:26px;min-height:26px;padding:0 7px;font-size:11px;" title="Lihat Kalender Kehadiran"><i class="bi bi-calendar3"></i></a>'
+                    .'</div>';
             })
             ->filterColumn('pegawai', function (QueryBuilder $query, string $keyword): void {
                 $query->where(function (QueryBuilder $query) use ($keyword): void {
@@ -55,14 +115,34 @@ class MonitoringPresensiDataTable extends DataTable
 
         foreach ($this->periodDates as $date) {
             $column = $this->dateColumn($date);
+            $dateStr = $date->toDateString();
+            $isWeekend = $date->isWeekend();
+            $hol = $this->holidayMap[$dateStr] ?? null;
             $rawColumns[] = $column;
-            $dataTable->addColumn($column, function (Pegawai $pegawai) use ($column): string {
+
+            $dataTable->addColumn($column, function (Pegawai $pegawai) use ($column, $isWeekend, $hol): string {
                 $status = (string) ($pegawai->{$column} ?? 'Alpha');
                 $color = (string) ($pegawai->{$column.'_color'} ?? '#DC3545');
                 $jamMasuk = $this->formatTime($pegawai->{$column.'_masuk'} ?? null);
                 $jamKeluar = $this->formatTime($pegawai->{$column.'_keluar'} ?? null);
                 $times = array_values(array_filter([$jamMasuk, $jamKeluar], static fn (?string $time): bool => $time !== null));
                 $timeLabel = $times === [] ? '' : '<small class="text-muted">'.e(implode(' - ', $times)).'</small>';
+
+                if ($status === 'Alpha' && $times === []) {
+                    if ($hol !== null) {
+                        $label = $hol['kategori'] === 'akademik' ? 'Libur Akd.' : 'Libur Nas.';
+                        $bg = $hol['kategori'] === 'akademik' ? '#d97706' : '#dc2626';
+
+                        return '<div class="monitoring-attendance-cell">'
+                            .'<span class="badge" title="'.e($hol['nama']).'" style="background-color:'.$bg.'">'.e($label).'</span>'
+                            .'</div>';
+                    }
+                    if ($isWeekend) {
+                        return '<div class="monitoring-attendance-cell">'
+                            .'<span class="badge" title="Akhir Pekan" style="background-color:#94a3b8">Libur</span>'
+                            .'</div>';
+                    }
+                }
 
                 return '<div class="monitoring-attendance-cell">'
                     .'<span class="badge" title="'.e($status).'" style="background-color:'.e($color).'">'.e($status).'</span>'
