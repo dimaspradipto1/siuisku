@@ -158,11 +158,11 @@
                 </div>
                 <div class="col-md-3">
                   <label for="presensiJamDatang" class="form-label">Jam Datang</label>
-                  <input type="time" id="presensiJamDatang" name="jam_datang" class="form-control" value="{{ old('jam_datang') }}">
+                  <input type="text" id="presensiJamDatang" name="jam_datang" class="form-control timepicker-24h" value="{{ old('jam_datang') }}" placeholder="08:00" autocomplete="off" maxlength="5">
                 </div>
                 <div class="col-md-3">
                   <label for="presensiJamPulang" class="form-label">Jam Pulang</label>
-                  <input type="time" id="presensiJamPulang" name="jam_pulang" class="form-control" value="{{ old('jam_pulang') }}">
+                  <input type="text" id="presensiJamPulang" name="jam_pulang" class="form-control timepicker-24h" value="{{ old('jam_pulang') }}" placeholder="17:00" autocomplete="off" maxlength="5">
                 </div>
                 <div class="col-md-6">
                   <label for="presensiVerifikasi" class="form-label">Verifikasi</label>
@@ -340,6 +340,13 @@
         const field = form.elements.namedItem(name);
         if (field) {
           field.value = value || '';
+          if (field._flatpickr) {
+            if (value) {
+              field._flatpickr.setDate(value, false, 'H:i');
+            } else {
+              field._flatpickr.clear(false);
+            }
+          }
           field.dispatchEvent(new Event('change', { bubbles: true }));
           if (window.jQuery && field.classList.contains('select2')) {
             window.jQuery(field).trigger('change.select2');
@@ -355,6 +362,8 @@
         setValue('pegawai_id', '');
         setValue('tanggal', defaultDate);
         setValue('jenis_kehadiran_id', defaultStatusId);
+        setValue('jam_datang', '');
+        setValue('jam_pulang', '');
         setValue('unit_kerja_id', @json($unitKerjaId));
         modal.show();
       });

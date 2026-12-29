@@ -153,10 +153,10 @@
             <input type="checkbox" name="is_normal" value="1" form="inlineCreateJamKerjaForm" class="form-check-input">
           </td>
           <td>
-            <input type="time" name="jam_datang" form="inlineCreateJamKerjaForm" class="form-control form-control-sm text-center" required>
+            <input type="text" name="jam_datang" form="inlineCreateJamKerjaForm" class="form-control form-control-sm text-center timepicker-24h" placeholder="08:00" autocomplete="off" maxlength="5" required>
           </td>
           <td>
-            <input type="time" name="jam_pulang" form="inlineCreateJamKerjaForm" class="form-control form-control-sm text-center" required>
+            <input type="text" name="jam_pulang" form="inlineCreateJamKerjaForm" class="form-control form-control-sm text-center timepicker-24h" placeholder="16:00" autocomplete="off" maxlength="5" required>
           </td>
           <td class="text-center text-nowrap">
             <div class="d-inline-flex align-items-center justify-content-center gap-1">
@@ -180,6 +180,7 @@
         if (normalInput) normalInput.checked = normalVal;
         if (datangInput) datangInput.value = datangVal;
         if (pulangInput) pulangInput.value = pulangVal;
+        window.initTimePicker24h?.(tr);
         namaInput?.focus();
 
         tr.querySelector('#btnCancelInlineCreateJamKerja')?.addEventListener('click', removeCreateRow);
@@ -221,10 +222,10 @@
             <input type="checkbox" name="is_normal" value="1" form="inlineEditJamKerjaForm" class="form-check-input">
           </td>
           <td>
-            <input type="time" name="jam_datang" form="inlineEditJamKerjaForm" class="form-control form-control-sm text-center" required>
+            <input type="text" name="jam_datang" form="inlineEditJamKerjaForm" class="form-control form-control-sm text-center timepicker-24h" placeholder="08:00" autocomplete="off" maxlength="5" required>
           </td>
           <td>
-            <input type="time" name="jam_pulang" form="inlineEditJamKerjaForm" class="form-control form-control-sm text-center" required>
+            <input type="text" name="jam_pulang" form="inlineEditJamKerjaForm" class="form-control form-control-sm text-center timepicker-24h" placeholder="16:00" autocomplete="off" maxlength="5" required>
           </td>
           <td class="text-center text-nowrap">
             <div class="d-inline-flex align-items-center justify-content-center gap-1">
@@ -246,6 +247,7 @@
         if (normalInput) normalInput.checked = isNormal;
         if (datangInput) datangInput.value = jamDatang;
         if (pulangInput) pulangInput.value = jamPulang;
+        window.initTimePicker24h?.(tr);
         namaInput?.focus();
 
         tr.querySelector('.btn-cancel-inline-edit')?.addEventListener('click', cancelActiveEdit);

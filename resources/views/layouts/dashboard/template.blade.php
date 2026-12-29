@@ -253,8 +253,28 @@
             });
         };
 
+        window.initTimePicker24h = function (context) {
+            if (typeof flatpickr === 'undefined') return;
+            var root = context || document;
+            root.querySelectorAll('input.timepicker-24h').forEach(function (el) {
+                if (el._flatpickr) {
+                    el._flatpickr.destroy();
+                }
+                flatpickr(el, {
+                    enableTime: true,
+                    noCalendar: true,
+                    dateFormat: 'H:i',
+                    time_24hr: true,
+                    allowInput: true,
+                    minuteIncrement: 1,
+                    defaultDate: el.value || null
+                });
+            });
+        };
+
         document.addEventListener('DOMContentLoaded', function () {
             window.initSelect2(document);
+            window.initTimePicker24h(document);
         });
     </script>
 
