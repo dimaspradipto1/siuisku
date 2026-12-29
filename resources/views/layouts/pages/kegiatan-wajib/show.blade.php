@@ -93,7 +93,7 @@
       <div class="card border-top border-success shadow-sm">
         <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
-            <h5 class="card-title mb-0">Daftar Staff Tidak Hadir</h5>
+            <h5 class="card-title mb-0">Daftar Staff Tidak Hadir — <span class="text-primary">{{ $kegiatan->nama }}</span></h5>
             <small class="text-muted">Setiap perubahan status atau penghapusan langsung memperbarui komponen <strong>Potongan Kegiatan</strong> di Slip Gaji.</small>
           </div>
           <form method="GET" action="{{ route('kegiatan-wajib.show', $kegiatan) }}" class="d-flex flex-wrap align-items-center gap-2">
@@ -115,6 +115,7 @@
                   <th style="width: 44px;" class="text-center">#</th>
                   <th>NUP</th>
                   <th>Nama Pegawai &amp; Unit</th>
+                  <th>Nama Kegiatan</th>
                   <th class="text-center">Status</th>
                   <th class="text-end">Nominal Potongan</th>
                   <th class="text-center">Sync Slip Gaji</th>
@@ -130,6 +131,10 @@
                     <td>
                       <div class="fw-semibold">{{ $p->pegawai?->nama ?: '-' }}</div>
                       <small class="text-muted">{{ $p->pegawai?->unitKerja?->nama ?: '-' }}</small>
+                    </td>
+                    <td>
+                      <div class="fw-semibold">{{ $kegiatan->nama }}</div>
+                      <small class="text-muted">{{ $kegiatan->tanggal?->locale('id')->translatedFormat('d M Y') }}</small>
                     </td>
                     <td class="text-center">
                       <span class="badge {{ $p->statusBadgeClass() }}">{{ $p->statusLabel() }}</span>
@@ -180,8 +185,8 @@
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="8" class="text-center text-muted py-5">
-                      Belum ada staff yang dicatat tidak hadir pada kegiatan ini. Klik <strong>Catat Staff Tidak Hadir</strong> untuk memilih satu atau beberapa staff sekaligus.
+                    <td colspan="9" class="text-center text-muted py-5">
+                      Belum ada staff yang dicatat tidak hadir pada kegiatan <strong>{{ $kegiatan->nama }}</strong>. Klik <strong>Catat Staff Tidak Hadir</strong> untuk memilih satu atau beberapa staff sekaligus.
                     </td>
                   </tr>
                 @endforelse

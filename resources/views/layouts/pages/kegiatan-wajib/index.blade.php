@@ -454,6 +454,7 @@
                   <th style="width: 40px;" class="text-center">#</th>
                   <th>NUP</th>
                   <th>Nama Pegawai &amp; Unit</th>
+                  <th>Nama Kegiatan</th>
                   <th class="text-center">Status</th>
                   <th class="text-end">Potongan</th>
                   <th>Keterangan</th>
@@ -638,9 +639,11 @@
         document.getElementById('viewKwCount').textContent = `${pesertas.length} staff`;
 
         const tbody = document.getElementById('viewKwPesertaBody');
-        const colSpan = (canUpdate || canDelete) ? 7 : 6;
+        const colSpan = (canUpdate || canDelete) ? 8 : 7;
+        const namaKegiatan = btn.dataset.nama || '-';
+        const tglKegiatan = btn.dataset.tanggal || '-';
         if (!pesertas.length) {
-          tbody.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-muted py-4">Belum ada staff yang dicatat tidak hadir pada kegiatan ini.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-muted py-4">Belum ada staff yang dicatat tidak hadir pada kegiatan <strong>${escapeHtml(namaKegiatan)}</strong>.</td></tr>`;
         } else {
           tbody.innerHTML = pesertas.map(function (p, i) {
             const nextStatus = p.status === statusTanpaKet ? statusIzin : statusTanpaKet;
@@ -681,6 +684,10 @@
                 <td>
                   <div class="fw-semibold">${escapeHtml(p.nama)}</div>
                   <small class="text-muted">${escapeHtml(p.unit)}</small>
+                </td>
+                <td>
+                  <div class="fw-semibold">${escapeHtml(namaKegiatan)}</div>
+                  <small class="text-muted">${escapeHtml(tglKegiatan)}</small>
                 </td>
                 <td class="text-center"><span class="badge ${escapeHtml(p.status_badge)}">${escapeHtml(p.status_label)}</span></td>
                 <td class="text-end fw-semibold text-nowrap ${p.nominal > 0 ? 'text-danger' : 'text-muted'}">${formatRp(p.nominal)}</td>
