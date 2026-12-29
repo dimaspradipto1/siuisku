@@ -193,7 +193,7 @@
           {{-- Strip Ringkasan Pegawai --}}
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 bg-white border rounded-3 px-3 py-2 shadow-sm">
             <div>
-              <div class="fw-bold text-dark">{{ $selectedPegawai->nama }}</div>
+              <div class="fs-5 fw-bold text-dark" style="line-height: 1.25;">{{ $selectedPegawai->nama }}</div>
               <div class="small text-muted">{{ $selectedPegawai->nip ?: '-' }} · {{ $selectedPegawai->unitKerja?->nama ?: '-' }}</div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-3 small">
@@ -551,6 +551,25 @@
     #monitoring-presensi-table th:not(:first-child),
     #monitoring-presensi-table td:not(:first-child) {
       min-width: 92px;
+    }
+
+    .monitoring-pegawai-name {
+      font-size: 13.5px !important;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+
+    .monitoring-pegawai-meta {
+      display: block;
+      font-size: 11px !important;
+      color: #64748b;
+      line-height: 1.35;
+      margin-top: 2px;
+    }
+
+    [data-theme="dark"] .monitoring-pegawai-name {
+      color: #f1f5f9;
     }
 
     .monitoring-attendance-cell {

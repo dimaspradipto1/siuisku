@@ -97,8 +97,8 @@ class MonitoringPresensiDataTable extends DataTable
 
                 return '<div class="d-flex justify-content-between align-items-start gap-2">'
                     .'<div>'
-                    .'<div class="fw-semibold">'.e($pegawai->pegawai_nama).'</div>'
-                    .'<small class="text-muted">'.e($pegawai->unit_kerja ?? '-').'<br>'.e($pegawai->nip ?? '-').'</small>'
+                    .'<div class="monitoring-pegawai-name">'.e($pegawai->pegawai_nama).'</div>'
+                    .'<small class="monitoring-pegawai-meta">'.e($pegawai->unit_kerja ?? '-').'<br>'.e($pegawai->nip ?? '-').'</small>'
                     .'</div>'
                     .'<a href="'.e($calUrl).'" class="btn btn-outline-primary btn-sm flex-shrink-0" style="height:26px;min-height:26px;padding:0 7px;font-size:11px;" title="Lihat Kalender Kehadiran"><i class="bi bi-calendar3"></i></a>'
                     .'</div>';
