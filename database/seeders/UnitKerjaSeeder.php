@@ -30,7 +30,7 @@ class UnitKerjaSeeder extends Seeder
             ['kode' => 'LPPM', 'old' => null, 'nama' => 'Lembaga Penelitian dan Pengabdian kepada Masyarakat (LPPM)', 'jenis' => 'lembaga', 'urutan' => 8],
             ['kode' => 'LPMI', 'old' => null, 'nama' => 'Lembaga Penjaminan Mutu Internal (LPMI)', 'jenis' => 'lembaga', 'urutan' => 9],
             ['kode' => 'FEB', 'old' => null, 'nama' => 'Fakultas Ekonomi dan Bisnis', 'jenis' => 'fakultas', 'urutan' => 10],
-            ['kode' => 'FST', 'old' => 'FT', 'nama' => 'Fakultas Teknik', 'jenis' => 'fakultas', 'urutan' => 11],
+            ['kode' => 'FST', 'old' => 'FT', 'nama' => 'Fakultas Sains dan Teknologi', 'jenis' => 'fakultas', 'urutan' => 11],
             ['kode' => 'FIK', 'old' => null, 'nama' => 'Fakultas Ilmu Kesehatan', 'jenis' => 'fakultas', 'urutan' => 12],
         ];
 

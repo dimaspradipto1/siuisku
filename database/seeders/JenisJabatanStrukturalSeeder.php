@@ -22,7 +22,7 @@ class JenisJabatanStrukturalSeeder extends Seeder
 
             // 2. Dekan Fakultas
             ['kode' => 'DFB', 'nama' => 'Dekan Fakultas Ekonomi dan Bisnis'],
-            ['kode' => 'DFT', 'nama' => 'Dekan Fakultas Teknik'],
+            ['kode' => 'DFT', 'nama' => 'Dekan Fakultas Sains dan Teknologi'],
             ['kode' => 'DFK', 'nama' => 'Dekan Fakultas Ilmu Kesehatan'],
 
             // 3. Kepala Biro, Lembaga & UPT (terpisah sesuai OTK 2024-2029)
@@ -37,8 +37,8 @@ class JenisJabatanStrukturalSeeder extends Seeder
             // 4. Wakil Dekan I & II
             ['kode' => 'WFB1', 'nama' => 'Wakil Dekan I Fakultas Ekonomi dan Bisnis'],
             ['kode' => 'WFB2', 'nama' => 'Wakil Dekan II Fakultas Ekonomi dan Bisnis'],
-            ['kode' => 'WFT1', 'nama' => 'Wakil Dekan I Fakultas Teknik'],
-            ['kode' => 'WFT2', 'nama' => 'Wakil Dekan II Fakultas Teknik'],
+            ['kode' => 'WFT1', 'nama' => 'Wakil Dekan I Fakultas Sains dan Teknologi'],
+            ['kode' => 'WFT2', 'nama' => 'Wakil Dekan II Fakultas Sains dan Teknologi'],
             ['kode' => 'WFK1', 'nama' => 'Wakil Dekan I Fakultas Ilmu Kesehatan'],
             ['kode' => 'WFK2', 'nama' => 'Wakil Dekan II Fakultas Ilmu Kesehatan'],
 
@@ -89,12 +89,12 @@ class JenisJabatanStrukturalSeeder extends Seeder
             // 8. Kepala Divisi, Kepala Unit & Penunjang Akademik
             ['kode' => 'DPSI', 'nama' => 'Divisi Pengembangan Sistem Informasi dan Aplikasi - LPTI'],
             ['kode' => 'DIJT', 'nama' => 'Divisi Infrastruktur, Jaringan, dan Layanan Troubleshooting'],
-            ['kode' => 'KUPPMFT', 'nama' => 'Ka. UPPM Fakultas Teknik'],
-            ['kode' => 'KLABFT', 'nama' => 'Ka. Laboratorium Fakultas Teknik'],
+            ['kode' => 'KUPPMFT', 'nama' => 'Ka. UPPM Fakultas Sains dan Teknologi'],
+            ['kode' => 'KLABFT', 'nama' => 'Ka. Laboratorium Fakultas Sains dan Teknologi'],
             ['kode' => 'KHUPFT', 'nama' => 'Ka. Humas dan Publikasi FT'],
             ['kode' => 'UPMIFB', 'nama' => 'UPMI Fakultas Ekonomi dan Bisnis'],
             ['kode' => 'UPPMFB', 'nama' => 'UPPM Fakultas Ekonomi dan Bisnis'],
-            ['kode' => 'UPMIFT', 'nama' => 'UPMI Fakultas Teknik'],
+            ['kode' => 'UPMIFT', 'nama' => 'UPMI Fakultas Sains dan Teknologi'],
             ['kode' => 'UPMIFK', 'nama' => 'UPMI Fakultas Ilmu Kesehatan'],
             ['kode' => 'GKMFK', 'nama' => 'GKM Fakultas Ilmu Kesehatan'],
             ['kode' => 'UPPMFK', 'nama' => 'UPPM Fakultas Ilmu Kesehatan'],
@@ -102,7 +102,7 @@ class JenisJabatanStrukturalSeeder extends Seeder
             // 9. Tata Usaha, Kasir, Operator, Pustakawan, Laboran & Staff
             // 9a. BAAK & Perpustakaan
             ['kode' => 'STAKFEB', 'nama' => 'Staff Akademik Fakultas Ekonomi dan Bisnis'],
-            ['kode' => 'STAKFT', 'nama' => 'Staff Akademik Fakultas Teknik'],
+            ['kode' => 'STAKFT', 'nama' => 'Staff Akademik Fakultas Sains dan Teknologi'],
             ['kode' => 'STAKFIK', 'nama' => 'Staff Akademik Fakultas Ilmu Kesehatan'],
             ['kode' => 'STSLNP', 'nama' => 'Staff - Support Layanan Nilai dan Perkuliahan'],
             ['kode' => 'STSLIJ', 'nama' => 'Staff - Support Layanan Ijazah'],
@@ -110,7 +110,7 @@ class JenisJabatanStrukturalSeeder extends Seeder
             // 9b. BAUK
             ['kode' => 'KASIR', 'nama' => 'Kasir Rektorat'],
             ['kode' => 'STKEUFB', 'nama' => 'Staff Keuangan Fakultas Ekonomi dan Bisnis'],
-            ['kode' => 'STKEUFT', 'nama' => 'Staff Keuangan Fakultas Teknik'],
+            ['kode' => 'STKEUFT', 'nama' => 'Staff Keuangan Fakultas Sains dan Teknologi'],
             ['kode' => 'STKEUFK', 'nama' => 'Staff Keuangan Fakultas Ilmu Kesehatan'],
             ['kode' => 'OPSDM', 'nama' => 'Operator SDM'],
             ['kode' => 'STKEP', 'nama' => 'Staff Kepegawaian'],
@@ -120,7 +120,7 @@ class JenisJabatanStrukturalSeeder extends Seeder
             // 9c. Fakultas & Biro/Lembaga Lainnya
             ['kode' => 'TUFB1', 'nama' => 'Tata Usaha Sarjana Fakultas Ekonomi dan Bisnis'],
             ['kode' => 'TUFB2', 'nama' => 'Tata Usaha Pascasarjana Fakultas Ekonomi dan Bisnis'],
-            ['kode' => 'TUFT', 'nama' => 'Tata Usaha Fakultas Teknik'],
+            ['kode' => 'TUFT', 'nama' => 'Tata Usaha Fakultas Sains dan Teknologi'],
             ['kode' => 'TUFK', 'nama' => 'Tata Usaha Fakultas Ilmu Kesehatan'],
             ['kode' => 'HUPFB', 'nama' => 'Humas dan Publikasi Web Fakultas Ekonomi dan Bisnis'],
             ['kode' => 'HUPFK', 'nama' => 'Humas dan Publikasi Web Fakultas Ilmu Kesehatan'],
@@ -136,7 +136,7 @@ class JenisJabatanStrukturalSeeder extends Seeder
             ['kode' => 'STPKAK', 'nama' => 'Staff Pusat Karir, Alumni dan Kewirausahaan'],
             ['kode' => 'STPP', 'nama' => 'Staff Perencanaan dan Pengembangan'],
             ['kode' => 'STLPPM', 'nama' => 'Staff Administrasi Penelitian dan Pengabdian Kepada Masyarakat'],
-            ['kode' => 'SUPPMFT', 'nama' => 'Staff UPPM Fakultas Teknik'],
+            ['kode' => 'SUPPMFT', 'nama' => 'Staff UPPM Fakultas Sains dan Teknologi'],
             ['kode' => 'SLABTI', 'nama' => 'Staff Labor Teknik Industri'],
             ['kode' => 'SLABTK', 'nama' => 'Staff Labor Teknik Komputer'],
             ['kode' => 'SLABPP', 'nama' => 'Staff Labor Teknik Proses Produksi'],

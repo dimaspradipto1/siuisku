@@ -37,7 +37,7 @@
 
               <div class="col-md-8">
                 <label for="nama" class="form-label">Nama Unit Kerja <span class="text-danger">*</span></label>
-                <input type="text" id="nama" name="nama" class="form-control @error('nama') is-invalid @enderror" value="{{ old('nama') }}" placeholder="Contoh: Fakultas Teknik" required>
+                <input type="text" id="nama" name="nama" class="form-control @error('nama') is-invalid @enderror" value="{{ old('nama') }}" placeholder="Contoh: Fakultas Sains dan Teknologi" required>
                 @error('nama')
                   <div class="invalid-feedback">{{ $message }}</div>
                 @enderror

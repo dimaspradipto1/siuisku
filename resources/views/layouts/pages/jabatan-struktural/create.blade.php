@@ -43,7 +43,7 @@
 
                 <div class="mb-3">
                   <label for="nama" class="form-label">Nama Jabatan Struktural <span class="text-danger">*</span></label>
-                  <input type="text" id="nama" name="nama" class="form-control @error('nama') is-invalid @enderror" value="{{ old('nama') }}" placeholder="Contoh: Dekan Fakultas Teknik" maxlength="150" required>
+                  <input type="text" id="nama" name="nama" class="form-control @error('nama') is-invalid @enderror" value="{{ old('nama') }}" placeholder="Contoh: Dekan Fakultas Sains dan Teknologi" maxlength="150" required>
                   @error('nama')
                     <div class="invalid-feedback">{{ $message }}</div>
                   @enderror

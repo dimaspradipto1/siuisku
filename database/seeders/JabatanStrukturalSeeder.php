@@ -60,7 +60,7 @@ class JabatanStrukturalSeeder extends Seeder
 
         // 2. Dekan Fakultas
         $dekanFeb = $upsert('DFB', 'Dekan Fakultas Ekonomi dan Bisnis', 'Dekan FEB', $rektor->id, $unitFeb?->id);
-        $dekanFt = $upsert('DFT', 'Dekan Fakultas Teknik', 'Dekan FT', $rektor->id, $unitFt?->id);
+        $dekanFt = $upsert('DFT', 'Dekan Fakultas Sains dan Teknologi', 'Dekan FST', $rektor->id, $unitFt?->id);
         $dekanFik = $upsert('DFK', 'Dekan Fakultas Ilmu Kesehatan', 'Dekan FIKES', $rektor->id, $unitFik?->id);
 
         // 3. Kepala Biro, Lembaga & UPT (terpisah sesuai OTK 2024-2029)
@@ -109,9 +109,9 @@ class JabatanStrukturalSeeder extends Seeder
         $kpAkt = $upsert('KPAKT', 'Ketua Program Studi S1 Akuntansi', 'Kaprodi AKT', $dekanFeb->id, $unitFeb?->id);
         $upsert('SPAKT', 'Sekretaris Prodi S1 Akuntansi', 'Sekprodi AKT', $kpAkt->id, $unitFeb?->id, false);
 
-        // FT
-        $upsert('WFT1', 'Wakil Dekan I Fakultas Teknik', 'WD I FT', $dekanFt->id, $unitFt?->id);
-        $upsert('WFT2', 'Wakil Dekan II Fakultas Teknik', 'WD II FT', $dekanFt->id, $unitFt?->id);
+        // FST
+        $upsert('WFT1', 'Wakil Dekan I Fakultas Sains dan Teknologi', 'WD I FST', $dekanFt->id, $unitFt?->id);
+        $upsert('WFT2', 'Wakil Dekan II Fakultas Sains dan Teknologi', 'WD II FST', $dekanFt->id, $unitFt?->id);
         $kpTi = $upsert('KPTI', 'Ketua Program Studi Teknik Industri', 'Kaprodi TI', $dekanFt->id, $unitFt?->id);
         $upsert('SPTI', 'Sekretaris Program Studi Teknik Industri', 'Sekprodi TI', $kpTi->id, $unitFt?->id, false);
         $kpTisi = $upsert('KPTISI', 'Ketua Program Studi Teknik Informatika dan Prodi Sistem Informasi', 'Kaprodi TI/SI', $dekanFt->id, $unitFt?->id);

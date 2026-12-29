@@ -34,7 +34,7 @@ class KlasifikasiSdmSeeder extends Seeder
             ['kode' => 'K13', 'nama' => 'Pustakawan', 'jenis_jabatan' => 'Tenaga Kependidikan'],
             ['kode' => 'K14', 'nama' => 'CS', 'jenis_jabatan' => 'Tenaga Kependidikan'],
             ['kode' => 'K15', 'nama' => 'Keamanan', 'jenis_jabatan' => 'Tenaga Kependidikan'],
-            ['kode' => 'K16', 'nama' => 'GKM Fakultas Teknik', 'jenis_jabatan' => 'Tenaga Kependidikan'],
+            ['kode' => 'K16', 'nama' => 'GKM Fakultas Sains dan Teknologi', 'jenis_jabatan' => 'Tenaga Kependidikan'],
             ['kode' => 'K17', 'nama' => 'GKM Fakultas Ilmu Kesehatan', 'jenis_jabatan' => 'Tenaga Kependidikan'],
             ['kode' => 'N', 'nama' => 'Kosong', 'jenis_jabatan' => 'Dosen'],
             ['kode' => 'P1', 'nama' => 'Dosen', 'jenis_jabatan' => 'Dosen'],
