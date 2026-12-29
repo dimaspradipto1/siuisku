@@ -181,6 +181,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         ->controller(DokumenInternalController::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('export-zip', 'exportZip')->name('export-zip');
             Route::get('create', 'create')->middleware('permission:pegawai.create')->name('create');
             Route::post('/', 'store')->middleware('permission:pegawai.create')->name('store');
             Route::delete('bulk-destroy', 'bulkDestroy')->middleware('permission:pegawai.delete')->name('bulk-destroy');

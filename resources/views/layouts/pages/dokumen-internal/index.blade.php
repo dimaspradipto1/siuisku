@@ -117,18 +117,30 @@
             <span class="breadcrumb-item active">Dokumen Internal</span>
           </nav>
         </div>
-        @if ($canCreate)
-          <div class="page-header-actions">
+        <div class="page-header-actions d-flex flex-wrap gap-2">
+          @if ($groupedUploaders->isNotEmpty())
+            <a href="{{ route('dokumen-internal.export-zip', request()->only(['jenis_dokumen', 'menu_referensi', 'status_dokumen'])) }}" class="btn btn-outline-success btn-sm px-3">
+              <i class="bi bi-file-earmark-zip me-1"></i>Export Semua (ZIP + Excel)
+            </a>
+          @endif
+          @if ($canCreate)
             <a href="{{ route('dokumen-internal.create') }}" class="btn btn-primary btn-sm px-3">
               <i class="bi bi-plus-lg me-1"></i>Tambah Dokumen
             </a>
-          </div>
-        @endif
+          @endif
+        </div>
       </div>
 
       @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
           <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+      @endif
+
+      @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          <i class="bi bi-exclamation-triangle me-1"></i>{{ session('error') }}
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
       @endif
@@ -234,14 +246,26 @@
                       {{ $group->latest_date?->locale('id')->translatedFormat('d M Y') ?: '-' }}
                     </td>
                     <td class="text-center text-nowrap">
-                      <button type="button"
-                              class="btn btn-sm btn-outline-primary btn-view-uploader-docs"
-                              data-nama="{{ $group->nama }}"
-                              data-nip="{{ $group->nip }}"
-                              data-unit="{{ $group->unit }}"
-                              data-docs='@json($docsPayload)'>
-                        <i class="bi bi-eye me-1"></i>Detail
-                      </button>
+                      @php
+                        $zipUrl = route('dokumen-internal.export-zip', array_filter(array_merge(
+                            request()->only(['jenis_dokumen', 'menu_referensi', 'status_dokumen']),
+                            ['pegawai_id' => $group->pegawai_id, 'user_id' => $group->user_id]
+                        )));
+                      @endphp
+                      <div class="d-inline-flex gap-1">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary btn-view-uploader-docs"
+                                data-nama="{{ $group->nama }}"
+                                data-nip="{{ $group->nip }}"
+                                data-unit="{{ $group->unit }}"
+                                data-zip-url="{{ $zipUrl }}"
+                                data-docs='@json($docsPayload)'>
+                          <i class="bi bi-eye me-1"></i>Detail
+                        </button>
+                        <a href="{{ $zipUrl }}" class="btn btn-sm btn-outline-success" title="Unduh Semua File Pegawai (ZIP + Excel)">
+                          <i class="bi bi-file-earmark-zip"></i>
+                        </a>
+                      </div>
                     </td>
                   </tr>
                 @endforeach
@@ -263,7 +287,12 @@
             <h5 class="mb-0 fw-bold mt-1" style="font-size: 1.1rem; color: #0f172a;" id="diModalNama">-</h5>
             <div class="small text-muted di-num mt-1" id="diModalMeta">-</div>
           </div>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          <div class="d-flex align-items-center gap-2">
+            <a href="#" id="diModalZipBtn" class="btn btn-outline-success btn-sm d-none">
+              <i class="bi bi-file-earmark-zip me-1"></i>Unduh ZIP
+            </a>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
         </div>
         <div class="modal-body">
           @if ($canDelete)
@@ -422,6 +451,15 @@
 
         document.getElementById('diModalNama').textContent = btn.dataset.nama || '-';
         document.getElementById('diModalMeta').textContent = `${btn.dataset.nip || '-'} · ${btn.dataset.unit || '-'} · ${docs.length} dokumen`;
+        const zipBtn = document.getElementById('diModalZipBtn');
+        if (zipBtn) {
+          if (btn.dataset.zipUrl) {
+            zipBtn.href = btn.dataset.zipUrl;
+            zipBtn.classList.remove('d-none');
+          } else {
+            zipBtn.classList.add('d-none');
+          }
+        }
         if (selectAllEl) selectAllEl.checked = false;
 
         const tbody = document.getElementById('diModalDocsBody');

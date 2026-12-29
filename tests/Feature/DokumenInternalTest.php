@@ -269,6 +269,66 @@ class DokumenInternalTest extends TestCase
         Storage::disk('local')->assertMissing('dokumen-internal/second.pdf');
     }
 
+    public function test_admin_can_export_all_and_single_employee_documents_as_zip_with_excel(): void
+    {
+        Storage::fake('local');
+        $admin = $this->createAdmin();
+
+        $staffUser = User::create([
+            'name' => 'Dimas Pradipto',
+            'username' => 'dimas_zip',
+            'email' => 'dimas.zip@uis.ac.id',
+            'roles' => 'staff',
+            'password' => 'password123',
+        ]);
+        $pegawai = Pegawai::create([
+            'user_id' => $staffUser->id,
+            'nip' => '20269911',
+            'nama' => 'Dimas Pradipto',
+        ]);
+
+        Storage::disk('local')->put('dokumen-internal/kk.pdf', '%PDF-1.4 KK');
+        Storage::disk('local')->put('dokumen-internal/ktp.pdf', '%PDF-1.4 KTP');
+
+        $this->createDocument($staffUser, [
+            'no_dokumen' => 'DOC-ZIP-1',
+            'nama_dokumen' => 'KK',
+            'file_path' => 'dokumen-internal/kk.pdf',
+            'file_name' => '3. KK.pdf',
+        ]);
+        $this->createDocument($staffUser, [
+            'no_dokumen' => 'DOC-ZIP-2',
+            'nama_dokumen' => 'KTP',
+            'file_path' => 'dokumen-internal/ktp.pdf',
+            'file_name' => '4. KTP.pdf',
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('dokumen-internal.export-zip'));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/zip');
+
+        $zipFile = $response->baseResponse->getFile()->getPathname();
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($zipFile) === true);
+
+        $entries = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $entries[] = $zip->getNameIndex($i);
+        }
+        $zip->close();
+
+        $this->assertContains('REKAP_DOKUMEN_INTERNAL.xlsx', $entries);
+        $this->assertCount(3, $entries); // Excel + KK + KTP
+
+        // Single employee ZIP export
+        $this->actingAs($admin)
+            ->get(route('dokumen-internal.export-zip', ['pegawai_id' => $pegawai->id, 'user_id' => $staffUser->id]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/zip');
+    }
+
     private function createAdmin(): User
     {
         return User::create([
