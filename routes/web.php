@@ -586,6 +586,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::get('insentif', 'insentifSaya')->name('insentif');
         Route::get('dokumen', 'dokumen')->name('dokumen');
         Route::post('dokumen', 'dokumenStore')->name('dokumen.store');
+        Route::put('dokumen/{dokumenInternal}', 'dokumenUpdate')->name('dokumen.update');
         Route::get('dokumen/{dokumenInternal}/file', 'dokumenFile')->name('dokumen.file');
         Route::delete('dokumen/{dokumenInternal}', 'dokumenDestroy')->name('dokumen.destroy');
         Route::post('keluarga', 'keluargaStore')->name('keluarga.store');

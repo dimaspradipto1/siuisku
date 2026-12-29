@@ -1327,6 +1327,63 @@ class PortalPegawaiController extends Controller
             ->with('success', $successMessage);
     }
 
+    public function dokumenUpdate(Request $request, DokumenInternal $dokumenInternal): RedirectResponse
+    {
+        $user = $request->user();
+        $pegawai = $this->resolvePegawai($request);
+        abort_unless((int) $dokumenInternal->user_id === (int) $user->id, 403, 'Anda hanya dapat mengubah dokumen milik sendiri.');
+
+        if ($dokumenInternal->status_dokumen === 'Disetujui') {
+            return redirect()
+                ->route('portal.dokumen')
+                ->with('error', 'Dokumen yang sudah disetujui tidak dapat diubah.');
+        }
+
+        $validated = $request->validate([
+            'nama_dokumen' => ['required', 'string', 'max:255'],
+            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:10240'],
+        ], [
+            'nama_dokumen.required' => 'Nama dokumen wajib diisi.',
+            'file.mimes' => 'File dokumen harus berformat PDF, JPG, PNG, DOC, atau DOCX.',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
+        ]);
+
+        $payload = [
+            'nama_dokumen' => trim($validated['nama_dokumen']),
+        ];
+
+        $oldFilePath = $dokumenInternal->file_path;
+        $uploaded = $request->file('file');
+        if ($uploaded) {
+            $payload['file_path'] = Storage::disk('local')->putFile("dokumen-internal/{$user->id}", $uploaded);
+            $payload['file_name'] = $uploaded->getClientOriginalName();
+        }
+
+        $dokumenInternal->update($payload);
+
+        if ($uploaded && is_string($oldFilePath) && $oldFilePath !== $dokumenInternal->file_path && Storage::disk('local')->exists($oldFilePath)) {
+            Storage::disk('local')->delete($oldFilePath);
+        }
+
+        $successMessage = 'Dokumen internal berhasil diperbarui.';
+        if ($uploaded && $pegawai && strtolower((string) $uploaded->getClientOriginalExtension()) === 'pdf') {
+            $kkResult = app(\App\Services\KartuKeluargaPdfParserService::class)->syncFromPdf(
+                $pegawai,
+                Storage::disk('local')->path((string) $dokumenInternal->file_path),
+                (string) $dokumenInternal->nama_dokumen,
+                (string) $dokumenInternal->file_name,
+                (string) $user->name,
+            );
+            if ($kkResult['is_kk'] && $kkResult['imported_count'] > 0) {
+                $successMessage = "Dokumen KK berhasil diperbarui dan {$kkResult['imported_count']} data keluarga telah disinkronkan otomatis ke menu Keluarga.";
+            }
+        }
+
+        return redirect()
+            ->route('portal.dokumen')
+            ->with('success', $successMessage);
+    }
+
     public function dokumenFile(Request $request, DokumenInternal $dokumenInternal): BinaryFileResponse
     {
         $user = $request->user();

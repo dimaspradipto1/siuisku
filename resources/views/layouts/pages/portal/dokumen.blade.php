@@ -77,6 +77,15 @@
                           </a>
                         @endif
                         @if ($isOwner && $doc->status_dokumen !== 'Disetujui')
+                          <button type="button"
+                                  class="btn btn-outline-secondary btn-sm btn-edit-portal-dokumen"
+                                  title="Ubah Dokumen"
+                                  data-action="{{ route('portal.dokumen.update', $doc) }}"
+                                  data-nama="{{ $doc->nama_dokumen }}"
+                                  data-file-name="{{ $doc->file_name ?: '' }}"
+                                  data-file-url="{{ $doc->file_path ? route('portal.dokumen.file', $doc) : '' }}">
+                            <i class="bi bi-pencil"></i>
+                          </button>
                           <form action="{{ route('portal.dokumen.destroy', $doc) }}" method="POST" data-confirm="Hapus dokumen internal ini?" data-confirm-title="Hapus Dokumen?" data-confirm-btn="Ya, Hapus">
                             @csrf
                             @method('DELETE')
@@ -156,6 +165,49 @@
       </div>
     </div>
   </div>
+
+  <div class="modal fade" id="editDokumenModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 540px;">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <form id="editDokumenForm" action="" method="POST" enctype="multipart/form-data">
+          @csrf
+          @method('PUT')
+          <div class="modal-header border-bottom px-4 py-3">
+            <div>
+              <h5 class="modal-title fs-6 fw-bold mb-0">Ubah Dokumen Internal</h5>
+              <div class="text-muted" style="font-size: 11.5px;">Perbarui nama dokumen atau ganti file yang diunggah.</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+
+          <div class="modal-body px-4 py-3">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold mb-1">Nama Dokumen <span class="text-danger">*</span></label>
+              <input type="text" name="nama_dokumen" id="editDokumenNama" class="form-control" required>
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label small fw-semibold mb-1">Ganti File (Opsional)</label>
+              <div class="small text-muted mb-1 d-none" id="editDokumenCurrentWrap">
+                File saat ini: <a href="#" id="editDokumenCurrentLink" target="_blank" class="fw-semibold text-decoration-none"></a>
+              </div>
+              <input type="file" name="file" id="editDokumenFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+              <div class="form-text" style="font-size: 11px;">
+                Kosongkan jika tidak ingin mengganti file. Format: PDF, JPG, PNG, DOC, DOCX (maks. 10 MB).
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer border-top bg-light bg-opacity-50 px-4 py-3">
+            <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-primary btn-sm px-3">
+              <i class="bi bi-check-lg me-1"></i> Simpan Perubahan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 @endsection
 
 @push('script')
@@ -183,6 +235,32 @@
           }
         });
       }
+
+      const editModalEl = document.getElementById('editDokumenModal');
+      const editFormEl = document.getElementById('editDokumenForm');
+      const editNamaEl = document.getElementById('editDokumenNama');
+      const editFileEl = document.getElementById('editDokumenFile');
+      const editCurrentWrap = document.getElementById('editDokumenCurrentWrap');
+      const editCurrentLink = document.getElementById('editDokumenCurrentLink');
+
+      document.querySelectorAll('.btn-edit-portal-dokumen').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (!editModalEl || !editFormEl) return;
+          editFormEl.action = btn.dataset.action || '';
+          if (editNamaEl) editNamaEl.value = btn.dataset.nama || '';
+          if (editFileEl) editFileEl.value = '';
+          if (editCurrentWrap && editCurrentLink) {
+            if (btn.dataset.fileUrl && btn.dataset.fileName) {
+              editCurrentLink.href = btn.dataset.fileUrl;
+              editCurrentLink.textContent = btn.dataset.fileName;
+              editCurrentWrap.classList.remove('d-none');
+            } else {
+              editCurrentWrap.classList.add('d-none');
+            }
+          }
+          bootstrap.Modal.getOrCreateInstance(editModalEl).show();
+        });
+      });
 
       @if ($errors->any())
         const modalEl = document.getElementById('tambahDokumenModal');
