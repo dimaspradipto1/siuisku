@@ -55,17 +55,6 @@ class DatabaseSeeder extends Seeder
             SukuSeeder::class,
             GolonganDarahSeeder::class,
             JenisValidasiSeeder::class,
-            MonitoringValidasiSeeder::class,
-            KeluargaPegawaiSeeder::class,
-            RiwayatHomebaseSeeder::class,
-            RiwayatPangkatSeeder::class,
-            RiwayatKlasifikasiSdmSeeder::class,
-            RiwayatJabatanFungsionalSeeder::class,
-            RiwayatJabatanStrukturalSeeder::class,
-            RiwayatHubunganKerjaSeeder::class,
-            RiwayatPendidikanFormalSeeder::class,
-            RiwayatDiklatSeeder::class,
-            RiwayatPekerjaanSeeder::class,
             SettingKehadiranSeeder::class,
         ]);
     }
