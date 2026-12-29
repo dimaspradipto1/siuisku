@@ -240,17 +240,18 @@
               <li class="nav-heading"><span>Operasional</span></li>
 
               @if ($canKehadiranView)
-              <li class="nav-item has-submenu {{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'open' : '' }}">
-                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'kegiatan-wajib.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'open' : '' }}">
+                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'kegiatan-wajib.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-calendar-check"></i></span>
                       <span class="nav-text">Kehadiran</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'show' : '' }}">
+                  <ul class="nav-submenu {{ request()->routeIs('setting-kehadiran.*', 'presensi-mesin.*', 'input-presensi.*', 'kegiatan-wajib.*', 'monitoring-presensi.*', 'rekap-kehadiran.*', 'shift-kerja.*') ? 'show' : '' }}">
                       @if ($canKehadiranManage)
                       <li><a class="nav-link {{ request()->routeIs('setting-kehadiran.*') ? 'active' : '' }}" href="{{ route('setting-kehadiran.index') }}"><span class="nav-dot"></span>Setting Kehadiran</a></li>
                       <li><a class="nav-link {{ request()->routeIs('shift-kerja.*') ? 'active' : '' }}" href="{{ route('shift-kerja.index') }}"><span class="nav-dot"></span>Shift Kerja</a></li>
                       <li><a class="nav-link {{ request()->routeIs('input-presensi.*') ? 'active' : '' }}" href="{{ route('input-presensi.index') }}"><span class="nav-dot"></span>Input Presensi</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('kegiatan-wajib.*') ? 'active' : '' }}" href="{{ route('kegiatan-wajib.index') }}"><span class="nav-dot"></span>Kegiatan Wajib</a></li>
                       @endif
                       <li><a class="nav-link {{ request()->routeIs('monitoring-presensi.*') ? 'active' : '' }}" href="{{ route('monitoring-presensi.index') }}"><span class="nav-dot"></span>Monitoring Presensi</a></li>
                       <li><a class="nav-link {{ request()->routeIs('rekap-kehadiran.*') ? 'active' : '' }}" href="{{ route('rekap-kehadiran.index') }}"><span class="nav-dot"></span>Rekap Kehadiran</a></li>

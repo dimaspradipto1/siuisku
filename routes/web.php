@@ -41,6 +41,7 @@ use App\Http\Controllers\JenisTesController;
 use App\Http\Controllers\JenjangPendidikanController;
 use App\Http\Controllers\KabupatenKotaController;
 use App\Http\Controllers\KecamatanController;
+use App\Http\Controllers\KegiatanWajibController;
 use App\Http\Controllers\KlasifikasiSdmController;
 use App\Http\Controllers\ModulController;
 use App\Http\Controllers\MonitoringKegiatanController;
@@ -274,6 +275,18 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('/', 'store')->middleware('permission:kehadiran.create')->name('store');
         Route::put('{presensiHarian}', 'update')->middleware('permission:kehadiran.update')->name('update');
         Route::delete('{presensiHarian}', 'destroy')->middleware('permission:kehadiran.delete')->name('destroy');
+    });
+
+    Route::middleware('permission:kehadiran.view')->prefix('kegiatan-wajib')->name('kegiatan-wajib.')->controller(KegiatanWajibController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('permission:kehadiran.create')->name('store');
+        Route::get('{kegiatanWajib}', 'show')->name('show');
+        Route::put('{kegiatanWajib}', 'update')->middleware('permission:kehadiran.update')->name('update');
+        Route::delete('{kegiatanWajib}', 'destroy')->middleware('permission:kehadiran.delete')->name('destroy');
+        Route::get('{kegiatanWajib}/undangan', 'undangan')->name('undangan');
+        Route::post('{kegiatanWajib}/peserta', 'storePeserta')->middleware('permission:kehadiran.update')->name('peserta.store');
+        Route::put('{kegiatanWajib}/peserta/{peserta}', 'updatePeserta')->middleware('permission:kehadiran.update')->name('peserta.update');
+        Route::delete('{kegiatanWajib}/peserta/{peserta}', 'destroyPeserta')->middleware('permission:kehadiran.delete')->name('peserta.destroy');
     });
 
     Route::middleware('permission:kehadiran.view')->prefix('monitoring-presensi')->name('monitoring-presensi.')->controller(MonitoringPresensiController::class)->group(function () {

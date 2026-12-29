@@ -426,4 +426,105 @@ TXT;
         $this->assertDatabaseMissing('riwayat_penghargaans', ['id' => $item->id]);
         Storage::disk('public')->assertMissing($storedFile);
     }
+
+    public function test_kegiatan_wajib_absent_staff_auto_syncs_potongan_kegiatan_to_payroll_slip(): void
+    {
+        $this->seed(PayrollMasterSeeder::class);
+
+        $admin = User::create([
+            'name' => 'HRD Kegiatan',
+            'username' => 'hrd_kegiatan',
+            'email' => 'hrd.kegiatan@uis.ac.id',
+            'roles' => 'admin',
+            'password' => 'password123',
+        ]);
+        $staffA = Pegawai::create(['nip' => '20279901', 'nama' => 'Staff Alpha']);
+        $staffB = Pegawai::create(['nip' => '20279902', 'nama' => 'Staff Beta']);
+
+        // Cut-off 25-25 verification
+        $this->assertSame('2027-01', \App\Models\KegiatanWajib::defaultPeriodeKodeForDate(\Carbon\Carbon::parse('2027-01-06')));
+        $this->assertSame('2027-02', \App\Models\KegiatanWajib::defaultPeriodeKodeForDate(\Carbon\Carbon::parse('2027-01-27')));
+
+        // 1. Create open payroll period 2027-01
+        $periode = PeriodePayroll::create([
+            'kode' => '2027-01',
+            'nama' => 'Payroll Januari 2027',
+            'tahun' => 2027,
+            'bulan' => 1,
+            'tanggal_mulai' => '2026-12-26',
+            'tanggal_selesai' => '2027-01-25',
+            'status' => 'draft',
+        ]);
+
+        // 2. HRD creates Kegiatan Wajib with 1-time nominal Rp 50.000
+        $this->actingAs($admin)
+            ->post(route('kegiatan-wajib.store'), [
+                'nama' => 'Pengajian Bulanan Isra Miraj',
+                'tanggal' => '2027-01-06',
+                'nominal_potongan' => 50000,
+                'tempat' => 'Aula Ibnu Sina',
+            ])
+            ->assertRedirect();
+
+        $kegiatan = \App\Models\KegiatanWajib::where('nama', 'Pengajian Bulanan Isra Miraj')->firstOrFail();
+        $this->assertSame('2027-01', $kegiatan->periode_kode);
+
+        // 3. Batch record Staff Alpha & Beta as Tidak Hadir (Kena Potong)
+        $this->actingAs($admin)
+            ->post(route('kegiatan-wajib.peserta.store', $kegiatan), [
+                'pegawai_ids' => [$staffA->id, $staffB->id],
+                'status' => \App\Models\KegiatanWajibPeserta::STATUS_TANPA_KETERANGAN,
+                'keterangan' => 'Tidak hadir tanpa konfirmasi',
+            ])
+            ->assertRedirect(route('kegiatan-wajib.show', $kegiatan));
+
+        $this->assertDatabaseHas('potongan_pegawais', [
+            'pegawai_id' => $staffA->id,
+            'kategori' => PotonganPegawai::KATEGORI_KEGIATAN,
+            'periode_kode' => '2027-01',
+            'nominal' => 50000,
+        ]);
+
+        // Generate payroll & verify slip has potongan_kegiatan = 50.000
+        app(\App\Services\PayrollCalculationService::class)->generateForPeriod($periode);
+        $slipA = PayrollItem::where('periode_payroll_id', $periode->id)->where('pegawai_id', $staffA->id)->firstOrFail();
+        $this->assertSame(50000, (int) $slipA->potongan_kegiatan);
+
+        // 4. HRD updates nominal to Rp 75.000 -> auto-syncs PotonganPegawai & open slip
+        $this->actingAs($admin)
+            ->put(route('kegiatan-wajib.update', $kegiatan), [
+                'nama' => 'Pengajian Bulanan Isra Miraj',
+                'tanggal' => '2027-01-06',
+                'periode_kode' => '2027-01',
+                'nominal_potongan' => 75000,
+                'tempat' => 'Aula Ibnu Sina',
+            ])
+            ->assertRedirect(route('kegiatan-wajib.show', $kegiatan));
+
+        $this->assertSame(75000, (int) $slipA->fresh()->potongan_kegiatan);
+
+        // 5. Toggle Staff Alpha to Izin (Bebas Potong) -> slip potongan_kegiatan becomes 0
+        $pesertaA = \App\Models\KegiatanWajibPeserta::where('kegiatan_wajib_id', $kegiatan->id)
+            ->where('pegawai_id', $staffA->id)
+            ->firstOrFail();
+
+        $this->actingAs($admin)
+            ->put(route('kegiatan-wajib.peserta.update', [$kegiatan, $pesertaA]), [
+                'status' => \App\Models\KegiatanWajibPeserta::STATUS_IZIN,
+                'keterangan' => 'Surat izin sakit',
+            ])
+            ->assertRedirect(route('kegiatan-wajib.show', $kegiatan));
+
+        $this->assertSame(0, (int) $slipA->fresh()->potongan_kegiatan);
+
+        // 6. Delete Kegiatan Wajib -> Staff Beta's potongan & slip also cleared
+        $slipB = PayrollItem::where('periode_payroll_id', $periode->id)->where('pegawai_id', $staffB->id)->firstOrFail();
+        $this->assertSame(75000, (int) $slipB->potongan_kegiatan);
+
+        $this->actingAs($admin)
+            ->delete(route('kegiatan-wajib.destroy', $kegiatan))
+            ->assertRedirect(route('kegiatan-wajib.index'));
+
+        $this->assertSame(0, (int) $slipB->fresh()->potongan_kegiatan);
+    }
 }
