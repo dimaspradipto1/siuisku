@@ -525,23 +525,17 @@
                       <span class="nav-text">Setting Kalender</span>
                   </a>
               </li>
-              <li class="nav-item">
-                  <a class="nav-link {{ request()->routeIs('jenis-izin.*') ? 'active' : '' }}" href="{{ route('jenis-izin.index') }}">
-                      <span class="nav-icon"><i class="bi bi-calendar2-check"></i></span>
-                      <span class="nav-text">Jenis Izin</span>
+              <li class="nav-item has-submenu {{ request()->routeIs('jenis-izin.*', 'jenis-penghargaan.*', 'jenis-pelanggaran.*') ? 'open' : '' }}">
+                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('jenis-izin.*', 'jenis-penghargaan.*', 'jenis-pelanggaran.*') ? 'true' : 'false' }}">
+                      <span class="nav-icon"><i class="bi bi-tags"></i></span>
+                      <span class="nav-text">Master Jenis</span>
+                      <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-              </li>
-              <li class="nav-item">
-                  <a class="nav-link {{ request()->routeIs('jenis-penghargaan.*') ? 'active' : '' }}" href="{{ route('jenis-penghargaan.index') }}">
-                      <span class="nav-icon"><i class="bi bi-award"></i></span>
-                      <span class="nav-text">Jenis Penghargaan</span>
-                  </a>
-              </li>
-              <li class="nav-item">
-                  <a class="nav-link {{ request()->routeIs('jenis-pelanggaran.*') ? 'active' : '' }}" href="{{ route('jenis-pelanggaran.index') }}">
-                      <span class="nav-icon"><i class="bi bi-exclamation-triangle"></i></span>
-                      <span class="nav-text">Jenis Pelanggaran</span>
-                  </a>
+                  <ul class="nav-submenu {{ request()->routeIs('jenis-izin.*', 'jenis-penghargaan.*', 'jenis-pelanggaran.*') ? 'show' : '' }}">
+                      <li><a class="nav-link {{ request()->routeIs('jenis-izin.*') ? 'active' : '' }}" href="{{ route('jenis-izin.index') }}"><span class="nav-dot"></span>Jenis Izin</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-penghargaan.*') ? 'active' : '' }}" href="{{ route('jenis-penghargaan.index') }}"><span class="nav-dot"></span>Jenis Penghargaan</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-pelanggaran.*') ? 'active' : '' }}" href="{{ route('jenis-pelanggaran.index') }}"><span class="nav-dot"></span>Jenis Pelanggaran</a></li>
+                  </ul>
               </li>
               @endif
 
