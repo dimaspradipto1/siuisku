@@ -75,7 +75,15 @@
                 </tr>
                 <tr>
                   <th class="text-muted">File Jabatan</th>
-                  <td>{{ $riwayatJabatanStruktural->file_jabatan ?? '-' }}</td>
+                  <td>
+                    @if ($riwayatJabatanStruktural->file_jabatan)
+                      <button type="button" class="btn btn-sm btn-light border py-0 px-2 btn-validasi-file-preview" data-preview-url="{{ route('validasi.preview-file', ['type' => 'jabatan-struktural', 'id' => $riwayatJabatanStruktural->id]) }}" data-file-name="{{ basename($riwayatJabatanStruktural->file_jabatan) }}">
+                        <i class="bi bi-file-earmark-pdf text-danger me-1"></i>{{ basename($riwayatJabatanStruktural->file_jabatan) }}
+                      </button>
+                    @else
+                      -
+                    @endif
+                  </td>
                 </tr>
                 <tr>
                   <th class="text-muted">Keterangan</th>

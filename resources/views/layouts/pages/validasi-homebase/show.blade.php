@@ -77,7 +77,15 @@
                 </tr>
                 <tr>
                   <th class="text-muted">File SK</th>
-                  <td>{{ $riwayatHomebase->file_sk ?? '-' }}</td>
+                  <td>
+                    @if ($riwayatHomebase->file_sk)
+                      <button type="button" class="btn btn-sm btn-light border py-0 px-2 btn-validasi-file-preview" data-preview-url="{{ route('validasi.preview-file', ['type' => 'homebase', 'id' => $riwayatHomebase->id]) }}" data-file-name="{{ basename($riwayatHomebase->file_sk) }}">
+                        <i class="bi bi-file-earmark-pdf text-danger me-1"></i>{{ basename($riwayatHomebase->file_sk) }}
+                      </button>
+                    @else
+                      -
+                    @endif
+                  </td>
                 </tr>
                 <tr>
                   <th class="text-muted">Keterangan</th>

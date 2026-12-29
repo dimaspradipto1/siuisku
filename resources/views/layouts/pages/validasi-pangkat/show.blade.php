@@ -85,7 +85,15 @@
                 </tr>
                 <tr>
                   <th class="text-muted">File Pangkat</th>
-                  <td>{{ $riwayatPangkat->file_pangkat ?? '-' }}</td>
+                  <td>
+                    @if ($riwayatPangkat->file_pangkat)
+                      <button type="button" class="btn btn-sm btn-light border py-0 px-2 btn-validasi-file-preview" data-preview-url="{{ route('validasi.preview-file', ['type' => 'pangkat', 'id' => $riwayatPangkat->id]) }}" data-file-name="{{ basename($riwayatPangkat->file_pangkat) }}">
+                        <i class="bi bi-file-earmark-pdf text-danger me-1"></i>{{ basename($riwayatPangkat->file_pangkat) }}
+                      </button>
+                    @else
+                      -
+                    @endif
+                  </td>
                 </tr>
                 <tr>
                   <th class="text-muted">Keterangan</th>

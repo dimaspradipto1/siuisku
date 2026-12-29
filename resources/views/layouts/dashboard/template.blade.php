@@ -760,6 +760,67 @@
         });
     </script>
 
+    {{-- Global Inline File Preview Modal (Validasi Riwayat) --}}
+    <div class="modal fade" id="validasiFilePreviewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content" style="border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
+                <div class="modal-header bg-white border-bottom" style="border-top: 3px solid #1e3a8a; padding: 1rem 1.25rem;">
+                    <div>
+                        <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #1e3a8a;">Preview Berkas Validasi</div>
+                        <h5 class="modal-title fw-bold mb-0" style="font-size: 1rem; color: #0f172a;" id="validasiPreviewTitle">Preview File</h5>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="#" id="validasiPreviewOpenTab" target="_blank" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-box-arrow-up-right me-1"></i>Tab Baru
+                        </a>
+                        <a href="#" id="validasiPreviewDownload" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-download me-1"></i>Unduh
+                        </a>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                </div>
+                <div class="modal-body p-0 bg-light" id="validasiPreviewBody" style="min-height: 520px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const modalEl = document.getElementById('validasiFilePreviewModal');
+            const titleEl = document.getElementById('validasiPreviewTitle');
+            const bodyEl = document.getElementById('validasiPreviewBody');
+            const openTabEl = document.getElementById('validasiPreviewOpenTab');
+            const downloadEl = document.getElementById('validasiPreviewDownload');
+
+            document.addEventListener('click', function (e) {
+                const btn = e.target.closest('.btn-validasi-file-preview');
+                if (!btn || !modalEl || !bodyEl) return;
+                e.preventDefault();
+
+                const url = btn.dataset.previewUrl || '';
+                const name = btn.dataset.fileName || 'Berkas';
+                if (!url) return;
+
+                titleEl.textContent = name;
+                openTabEl.href = url;
+                downloadEl.href = url + (url.includes('?') ? '&' : '?') + 'download=1';
+
+                const lower = name.toLowerCase();
+                if (/\.(jpg|jpeg|png|webp|gif)$/.test(lower)) {
+                    bodyEl.innerHTML = '<div class="p-3 text-center"><img src="' + url.replace(/"/g, '&quot;') + '" alt="' + name.replace(/"/g, '&quot;') + '" class="img-fluid rounded border bg-white" style="max-height: 70vh;"></div>';
+                } else {
+                    bodyEl.innerHTML = '<iframe src="' + url.replace(/"/g, '&quot;') + '" class="w-100 border-0 bg-white" style="height: 72vh;" title="' + name.replace(/"/g, '&quot;') + '"></iframe>';
+                }
+
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            });
+
+            modalEl?.addEventListener('hidden.bs.modal', function () {
+                if (bodyEl) bodyEl.innerHTML = '';
+            });
+        })();
+    </script>
+
     @stack('script')
     @stack('scripts')
     @stack('style')

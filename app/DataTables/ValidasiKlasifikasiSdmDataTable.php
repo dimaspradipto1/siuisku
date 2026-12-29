@@ -45,7 +45,10 @@ class ValidasiKlasifikasiSdmDataTable extends DataTable
                     return '<span class="text-muted">-</span>';
                 }
 
-                return '<span class="badge bg-light text-dark border"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>' . e(basename($item->file_jabatan)) . '</span>';
+                $fileName = basename($item->file_jabatan);
+                $previewUrl = route('validasi.preview-file', ['type' => 'klasifikasi-sdm', 'id' => $item->id]);
+
+                return '<button type="button" class="btn btn-sm btn-light border py-0 px-2 btn-validasi-file-preview" data-preview-url="'.e($previewUrl).'" data-file-name="'.e($fileName).'" title="Klik untuk preview file"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>'.e($fileName).'</button>';
             })
             ->editColumn('tanggal_diajukan', fn (RiwayatKlasifikasiSdm $item) => $item->tanggal_diajukan ? $item->tanggal_diajukan->format('d M Y') : '-')
             ->addColumn('action', function (RiwayatKlasifikasiSdm $item) {

@@ -75,6 +75,7 @@ use App\Http\Controllers\StatusPernikahanController;
 use App\Http\Controllers\SukuController;
 use App\Http\Controllers\UnitKerjaController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\ValidasiFilePreviewController;
 use App\Http\Controllers\ValidasiDiklatController;
 use App\Http\Controllers\ValidasiHomebaseController;
 use App\Http\Controllers\ValidasiHubunganKerjaController;
@@ -562,6 +563,10 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('{pinjamanPegawai}/review', 'review')->name('review');
         Route::get('export', 'exportReport')->name('export');
     });
+
+    Route::get('validasi/preview-file/{type}/{id}', [ValidasiFilePreviewController::class, 'show'])
+        ->middleware('permission:validasi.view')
+        ->name('validasi.preview-file');
 
     // Portal Pegawai (Role Pengguna / Employee Self-Service)
     Route::prefix('portal')->name('portal.')->controller(PortalPegawaiController::class)->group(function () {

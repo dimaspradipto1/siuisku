@@ -79,7 +79,15 @@
                 </tr>
                 <tr>
                   <th class="text-muted">File Hubungan Kerja</th>
-                  <td>{{ $riwayatHubunganKerja->file_hubungan_kerja ?? '-' }}</td>
+                  <td>
+                    @if ($riwayatHubunganKerja->file_hubungan_kerja)
+                      <button type="button" class="btn btn-sm btn-light border py-0 px-2 btn-validasi-file-preview" data-preview-url="{{ route('validasi.preview-file', ['type' => 'hubungan-kerja', 'id' => $riwayatHubunganKerja->id]) }}" data-file-name="{{ basename($riwayatHubunganKerja->file_hubungan_kerja) }}">
+                        <i class="bi bi-file-earmark-pdf text-danger me-1"></i>{{ basename($riwayatHubunganKerja->file_hubungan_kerja) }}
+                      </button>
+                    @else
+                      -
+                    @endif
+                  </td>
                 </tr>
                 <tr>
                   <th class="text-muted">Keterangan</th>
