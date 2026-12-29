@@ -27,11 +27,13 @@ class KegiatanWajibController extends Controller
 
     public function index(Request $request): View
     {
-        $tahun = $request->integer('tahun') ?: (int) now('Asia/Jakarta')->year;
-        $search = trim((string) $request->query('q', ''));
+        $tahun = $request->integer('tahun') ?: 0;
 
         $items = KegiatanWajib::query()
-            ->with('creator:id,name')
+            ->with([
+                'creator:id,name',
+                'pesertas' => fn ($q) => $q->with(['pegawai.unitKerja:id,nama', 'potonganPegawai:id,periode_kode,nominal,is_active'])->latest('id'),
+            ])
             ->withCount([
                 'pesertas',
                 'pesertas as kena_potong_count' => fn ($q) => $q->where('status', KegiatanWajibPeserta::STATUS_TANPA_KETERANGAN),
@@ -39,27 +41,31 @@ class KegiatanWajibController extends Controller
             ])
             ->withSum('pesertas as total_potongan', 'nominal_potongan')
             ->when($tahun > 0, fn ($q) => $q->whereYear('tanggal', $tahun))
-            ->when($search !== '', function ($q) use ($search): void {
-                $q->where(function ($sub) use ($search): void {
-                    $sub->where('nama', 'like', "%{$search}%")
-                        ->orWhere('tempat', 'like', "%{$search}%")
-                        ->orWhere('periode_kode', 'like', "%{$search}%");
-                });
-            })
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
-            ->paginate(15)
-            ->withQueryString();
+            ->get();
 
         $summary = [
-            'total_kegiatan' => KegiatanWajib::whereYear('tanggal', $tahun)->count(),
-            'total_tidak_hadir' => KegiatanWajibPeserta::where('status', KegiatanWajibPeserta::STATUS_TANPA_KETERANGAN)
-                ->whereHas('kegiatanWajib', fn ($q) => $q->whereYear('tanggal', $tahun))
-                ->count(),
-            'total_nominal' => (int) KegiatanWajibPeserta::where('status', KegiatanWajibPeserta::STATUS_TANPA_KETERANGAN)
-                ->whereHas('kegiatanWajib', fn ($q) => $q->whereYear('tanggal', $tahun))
-                ->sum('nominal_potongan'),
+            'total_kegiatan' => $items->count(),
+            'total_tidak_hadir' => (int) $items->sum('kena_potong_count'),
+            'total_nominal' => (int) $items->sum('total_potongan'),
         ];
+
+        $availableYears = KegiatanWajib::query()
+            ->selectRaw('YEAR(tanggal) as yr')
+            ->distinct()
+            ->orderByDesc('yr')
+            ->pluck('yr')
+            ->filter()
+            ->map(fn ($y) => (int) $y)
+            ->values();
+
+        $allPegawais = Pegawai::query()
+            ->with('unitKerja:id,nama')
+            ->orderBy('nama')
+            ->get(['id', 'nip', 'nama', 'unit_kerja_id']);
+
+        $unitKerjas = UnitKerja::query()->orderBy('urutan')->orderBy('nama')->get(['id', 'nama']);
 
         $canCreate = Auth::user()->hasPermission('kehadiran.create');
         $canUpdate = Auth::user()->hasPermission('kehadiran.update');
@@ -69,7 +75,9 @@ class KegiatanWajibController extends Controller
             'items' => $items,
             'summary' => $summary,
             'tahun' => $tahun,
-            'search' => $search,
+            'availableYears' => $availableYears,
+            'allPegawais' => $allPegawais,
+            'unitKerjas' => $unitKerjas,
             'canCreate' => $canCreate,
             'canUpdate' => $canUpdate,
             'canDelete' => $canDelete,
@@ -109,8 +117,8 @@ class KegiatanWajibController extends Controller
         );
 
         return redirect()
-            ->route('kegiatan-wajib.show', $kegiatan)
-            ->with('success', 'Kegiatan wajib berhasil dibuat. Silakan catat daftar staff yang tidak hadir.');
+            ->route('kegiatan-wajib.index')
+            ->with('success', "Kegiatan wajib \"{$kegiatan->nama}\" berhasil dibuat. Klik tombol User pada baris kegiatan untuk mencatat staff yang tidak hadir.");
     }
 
     public function show(Request $request, KegiatanWajib $kegiatanWajib): View
@@ -202,8 +210,11 @@ class KegiatanWajibController extends Controller
             $this->payrollService->recalculateOpenPeriodsForPegawai($pegawaiId);
         }
 
-        return redirect()
-            ->route('kegiatan-wajib.show', $kegiatanWajib)
+        $redirectRoute = $request->input('from') === 'index'
+            ? route('kegiatan-wajib.index')
+            : route('kegiatan-wajib.show', $kegiatanWajib);
+
+        return redirect($redirectRoute)
             ->with('success', 'Kegiatan wajib diperbarui dan seluruh potongan staff otomatis disinkronkan ke Slip Gaji.');
     }
 
@@ -299,8 +310,11 @@ class KegiatanWajibController extends Controller
             ? "{$addedCount} staff dicatat tidak hadir dan otomatis dipotong Rp ".number_format($kegiatanWajib->nominal_potongan, 0, ',', '.')." pada Slip Gaji periode {$kegiatanWajib->periode_kode}."
             : "{$addedCount} staff dicatat Izin / Sakit (bebas potongan).";
 
-        return redirect()
-            ->route('kegiatan-wajib.show', $kegiatanWajib)
+        $redirectRoute = $request->input('from') === 'index'
+            ? route('kegiatan-wajib.index')
+            : route('kegiatan-wajib.show', $kegiatanWajib);
+
+        return redirect($redirectRoute)
             ->with('success', $msg);
     }
 
@@ -323,8 +337,11 @@ class KegiatanWajibController extends Controller
 
         $this->payrollService->recalculateOpenPeriodsForPegawai((int) $peserta->pegawai_id);
 
-        return redirect()
-            ->route('kegiatan-wajib.show', $kegiatanWajib)
+        $redirectRoute = $request->input('from') === 'index'
+            ? route('kegiatan-wajib.index')
+            : route('kegiatan-wajib.show', $kegiatanWajib);
+
+        return redirect($redirectRoute)
             ->with('success', 'Status ketidakhadiran staff diperbarui dan otomatis tersinkron ke Slip Gaji.');
     }
 
@@ -344,8 +361,11 @@ class KegiatanWajibController extends Controller
 
         $this->payrollService->recalculateOpenPeriodsForPegawai($pegawaiId);
 
-        return redirect()
-            ->route('kegiatan-wajib.show', $kegiatanWajib)
+        $redirectRoute = request()->input('from') === 'index'
+            ? route('kegiatan-wajib.index')
+            : route('kegiatan-wajib.show', $kegiatanWajib);
+
+        return redirect($redirectRoute)
             ->with('success', 'Data ketidakhadiran staff dihapus dan potongan terkait otomatis dihapus dari Slip Gaji.');
     }
 
