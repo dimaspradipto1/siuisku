@@ -167,8 +167,8 @@
                     @error('no_akun_finger')<div class="invalid-feedback">{{ $message }}</div>@enderror
                   </div>
                   <div class="col-12 col-lg-6">
-                    <label for="unitKerjaId" class="form-label fw-semibold text-primary">Unit Kerja <span class="text-danger">*</span></label>
-                    <select id="unitKerjaId" name="unit_kerja_id" class="form-select select2 @error('unit_kerja_id') is-invalid @enderror" data-placeholder="Pilih Unit Kerja" required>
+                    <label for="unitKerjaId" class="form-label fw-semibold text-primary">Unit Kerja</label>
+                    <select id="unitKerjaId" name="unit_kerja_id" class="form-select select2 @error('unit_kerja_id') is-invalid @enderror" data-placeholder="Pilih Unit Kerja">
                       <option value="">-- Pilih Unit Kerja --</option>
                       @foreach ($unitKerjaOptions as $id => $nama)
                         <option value="{{ $id }}" @selected((string) old('unit_kerja_id', $pegawai->unit_kerja_id) === (string) $id)>{{ $nama }}</option>
@@ -177,8 +177,8 @@
                     @error('unit_kerja_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                   </div>
                   <div class="col-12 col-lg-6">
-                    <label for="jabatanAkademikId" class="form-label fw-semibold text-primary">Jabatan Akademik <span class="text-danger">*</span></label>
-                    <select id="jabatanAkademikId" name="klasifikasi_sdm_id" class="form-select select2 @error('klasifikasi_sdm_id') is-invalid @enderror" data-placeholder="Pilih Jabatan Akademik" required>
+                    <label for="jabatanAkademikId" class="form-label fw-semibold text-primary">Jabatan Akademik</label>
+                    <select id="jabatanAkademikId" name="klasifikasi_sdm_id" class="form-select select2 @error('klasifikasi_sdm_id') is-invalid @enderror" data-placeholder="Pilih Jabatan Akademik">
                       <option value="">-- Pilih Jabatan Akademik --</option>
                       @foreach ($klasifikasiSdmOptions as $id => $nama)
                         <option value="{{ $id }}" @selected((string) old('klasifikasi_sdm_id', $pegawai->klasifikasi_sdm_id) === (string) $id)>{{ $nama }}</option>
@@ -187,8 +187,8 @@
                     @error('klasifikasi_sdm_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                   </div>
                   <div class="col-12 col-lg-6">
-                    <label for="statusAktifId" class="form-label fw-semibold text-primary">Status Aktif <span class="text-danger">*</span></label>
-                    <select id="statusAktifId" name="status_aktif_id" class="form-select select2 @error('status_aktif_id') is-invalid @enderror" data-placeholder="Pilih Status Aktif" required>
+                    <label for="statusAktifId" class="form-label fw-semibold text-primary">Status Aktif</label>
+                    <select id="statusAktifId" name="status_aktif_id" class="form-select select2 @error('status_aktif_id') is-invalid @enderror" data-placeholder="Pilih Status Aktif">
                       <option value="">-- Pilih Status Aktif --</option>
                       @foreach ($statusAktifOptions as $id => $nama)
                         <option value="{{ $id }}" @selected((string) old('status_aktif_id', $pegawai->status_aktif_id) === (string) $id)>{{ $nama }}</option>
@@ -207,8 +207,8 @@
                     @error('jabatan_fungsional_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                   </div>
                   <div class="col-12 col-lg-6">
-                    <label for="hubunganKerjaId" class="form-label fw-semibold text-primary">Hubungan Kerja <span class="text-danger">*</span></label>
-                    <select id="hubunganKerjaId" name="hubungan_kerja_id" class="form-select select2 @error('hubungan_kerja_id') is-invalid @enderror" data-placeholder="Pilih Hubungan Kerja" required>
+                    <label for="hubunganKerjaId" class="form-label fw-semibold text-primary">Hubungan Kerja</label>
+                    <select id="hubunganKerjaId" name="hubungan_kerja_id" class="form-select select2 @error('hubungan_kerja_id') is-invalid @enderror" data-placeholder="Pilih Hubungan Kerja">
                       <option value="">-- Pilih Hubungan Kerja --</option>
                       @foreach ($hubunganKerjaOptions as $id => $nama)
                         <option value="{{ $id }}" @selected((string) old('hubungan_kerja_id', $pegawai->hubungan_kerja_id) === (string) $id)>{{ $nama }}</option>
