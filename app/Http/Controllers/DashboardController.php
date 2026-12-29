@@ -265,7 +265,16 @@ class DashboardController extends Controller
             'libur' => 0,
         ];
         $dokumens = Schema::hasTable('dokumen_internals')
-            ? DokumenInternal::latest('created_at')->limit(5)->get()
+            ? DokumenInternal::query()
+                ->where(function ($q) use ($user, $pegawai): void {
+                    $q->where('user_id', $user->id);
+                    if ($pegawai) {
+                        $q->orWhereHas('penerimas', fn ($pq) => $pq->where('pegawais.id', $pegawai->id));
+                    }
+                })
+                ->latest('created_at')
+                ->limit(5)
+                ->get()
             : collect();
 
         // Count holidays & weekends in selected range
