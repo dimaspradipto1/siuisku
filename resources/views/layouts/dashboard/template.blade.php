@@ -105,6 +105,72 @@
         .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
             background-color: var(--accent-color, #0d6efd);
         }
+        /* Global Professional Wide 2-Column Responsive Modal System (14"-16" Laptop, Tablet, Mobile) */
+        .modal .modal-content {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.14);
+            overflow: hidden;
+        }
+        .modal .modal-header {
+            padding: 0.78rem 1.25rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .modal .modal-body {
+            padding: 0.95rem 1.25rem;
+            max-height: calc(100vh - 150px);
+            overflow-y: auto;
+        }
+        .modal .modal-footer {
+            padding: 0.68rem 1.25rem;
+            border-top: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+        }
+        @media (min-width: 992px) {
+            .modal-dialog:not(.modal-sm):not(.modal-lg):not(.modal-xl):not(.modal-fullscreen):has(form .modal-body) {
+                max-width: min(860px, 94vw) !important;
+            }
+            .modal-dialog.modal-lg:not(.modal-fullscreen) {
+                max-width: min(960px, 95vw) !important;
+            }
+            .modal-dialog.modal-xl:not(.modal-fullscreen) {
+                max-width: min(1140px, 96vw) !important;
+            }
+            .modal:not(.modal-single-col) form .modal-body:not(:has(> .row)):has(> .mb-3:nth-of-type(2)),
+            .modal:not(.modal-single-col) form .modal-body:not(:has(> .row)):has(> .mb-2:nth-of-type(2)) {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                column-gap: 1rem;
+                row-gap: 0.65rem;
+                align-items: start;
+            }
+            .modal:not(.modal-single-col) form .modal-body:not(:has(> .row)) > .mb-3,
+            .modal:not(.modal-single-col) form .modal-body:not(:has(> .row)) > .mb-2 {
+                margin-bottom: 0 !important;
+            }
+            .modal:not(.modal-single-col) form .modal-body:not(:has(> .row)) > .alert,
+            .modal:not(.modal-single-col) form .modal-body:not(:has(> .row)) > hr,
+            .modal:not(.modal-single-col) form .modal-body:not(:has(> .row)) > p,
+            .modal:not(.modal-single-col) form .modal-body:not(:has(> .row)) > .table-responsive,
+            .modal:not(.modal-single-col) form .modal-body:not(:has(> .row)) > [id*="Preview"] {
+                grid-column: 1 / -1;
+            }
+        }
+        @media (min-width: 768px) and (max-width: 991.98px) {
+            .modal-dialog:not(.modal-sm):not(.modal-fullscreen) {
+                max-width: 92vw !important;
+            }
+        }
+        @media (max-width: 767.98px) {
+            .modal-dialog:not(.modal-fullscreen) {
+                max-width: calc(100vw - 1rem) !important;
+                margin: 0.5rem auto !important;
+            }
+            .modal .modal-body {
+                max-height: calc(100vh - 135px);
+                padding: 0.85rem 1rem;
+            }
+        }
         /* Global Uniform Action Button Sizing across ALL Tables & Menus */
         .table td .btn.btn-sm {
             height: 30px;

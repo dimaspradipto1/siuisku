@@ -467,7 +467,7 @@
   {{-- Modal Tambah Kegiatan Wajib --}}
   @if ($canCreate)
     <div class="modal fade kw-modal" id="createKegiatanModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
           <form method="POST" action="{{ route('kegiatan-wajib.store') }}" enctype="multipart/form-data">
             @csrf
@@ -525,7 +525,7 @@
   {{-- Modal Edit Kegiatan Wajib --}}
   @if ($canUpdate)
     <div class="modal fade kw-modal" id="editKegiatanModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
           <form id="editKegiatanForm" method="POST" action="" enctype="multipart/form-data">
             @csrf

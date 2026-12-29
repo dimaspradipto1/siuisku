@@ -191,7 +191,7 @@
   </div>
 
   <div class="modal fade" id="kalenderFormModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
         <form id="kalenderForm" action="{{ route('setting-kalender.store') }}" method="POST">
           @csrf
@@ -202,27 +202,27 @@
           </div>
           <div class="modal-body">
             <div class="row g-2">
-              <div class="col-12">
-                <label class="form-label small fw-semibold">Kategori <span class="text-danger">*</span></label>
+              <div class="col-12 col-md-5">
+                <label class="form-label small fw-semibold mb-1">Kategori <span class="text-danger">*</span></label>
                 <select id="kalKategori" name="kategori" class="form-select form-select-sm" required>
                   <option value="nasional">Libur Nasional (Tanggal Merah)</option>
                   <option value="akademik">Libur Akademik (Warna Kuning)</option>
                 </select>
               </div>
-              <div class="col-12">
-                <label class="form-label small fw-semibold">Nama Libur / Agenda <span class="text-danger">*</span></label>
+              <div class="col-12 col-md-7">
+                <label class="form-label small fw-semibold mb-1">Nama Libur / Agenda <span class="text-danger">*</span></label>
                 <input type="text" id="kalNama" name="nama" class="form-control form-control-sm" maxlength="150" placeholder="Contoh: Libur Semester Genap / Hari Raya Idul Fitri" required>
               </div>
-              <div class="col-md-6">
-                <label class="form-label small fw-semibold">Tanggal Mulai <span class="text-danger">*</span></label>
+              <div class="col-6 col-md-6">
+                <label class="form-label small fw-semibold mb-1">Tanggal Mulai <span class="text-danger">*</span></label>
                 <input type="date" id="kalMulai" name="tanggal_mulai" class="form-control form-control-sm" required>
               </div>
-              <div class="col-md-6">
-                <label class="form-label small fw-semibold">Tanggal Selesai <span class="text-muted fw-normal">(Opsional)</span></label>
+              <div class="col-6 col-md-6">
+                <label class="form-label small fw-semibold mb-1">Tanggal Selesai <span class="text-muted fw-normal">(Opsional)</span></label>
                 <input type="date" id="kalSelesai" name="tanggal_selesai" class="form-control form-control-sm">
               </div>
               <div class="col-12">
-                <label class="form-label small fw-semibold">Keterangan</label>
+                <label class="form-label small fw-semibold mb-1">Keterangan</label>
                 <textarea id="kalKeterangan" name="keterangan" class="form-control form-control-sm" rows="2" maxlength="500"></textarea>
               </div>
             </div>
