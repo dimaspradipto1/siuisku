@@ -327,7 +327,7 @@
           </div>
           <form method="GET" action="{{ route('kegiatan-wajib.index') }}" class="d-flex align-items-center gap-2">
             <label for="filterTahunKw" class="small text-muted mb-0">Tahun:</label>
-            <select id="filterTahunKw" name="tahun" class="form-select form-select-sm" style="width: 145px;" onchange="this.form.submit()">
+            <select id="filterTahunKw" name="tahun" class="form-select form-select-sm" style="width: auto; min-width: 170px;" onchange="this.form.submit()">
               <option value="0" @selected($tahun === 0)>Semua Tahun</option>
               @foreach ($availableYears as $yr)
                 <option value="{{ $yr }}" @selected($tahun === $yr)>{{ $yr }}</option>
