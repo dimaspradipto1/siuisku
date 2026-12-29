@@ -364,9 +364,6 @@
               <h5 class="card-title mb-0"><i class="bi bi-patch-check text-primary me-1"></i>Sertifikasi Mandiri (BNSP &amp; Sertifikasi Lokal)</h5>
               <small class="text-muted">Unggah sertifikat kompetensi BNSP maupun sertifikasi lokal Anda secara mandiri.</small>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadSertifikasiModal">
-              <i class="bi bi-plus-lg me-1"></i>Upload Sertifikat
-            </button>
           </div>
           <div class="card-body">
             <div class="table-responsive">
