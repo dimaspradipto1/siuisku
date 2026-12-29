@@ -31,9 +31,6 @@ class DokumenInternalTest extends TestCase
             ->get(route('dokumen-internal.index'))
             ->assertOk()
             ->assertSee('Daftar Dokumen Internal')
-            ->assertSee('Jenis Dokumen')
-            ->assertSee('Menu Referensi')
-            ->assertSee('Status Dokumen')
             ->assertSee('selectAllDokumenInternal')
             ->assertSee(route('dokumen-internal.index'), false);
 
@@ -319,8 +316,8 @@ class DokumenInternalTest extends TestCase
         }
         $zip->close();
 
-        $this->assertContains('REKAP_DOKUMEN_INTERNAL.xlsx', $entries);
-        $this->assertCount(3, $entries); // Excel + KK + KTP
+        $this->assertNotContains('REKAP_DOKUMEN_INTERNAL.xlsx', $entries);
+        $this->assertCount(2, $entries); // Only KK + KTP inside employee folder
 
         // Single employee ZIP export
         $this->actingAs($admin)

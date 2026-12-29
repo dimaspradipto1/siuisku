@@ -119,8 +119,8 @@
         </div>
         <div class="page-header-actions d-flex flex-wrap gap-2">
           @if ($groupedUploaders->isNotEmpty())
-            <a href="{{ route('dokumen-internal.export-zip', request()->only(['jenis_dokumen', 'menu_referensi', 'status_dokumen'])) }}" class="btn btn-outline-success btn-sm px-3">
-              <i class="bi bi-file-earmark-zip me-1"></i>Export Semua (ZIP + Excel)
+            <a href="{{ route('dokumen-internal.export-zip') }}" class="btn btn-outline-success btn-sm px-3">
+              <i class="bi bi-file-earmark-zip me-1"></i>Export Semua (ZIP)
             </a>
           @endif
           @if ($canCreate)
@@ -144,45 +144,6 @@
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
       @endif
-
-      <div class="di-card mb-3">
-        <div class="p-3">
-          <form method="GET" action="{{ route('dokumen-internal.index') }}" class="row g-3 align-items-end">
-            <div class="col-12 col-md-4">
-              <label for="filterJenisDokumen" class="form-label small fw-semibold text-muted mb-1">Jenis Dokumen</label>
-              <select id="filterJenisDokumen" name="jenis_dokumen" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">Semua Jenis Dokumen</option>
-                @foreach ($jenisDokumenOptions as $jenisDokumen)
-                  <option value="{{ $jenisDokumen }}" @selected($selectedJenisDokumen === $jenisDokumen)>{{ $jenisDokumen }}</option>
-                @endforeach
-              </select>
-            </div>
-            <div class="col-12 col-md-4">
-              <label for="filterMenuReferensi" class="form-label small fw-semibold text-muted mb-1">Menu Referensi</label>
-              <select id="filterMenuReferensi" name="menu_referensi" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">Semua Menu Referensi</option>
-                @foreach ($menuReferensiOptions as $menuReferensi)
-                  <option value="{{ $menuReferensi }}" @selected($selectedMenuReferensi === $menuReferensi)>{{ $menuReferensi }}</option>
-                @endforeach
-              </select>
-            </div>
-            <div class="col-12 col-md-3">
-              <label for="filterStatusDokumen" class="form-label small fw-semibold text-muted mb-1">Status Dokumen</label>
-              <select id="filterStatusDokumen" name="status_dokumen" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">Semua Status Dokumen</option>
-                @foreach ($statusDokumenOptions as $statusDokumen)
-                  <option value="{{ $statusDokumen }}" @selected($selectedStatusDokumen === $statusDokumen)>{{ $statusDokumen }}</option>
-                @endforeach
-              </select>
-            </div>
-            <div class="col-12 col-md-1">
-              <a href="{{ route('dokumen-internal.index') }}" class="btn btn-outline-secondary btn-sm w-100" title="Reset Filter">
-                <i class="bi bi-arrow-counterclockwise"></i>
-              </a>
-            </div>
-          </form>
-        </div>
-      </div>
 
       <section class="di-card">
         <div class="px-3 py-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="border-color: #e2e8f0 !important;">
@@ -262,7 +223,7 @@
                                 data-docs='@json($docsPayload)'>
                           <i class="bi bi-eye me-1"></i>Detail
                         </button>
-                        <a href="{{ $zipUrl }}" class="btn btn-sm btn-outline-success" title="Unduh Semua File Pegawai (ZIP + Excel)">
+                        <a href="{{ $zipUrl }}" class="btn btn-sm btn-outline-success" title="Unduh Semua File Pegawai (ZIP)">
                           <i class="bi bi-file-earmark-zip"></i>
                         </a>
                       </div>

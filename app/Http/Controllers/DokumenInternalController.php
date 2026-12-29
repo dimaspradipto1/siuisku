@@ -16,10 +16,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -332,7 +328,6 @@ class DokumenInternalController extends Controller
             : "Dokumen_Internal_Semua_Pegawai_{$stamp}.zip";
 
         $zipPath = $tmpDir.DIRECTORY_SEPARATOR.'export_'.uniqid('', true).'.zip';
-        $xlsxPath = $tmpDir.DIRECTORY_SEPARATOR.'rekap_'.uniqid('', true).'.xlsx';
 
         $zip = new ZipArchive;
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -341,37 +336,8 @@ class DokumenInternalController extends Controller
                 ->with('error', 'Gagal membuat file arsip ZIP.');
         }
 
-        $spreadsheet = new Spreadsheet;
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Rekap Dokumen Internal');
-
-        $headers = [
-            'A1' => 'No',
-            'B1' => 'NUP',
-            'C1' => 'Nama Pegawai',
-            'D1' => 'Unit Kerja',
-            'E1' => 'Nama Dokumen',
-            'F1' => 'No. Dokumen',
-            'G1' => 'Jenis Dokumen',
-            'H1' => 'Menu Referensi',
-            'I1' => 'Status',
-            'J1' => 'Tanggal Upload',
-            'K1' => 'Nama File',
-            'L1' => 'Lokasi di ZIP',
-        ];
-        foreach ($headers as $cell => $label) {
-            $sheet->setCellValue($cell, $label);
-        }
-        $sheet->getStyle('A1:L1')->applyFromArray([
-            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
-            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E3A8A']],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
-        ]);
-        $sheet->getRowDimension(1)->setRowHeight(24);
-
         $usedZipPaths = [];
-        $rowNum = 2;
-        $no = 1;
+        $addedFiles = 0;
 
         $sortedDocs = $docs->sortBy(function (DokumenInternal $doc): string {
             $nama = $doc->user?->pegawai?->nama ?: ($doc->user?->name ?: 'ZZZ');
@@ -383,14 +349,12 @@ class DokumenInternalController extends Controller
             $pegawai = $doc->user?->pegawai;
             $uploaderName = $pegawai?->nama ?: ($doc->user?->name ?: 'Tidak Diketahui');
             $uploaderNip = $pegawai?->nip ?: '-';
-            $uploaderUnit = $pegawai?->unitKerja?->nama ?: '-';
 
             $folderName = $this->sanitizeArchiveSegment($uploaderName);
             if ($uploaderNip !== '-' && $uploaderNip !== '') {
                 $folderName = $this->sanitizeArchiveSegment($uploaderNip).'_'.$folderName;
             }
 
-            $zipRelativePath = '-';
             if (is_string($doc->file_path) && Storage::disk('local')->exists($doc->file_path)) {
                 $absFile = Storage::disk('local')->path($doc->file_path);
                 $origName = $doc->file_name ?: basename($doc->file_path);
@@ -415,43 +379,18 @@ class DokumenInternalController extends Controller
                 $usedZipPaths[mb_strtolower($entryPath)] = true;
 
                 $zip->addFile($absFile, $entryPath);
-                $zipRelativePath = $entryPath;
+                $addedFiles++;
             }
-
-            $tanggalStr = ($doc->created_at ?: $doc->tanggal_dokumen)?->format('Y-m-d') ?: '-';
-
-            $sheet->fromArray([
-                $no,
-                $uploaderNip,
-                $uploaderName,
-                $uploaderUnit,
-                $doc->nama_dokumen ?: '-',
-                $doc->no_dokumen ?: '-',
-                $doc->jenis_dokumen ?: '-',
-                $doc->menu_referensi ?: '-',
-                $doc->status_dokumen ?: 'Baru',
-                $tanggalStr,
-                $doc->file_name ?: '-',
-                $zipRelativePath,
-            ], null, "A{$rowNum}");
-
-            $rowNum++;
-            $no++;
         }
 
-        foreach (['A' => 6, 'B' => 16, 'C' => 30, 'D' => 28, 'E' => 24, 'F' => 24, 'G' => 18, 'H' => 18, 'I' => 14, 'J' => 15, 'K' => 26, 'L' => 42] as $col => $w) {
-            $sheet->getColumnDimension($col)->setWidth($w);
-        }
+        $zip->close();
 
-        try {
-            $writer = new Xlsx($spreadsheet);
-            $writer->save($xlsxPath);
-            $zip->addFile($xlsxPath, 'REKAP_DOKUMEN_INTERNAL.xlsx');
-            $zip->close();
-        } finally {
-            if (file_exists($xlsxPath)) {
-                @unlink($xlsxPath);
-            }
+        if ($addedFiles === 0) {
+            @unlink($zipPath);
+
+            return redirect()
+                ->route('dokumen-internal.index')
+                ->with('error', 'Tidak ada file dokumen fisik yang tersedia untuk diekspor.');
         }
 
         return response()->download($zipPath, $downloadName, [
