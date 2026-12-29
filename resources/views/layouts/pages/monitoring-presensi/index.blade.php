@@ -107,7 +107,9 @@
   <style>
     .monitoring-presensi-table-wrap {
       width: 100%;
+      max-width: 100%;
       min-width: 0;
+      overflow: hidden;
     }
 
     .monitoring-presensi-table-wrap .dt-container {
@@ -117,24 +119,26 @@
       font-size: 12px !important;
     }
 
-    .monitoring-presensi-table-wrap .dt-layout-row.dt-layout-table,
-    .monitoring-presensi-table-wrap .dt-layout-cell,
-    .monitoring-presensi-table-wrap .dt-scroll,
-    .monitoring-presensi-table-wrap .dt-scroll-body {
+    .monitoring-presensi-table-wrap .dt-container > .row {
+      margin-left: 0;
+      margin-right: 0;
       max-width: 100%;
-      min-width: 0;
     }
 
-    .monitoring-presensi-table-wrap .dt-layout-row.dt-layout-table {
-      overflow-x: auto;
-    }
-
-    .monitoring-presensi-table-wrap .dt-scroll-body {
+    .monitoring-presensi-table-wrap .dt-layout-row.dt-layout-table,
+    .monitoring-presensi-table-wrap .col-12:has(> #monitoring-presensi-table),
+    .monitoring-presensi-table-wrap .monitoring-table-scroll-x {
       width: 100%;
       max-width: 100%;
+      min-width: 0;
+      padding-left: 0;
+      padding-right: 0;
       overflow-x: auto !important;
+      overflow-y: visible;
+      -webkit-overflow-scrolling: touch;
       scrollbar-color: #94a3b8 #f1f5f9;
       scrollbar-width: thin;
+      padding-bottom: 6px;
     }
 
     #monitoring-presensi-table,
@@ -199,7 +203,8 @@
       font-size: 11px;
     }
 
-    [data-theme="dark"] .monitoring-presensi-table-wrap .dt-scroll-body {
+    [data-theme="dark"] .monitoring-presensi-table-wrap .monitoring-table-scroll-x,
+    [data-theme="dark"] .monitoring-presensi-table-wrap .col-12:has(> #monitoring-presensi-table) {
       scrollbar-color: #475569 #111a2e;
     }
 
@@ -222,6 +227,20 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', function () {
+      const tableEl = document.getElementById('monitoring-presensi-table');
+      const applyScrollContainer = function () {
+        if (!tableEl) return;
+        const colWrap = tableEl.closest('.col-12') || tableEl.parentElement;
+        if (colWrap) {
+          colWrap.classList.add('monitoring-table-scroll-x');
+        }
+      };
+
+      applyScrollContainer();
+      if (tableEl) {
+        tableEl.addEventListener('init.dt', applyScrollContainer);
+      }
+
       const table = window.LaravelDataTables && window.LaravelDataTables['monitoring-presensi-table'];
       const refreshButton = document.getElementById('btnRefreshMonitoringPresensi');
 
