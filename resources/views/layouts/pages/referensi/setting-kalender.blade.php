@@ -80,7 +80,7 @@
             <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
               <thead class="table-light">
                 <tr>
-                  <th style="width: 44px;">#</th>
+                  <th style="width: 44px;">No</th>
                   <th>Kategori</th>
                   <th>Tanggal</th>
                   <th>Nama Libur / Agenda</th>

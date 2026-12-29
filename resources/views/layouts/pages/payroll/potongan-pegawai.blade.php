@@ -87,7 +87,7 @@
             <table class="table table-hover align-middle mb-0" style="font-size: 12px;">
               <thead class="table-light">
                 <tr>
-                  <th style="width: 44px;">#</th>
+                  <th style="width: 44px;">No</th>
                   <th>Nama Staff</th>
                   <th>Kategori</th>
                   <th>Nama Potongan / Sumbangan</th>

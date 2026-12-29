@@ -534,7 +534,7 @@
                         </table>
                       @else
                         <table class="table table-striped table-sm align-middle mb-0" style="font-size: 11px;">
-                          <thead class="table-light"><tr><th>#</th><th>Uraian / Keterangan</th><th>Status</th><th>Tanggal</th></tr></thead>
+                          <thead class="table-light"><tr><th>No</th><th>Uraian / Keterangan</th><th>Status</th><th>Tanggal</th></tr></thead>
                           <tbody>
                             @forelse ($panelRows as $idx => $row)
                               <tr>

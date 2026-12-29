@@ -340,7 +340,7 @@
             <table id="kegiatanWajibTable" class="table kw-table w-100">
               <thead>
                 <tr>
-                  <th style="width: 40px;" class="text-center">#</th>
+                  <th style="width: 44px;" class="text-center">No</th>
                   <th>Tanggal</th>
                   <th>Nama Kegiatan &amp; Lokasi</th>
                   <th class="text-center">Periode Gaji</th>
@@ -716,7 +716,7 @@
               <table class="table kw-table mb-0">
                 <thead>
                   <tr>
-                    <th style="width: 42px;" class="text-center">#</th>
+                    <th style="width: 44px;" class="text-center">No</th>
                     <th>NUP</th>
                     <th>Nama Pegawai &amp; Unit</th>
                     <th>Nama Kegiatan</th>

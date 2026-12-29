@@ -78,7 +78,7 @@
               <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
                 <thead class="table-light">
                   <tr>
-                    <th style="width: 44px;">#</th>
+                    <th style="width: 44px;">No</th>
                     <th>Nama Lengkap</th>
                     <th>Hubungan</th>
                     <th class="text-center">L/P</th>
@@ -160,7 +160,7 @@
               <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
                 <thead class="table-light">
                   <tr>
-                    <th style="width: 44px;">#</th>
+                    <th style="width: 44px;">No</th>
                     <th>Tanggal</th>
                     <th>Jenis Penghargaan</th>
                     <th>Nama Prestasi / Penghargaan</th>
@@ -227,7 +227,7 @@
             <div class="table-responsive">
               <table class="table table-striped table-sm align-middle" style="font-size: 12px;">
                 <thead class="table-light">
-                  <tr><th>#</th><th>Uraian / Keterangan</th><th>Status Validasi</th><th>Tanggal</th></tr>
+                  <tr><th>No</th><th>Uraian / Keterangan</th><th>Status Validasi</th><th>Tanggal</th></tr>
                 </thead>
                 <tbody>
                   @forelse ($rows as $idx => $row)
@@ -264,7 +264,7 @@
               <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
                 <thead class="table-light">
                   <tr>
-                    <th style="width: 44px;">#</th>
+                    <th style="width: 44px;">No</th>
                     <th>Tanggal</th>
                     <th>Jenis Pelanggaran</th>
                     <th>No. SK / Tgl SK</th>
@@ -373,7 +373,7 @@
               <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
                 <thead class="table-light">
                   <tr>
-                    <th style="width: 44px;">#</th>
+                    <th style="width: 44px;">No</th>
                     <th>Kategori</th>
                     <th>Nama Sertifikasi</th>
                     <th>Lembaga &amp; No. Sertifikat</th>
@@ -438,7 +438,7 @@
               <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
                 <thead class="table-light">
                   <tr>
-                    <th style="width: 44px;">#</th>
+                    <th style="width: 44px;">No</th>
                     <th>Kategori</th>
                     <th>Nama Potongan / Sumbangan</th>
                     <th class="text-end">Nominal</th>
