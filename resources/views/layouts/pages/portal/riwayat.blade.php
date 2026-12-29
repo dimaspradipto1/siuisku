@@ -488,7 +488,7 @@
 
   @if ($isKlasifikasi && $pegawai)
     <div class="modal fade" id="uploadSertifikasiModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
           <form action="{{ route('portal.sertifikasi.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
@@ -498,41 +498,41 @@
             </div>
             <div class="modal-body">
               <div class="row g-2">
-                <div class="col-12 col-md-5">
-                  <label class="form-label small fw-semibold mb-1">Jenis Sertifikasi <span class="text-danger">*</span></label>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Jenis Sertifikasi <span class="text-danger">*</span></label>
                   <select name="kategori" class="form-select form-select-sm" required>
                     <option value="" selected disabled>-- Pilih Jenis Sertifikasi --</option>
                     <option value="bnsp">Sertifikasi BNSP</option>
                     <option value="lokal">Sertifikasi Lokal</option>
                   </select>
                 </div>
-                <div class="col-12 col-md-7">
-                  <label class="form-label small fw-semibold mb-1">Nama Sertifikasi <span class="text-danger">*</span></label>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Nama Sertifikasi <span class="text-danger">*</span></label>
                   <input type="text" name="nama_sertifikasi" class="form-control form-control-sm" maxlength="200" placeholder="Contoh: Junior Web Developer / Sertifikasi Manajemen SDM" required>
                 </div>
-                <div class="col-12 col-md-6">
-                  <label class="form-label small fw-semibold mb-1">Lembaga Penerbit</label>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Lembaga Penerbit</label>
                   <input type="text" name="lembaga_penerbit" class="form-control form-control-sm" maxlength="150" placeholder="Contoh: BNSP / LSP / UIS">
                 </div>
-                <div class="col-12 col-md-6">
-                  <label class="form-label small fw-semibold mb-1">Nomor Sertifikat</label>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Nomor Sertifikat</label>
                   <input type="text" name="nomor_sertifikat" class="form-control form-control-sm" maxlength="100" placeholder="Opsional">
                 </div>
-                <div class="col-6 col-md-3">
-                  <label class="form-label small fw-semibold mb-1">Tanggal Terbit</label>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Tanggal Terbit</label>
                   <input type="date" name="tanggal_terbit" class="form-control form-control-sm">
                 </div>
-                <div class="col-6 col-md-3">
-                  <label class="form-label small fw-semibold mb-1">Berlaku Sampai</label>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Berlaku Sampai</label>
                   <input type="date" name="tanggal_berlaku_sampai" class="form-control form-control-sm">
                 </div>
-                <div class="col-12 col-md-6">
-                  <label class="form-label small fw-semibold mb-1">Upload File Sertifikat <span class="text-danger">*</span></label>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Upload File Sertifikat <span class="text-danger">*</span></label>
                   <input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
-                  <div class="form-text" style="font-size: 11px;">Format: PDF, JPG, PNG (maks. 10 MB).</div>
+                  <div class="form-text">Format: PDF, JPG, PNG (maks. 10 MB).</div>
                 </div>
                 <div class="col-12">
-                  <label class="form-label small fw-semibold mb-1">Keterangan</label>
+                  <label class="form-label small fw-semibold">Keterangan</label>
                   <textarea name="keterangan" class="form-control form-control-sm" rows="2" maxlength="500"></textarea>
                 </div>
               </div>
@@ -549,7 +549,7 @@
 
   @if ($isKeluarga && $pegawai)
     <div class="modal fade" id="keluargaFormModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
           <form id="keluargaForm" action="{{ route('portal.keluarga.store') }}" method="POST">
             @csrf
