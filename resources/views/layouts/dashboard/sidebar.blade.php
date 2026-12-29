@@ -405,13 +405,13 @@
               @if ($canReferensiView)
 
               <!-- Kepegawaian -->
-              <li class="nav-item has-submenu {{ request()->routeIs('jenis-jabatan-struktural.*', 'jabatan-struktural.*', 'unit-kerja.*', 'jenis-sk.*', 'status-aktif.*', 'hubungan-kerja.*', 'pangkat.*', 'jenis-kenaikan-pangkat.*', 'klasifikasi-sdm.*', 'jabatan-fungsional.*', 'rumpun-bidang-ilmu.*', 'gelar-akademik.*') ? 'open' : '' }}">
-                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('jenis-jabatan-struktural.*', 'jabatan-struktural.*', 'unit-kerja.*', 'jenis-sk.*', 'status-aktif.*', 'hubungan-kerja.*', 'pangkat.*', 'jenis-kenaikan-pangkat.*', 'klasifikasi-sdm.*', 'jabatan-fungsional.*', 'rumpun-bidang-ilmu.*', 'gelar-akademik.*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('jabatan-struktural.*', 'unit-kerja.*', 'status-aktif.*', 'hubungan-kerja.*', 'pangkat.*', 'klasifikasi-sdm.*', 'jabatan-fungsional.*', 'rumpun-bidang-ilmu.*', 'gelar-akademik.*') ? 'open' : '' }}">
+                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('jabatan-struktural.*', 'unit-kerja.*', 'status-aktif.*', 'hubungan-kerja.*', 'pangkat.*', 'klasifikasi-sdm.*', 'jabatan-fungsional.*', 'rumpun-bidang-ilmu.*', 'gelar-akademik.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-briefcase"></i></span>
                       <span class="nav-text">Kepegawaian</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('jenis-jabatan-struktural.*', 'jabatan-struktural.*', 'unit-kerja.*', 'jenis-sk.*', 'status-aktif.*', 'hubungan-kerja.*', 'pangkat.*', 'jenis-kenaikan-pangkat.*', 'klasifikasi-sdm.*', 'jabatan-fungsional.*', 'rumpun-bidang-ilmu.*', 'gelar-akademik.*') ? 'show' : '' }}">
+                  <ul class="nav-submenu {{ request()->routeIs('jabatan-struktural.*', 'unit-kerja.*', 'status-aktif.*', 'hubungan-kerja.*', 'pangkat.*', 'klasifikasi-sdm.*', 'jabatan-fungsional.*', 'rumpun-bidang-ilmu.*', 'gelar-akademik.*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('unit-kerja.*') ? 'active' : '' }}" href="{{ route('unit-kerja.index') }}"><span class="nav-dot"></span>Unit Kerja</a>
                       </li>
                       <li><a class="nav-link {{ request()->routeIs('status-aktif.*') ? 'active' : '' }}" href="{{ route('status-aktif.index') }}"><span class="nav-dot"></span>Status Aktif</a>
@@ -419,41 +419,29 @@
                       <li><a class="nav-link {{ request()->routeIs('hubungan-kerja.*') ? 'active' : '' }}" href="{{ route('hubungan-kerja.index') }}"><span class="nav-dot"></span>Hubungan Kerja</a>
                       </li>
                       <li><a class="nav-link {{ request()->routeIs('pangkat.*') ? 'active' : '' }}" href="{{ route('pangkat.index') }}"><span class="nav-dot"></span>Pangkat</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-kenaikan-pangkat.*') ? 'active' : '' }}" href="{{ route('jenis-kenaikan-pangkat.index') }}"><span class="nav-dot"></span>Jenis Kenaikan
-                              Pangkat</a></li>
                       <li><a class="nav-link {{ request()->routeIs('klasifikasi-sdm.*') ? 'active' : '' }}" href="{{ route('klasifikasi-sdm.index') }}"><span class="nav-dot"></span>Klasifikasi SDM</a>
                       </li>
                       <li><a class="nav-link {{ request()->routeIs('jabatan-fungsional.*') ? 'active' : '' }}" href="{{ route('jabatan-fungsional.index') }}"><span class="nav-dot"></span>Jabatan
                               Fungsional</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-jabatan-struktural.*') ? 'active' : '' }}" href="{{ route('jenis-jabatan-struktural.index') }}"><span class="nav-dot"></span>Jenis Jabatan
-                              Struktural</a></li>
                       <li><a class="nav-link {{ request()->routeIs('jabatan-struktural.*') ? 'active' : '' }}" href="{{ route('jabatan-struktural.index') }}"><span class="nav-dot"></span>Jabatan Struktural</a>
                       </li>
                       <li><a class="nav-link {{ request()->routeIs('rumpun-bidang-ilmu.*') ? 'active' : '' }}" href="{{ route('rumpun-bidang-ilmu.index') }}"><span class="nav-dot"></span>Rumpun Bidang
                               Ilmu</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-sk.*') ? 'active' : '' }}" href="{{ route('jenis-sk.index') }}"><span class="nav-dot"></span>Jenis SK</a></li>
                       <li><a class="nav-link {{ request()->routeIs('gelar-akademik.*') ? 'active' : '' }}" href="{{ route('gelar-akademik.index') }}"><span class="nav-dot"></span>Gelar Akademik</a>
                       </li>
                   </ul>
               </li>
 
               <!-- Aktifitas -->
-              <li class="nav-item has-submenu {{ request()->routeIs('jenis-sertifikasi.*', 'jenis-tes.*', 'jenis-pkm.*', 'output-penelitian.*', 'jenis-luaran.*') ? 'open' : '' }}">
-                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('jenis-sertifikasi.*', 'jenis-tes.*', 'jenis-pkm.*', 'output-penelitian.*', 'jenis-luaran.*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('output-penelitian.*') ? 'open' : '' }}">
+                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('output-penelitian.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-list-checks"></i></span>
                       <span class="nav-text">Aktifitas</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('jenis-sertifikasi.*', 'jenis-tes.*', 'jenis-pkm.*', 'output-penelitian.*', 'jenis-luaran.*') ? 'show' : '' }}">
-                      <li><a class="nav-link {{ request()->routeIs('jenis-sertifikasi.*') ? 'active' : '' }}" href="{{ route('jenis-sertifikasi.index') }}"><span class="nav-dot"></span>Jenis
-                              Sertifikasi</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-tes.*') ? 'active' : '' }}" href="{{ route('jenis-tes.index') }}"><span class="nav-dot"></span>Jenis Tes</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-pkm.*') ? 'active' : '' }}" href="{{ route('jenis-pkm.index') }}"><span class="nav-dot"></span>Jenis Pengabdian
-                              Masyarakat</a></li>
+                  <ul class="nav-submenu {{ request()->routeIs('output-penelitian.*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('output-penelitian.*') ? 'active' : '' }}" href="{{ route('output-penelitian.index') }}"><span class="nav-dot"></span>Output
                               Penelitian</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-luaran.*') ? 'active' : '' }}" href="{{ route('jenis-luaran.index') }}"><span class="nav-dot"></span>Jenis
-                              Luaran</a></li>
                   </ul>
               </li>
 
@@ -475,18 +463,13 @@
               </li>
 
               <!-- Kehadiran -->
-              <li class="nav-item has-submenu {{ request()->routeIs('jenis-kehadiran.*', 'jenis-cuti.*', 'jenis-hari.*', 'hari-libur.*', 'jam-kerja.*') ? 'open' : '' }}">
-                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('jenis-kehadiran.*', 'jenis-cuti.*', 'jenis-hari.*', 'hari-libur.*', 'jam-kerja.*') ? 'true' : 'false' }}">
+              <li class="nav-item has-submenu {{ request()->routeIs('hari-libur.*', 'jam-kerja.*') ? 'open' : '' }}">
+                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('hari-libur.*', 'jam-kerja.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-clock"></i></span>
                       <span class="nav-text">Kehadiran</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('jenis-kehadiran.*', 'jenis-cuti.*', 'jenis-hari.*', 'hari-libur.*', 'jam-kerja.*') ? 'show' : '' }}">
-                      <li><a class="nav-link {{ request()->routeIs('jenis-kehadiran.*') ? 'active' : '' }}" href="{{ route('jenis-kehadiran.index') }}"><span class="nav-dot"></span>Jenis Kehadiran</a>
-                      </li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-cuti.*') ? 'active' : '' }}" href="{{ route('jenis-cuti.index') }}"><span class="nav-dot"></span>Jenis Cuti</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-hari.*') ? 'active' : '' }}" href="{{ route('jenis-hari.index') }}"><span class="nav-dot"></span>Jenis
-                              Hari</a></li>
+                  <ul class="nav-submenu {{ request()->routeIs('hari-libur.*', 'jam-kerja.*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('hari-libur.*') ? 'active' : '' }}" href="{{ route('hari-libur.index') }}"><span class="nav-dot"></span>Hari
                               Libur</a></li>
                       <li><a class="nav-link {{ request()->routeIs('jam-kerja.*') ? 'active' : '' }}" href="{{ route('jam-kerja.index') }}"><span class="nav-dot"></span>Jam
@@ -525,16 +508,43 @@
                       <span class="nav-text">Setting Kalender</span>
                   </a>
               </li>
-              <li class="nav-item has-submenu {{ request()->routeIs('jenis-izin.*', 'jenis-penghargaan.*', 'jenis-pelanggaran.*') ? 'open' : '' }}">
-                  <a class="nav-link" href="#" aria-expanded="{{ request()->routeIs('jenis-izin.*', 'jenis-penghargaan.*', 'jenis-pelanggaran.*') ? 'true' : 'false' }}">
+              @php
+                  $isMasterJenisOpen = request()->routeIs(
+                      'jenis-cuti.*',
+                      'jenis-hari.*',
+                      'jenis-izin.*',
+                      'jenis-jabatan-struktural.*',
+                      'jenis-kehadiran.*',
+                      'jenis-kenaikan-pangkat.*',
+                      'jenis-luaran.*',
+                      'jenis-pelanggaran.*',
+                      'jenis-pkm.*',
+                      'jenis-penghargaan.*',
+                      'jenis-sertifikasi.*',
+                      'jenis-sk.*',
+                      'jenis-tes.*'
+                  );
+              @endphp
+              <li class="nav-item has-submenu {{ $isMasterJenisOpen ? 'open' : '' }}">
+                  <a class="nav-link" href="#" aria-expanded="{{ $isMasterJenisOpen ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="bi bi-tags"></i></span>
                       <span class="nav-text">Master Jenis</span>
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
-                  <ul class="nav-submenu {{ request()->routeIs('jenis-izin.*', 'jenis-penghargaan.*', 'jenis-pelanggaran.*') ? 'show' : '' }}">
+                  <ul class="nav-submenu {{ $isMasterJenisOpen ? 'show' : '' }}">
+                      <li><a class="nav-link {{ request()->routeIs('jenis-cuti.*') ? 'active' : '' }}" href="{{ route('jenis-cuti.index') }}"><span class="nav-dot"></span>Jenis Cuti</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-hari.*') ? 'active' : '' }}" href="{{ route('jenis-hari.index') }}"><span class="nav-dot"></span>Jenis Hari</a></li>
                       <li><a class="nav-link {{ request()->routeIs('jenis-izin.*') ? 'active' : '' }}" href="{{ route('jenis-izin.index') }}"><span class="nav-dot"></span>Jenis Izin</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('jenis-penghargaan.*') ? 'active' : '' }}" href="{{ route('jenis-penghargaan.index') }}"><span class="nav-dot"></span>Jenis Penghargaan</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-jabatan-struktural.*') ? 'active' : '' }}" href="{{ route('jenis-jabatan-struktural.index') }}"><span class="nav-dot"></span>Jenis Jabatan Struktural</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-kehadiran.*') ? 'active' : '' }}" href="{{ route('jenis-kehadiran.index') }}"><span class="nav-dot"></span>Jenis Kehadiran</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-kenaikan-pangkat.*') ? 'active' : '' }}" href="{{ route('jenis-kenaikan-pangkat.index') }}"><span class="nav-dot"></span>Jenis Kenaikan Pangkat</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-luaran.*') ? 'active' : '' }}" href="{{ route('jenis-luaran.index') }}"><span class="nav-dot"></span>Jenis Luaran</a></li>
                       <li><a class="nav-link {{ request()->routeIs('jenis-pelanggaran.*') ? 'active' : '' }}" href="{{ route('jenis-pelanggaran.index') }}"><span class="nav-dot"></span>Jenis Pelanggaran</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-pkm.*') ? 'active' : '' }}" href="{{ route('jenis-pkm.index') }}"><span class="nav-dot"></span>Jenis Pengabdian Masyarakat</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-penghargaan.*') ? 'active' : '' }}" href="{{ route('jenis-penghargaan.index') }}"><span class="nav-dot"></span>Jenis Penghargaan</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-sertifikasi.*') ? 'active' : '' }}" href="{{ route('jenis-sertifikasi.index') }}"><span class="nav-dot"></span>Jenis Sertifikasi</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-sk.*') ? 'active' : '' }}" href="{{ route('jenis-sk.index') }}"><span class="nav-dot"></span>Jenis SK</a></li>
+                      <li><a class="nav-link {{ request()->routeIs('jenis-tes.*') ? 'active' : '' }}" href="{{ route('jenis-tes.index') }}"><span class="nav-dot"></span>Jenis Tes</a></li>
                   </ul>
               </li>
               @endif
