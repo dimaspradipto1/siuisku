@@ -535,12 +535,26 @@
 
     #monitoring-presensi-table th:first-child,
     #monitoring-presensi-table td:first-child {
-      min-width: 240px;
+      min-width: 260px;
       position: sticky;
       left: 0;
       z-index: 1;
       background-color: #fff;
       white-space: normal;
+    }
+
+    .monitoring-pegawai-name {
+      font-size: 14px !important;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.3;
+      margin-bottom: 2px;
+    }
+
+    .monitoring-pegawai-meta {
+      display: block;
+      font-size: 11px !important;
+      line-height: 1.35;
     }
 
     #monitoring-presensi-table thead th:first-child {
