@@ -69,6 +69,7 @@
         </div>
       @endif
 
+      @if (! $isKlasifikasi || ! $pegawai)
       <div class="card border-top border-success">
         <div class="card-body">
           @if (! $pegawai)
@@ -248,6 +249,7 @@
           @endif
         </div>
       </div>
+      @endif
       @if ($isKompensasi && $pegawai)
         <div class="card border-top border-danger shadow-sm mt-3">
           <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -358,7 +360,7 @@
       @endif
 
       @if (($isKlasifikasi || $isPengembangan) && $pegawai)
-        <div class="card border-top border-primary shadow-sm mt-3">
+        <div class="card border-top border-primary shadow-sm {{ $isKlasifikasi ? '' : 'mt-3' }}">
           <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
               <h5 class="card-title mb-0"><i class="bi bi-patch-check text-primary me-1"></i>Sertifikasi Mandiri (BNSP &amp; Sertifikasi Lokal)</h5>
