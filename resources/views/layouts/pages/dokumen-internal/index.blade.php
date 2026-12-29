@@ -4,8 +4,10 @@
   <style>
     .di-shell {
       --di-ink: #0f172a;
+      --di-ink-soft: #334155;
       --di-muted: #64748b;
       --di-border: #e2e8f0;
+      --di-border-strong: #cbd5e1;
       --di-subtle: #f8fafc;
       --di-brand: #1e3a8a;
     }
@@ -14,61 +16,265 @@
       font-variant-numeric: tabular-nums;
     }
 
+    /* Architectural Card */
     .di-card {
       background: #ffffff;
       border: 1px solid var(--di-border);
       border-radius: 12px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       overflow: hidden;
     }
 
+    .di-card-head {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--di-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: #ffffff;
+    }
+
+    .di-card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--di-ink);
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .di-card-sub {
+      font-size: 12px;
+      color: var(--di-muted);
+      margin-top: 2px;
+    }
+
+    .di-stat-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--di-ink-soft);
+      background: var(--di-subtle);
+      border: 1px solid var(--di-border);
+      border-radius: 8px;
+      padding: 0.35rem 0.75rem;
+    }
+
+    /* Cohesive Action Buttons */
+    .di-btn-secondary {
+      background: #ffffff;
+      border: 1px solid var(--di-border-strong);
+      color: var(--di-ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 0.42rem 0.85rem;
+      transition: all 0.15s ease;
+    }
+
+    .di-btn-secondary:hover {
+      background: var(--di-subtle);
+      border-color: #94a3b8;
+      color: var(--di-ink);
+    }
+
+    .di-btn-primary {
+      background: var(--di-brand);
+      border: 1px solid var(--di-brand);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 0.42rem 0.9rem;
+      transition: all 0.15s ease;
+    }
+
+    .di-btn-primary:hover {
+      background: #172554;
+      border-color: #172554;
+      color: #ffffff;
+    }
+
+    .di-row-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      height: 30px;
+      padding: 0 0.7rem;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 7px;
+      border: 1px solid var(--di-border-strong);
+      background: #ffffff;
+      color: var(--di-ink);
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .di-row-btn:hover {
+      border-color: var(--di-brand);
+      color: var(--di-brand);
+      background: #f8fafc;
+    }
+
+    .di-row-btn-icon {
+      width: 30px;
+      padding: 0;
+      color: var(--di-ink-soft);
+    }
+
+    /* Clean DataTables Layout & Typography */
+    .di-dt-body {
+      padding: 0;
+    }
+
+    .di-dt-body .dt-container {
+      width: 100%;
+    }
+
+    .di-dt-body .dt-container > .row:first-child {
+      margin: 0;
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid #f1f5f9;
+      align-items: center;
+      row-gap: 0.5rem;
+    }
+
+    .di-dt-body .dt-container > .row:first-child > [class*="col-"] {
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .di-dt-body .dt-container > .row:nth-child(2) {
+      margin: 0;
+    }
+
+    .di-dt-body .dt-container > .row:nth-child(2) > [class*="col-"] {
+      padding-left: 0;
+      padding-right: 0;
+      overflow-x: auto;
+    }
+
+    .di-dt-body .dt-container > .row:last-child {
+      margin: 0;
+      padding: 0.8rem 1.25rem;
+      border-top: 1px solid var(--di-border);
+      background: #fcfcfd;
+      align-items: center;
+      row-gap: 0.5rem;
+    }
+
+    .di-dt-body .dt-container > .row:last-child > [class*="col-"] {
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .di-dt-body .dt-length label,
+    .di-dt-body .dt-search label,
+    .di-dt-body .dt-info {
+      font-size: 12px;
+      color: var(--di-muted);
+      margin-bottom: 0;
+    }
+
+    .di-dt-body .dt-length select.form-select {
+      font-size: 12px;
+      border-color: var(--di-border-strong);
+      border-radius: 7px;
+      padding: 0.28rem 1.75rem 0.28rem 0.6rem;
+      min-height: 32px;
+    }
+
+    .di-dt-body .dt-search input.form-control {
+      font-size: 12.5px;
+      border-color: var(--di-border-strong);
+      border-radius: 8px;
+      padding: 0.32rem 0.75rem;
+      min-height: 32px;
+      width: 240px;
+    }
+
+    .di-dt-body .dt-search input.form-control:focus {
+      border-color: var(--di-brand);
+      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+    }
+
+    .di-dt-body .pagination {
+      margin-bottom: 0;
+      gap: 4px;
+    }
+
+    .di-dt-body .pagination .page-link {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--di-ink-soft);
+      border: 1px solid var(--di-border);
+      border-radius: 7px;
+      padding: 0.3rem 0.65rem;
+    }
+
+    .di-dt-body .pagination .page-item.active .page-link {
+      background: var(--di-brand);
+      border-color: var(--di-brand);
+      color: #ffffff;
+    }
+
+    /* Table Styling */
     .di-table {
       font-size: 12.5px;
-      margin-bottom: 0;
+      margin-bottom: 0 !important;
+      border-collapse: collapse;
     }
 
     .di-table thead th {
       background: var(--di-subtle);
       color: #475569;
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
+      border-top: 0;
       border-bottom: 1px solid var(--di-border);
-      padding: 0.7rem 0.75rem;
+      padding: 0.7rem 0.9rem;
       white-space: nowrap;
     }
 
     .di-table tbody td {
-      padding: 0.75rem;
+      padding: 0.85rem 0.9rem;
       border-bottom: 1px solid #f1f5f9;
       vertical-align: middle;
       color: var(--di-ink);
+    }
+
+    .di-table tbody tr:last-child td {
+      border-bottom: 0;
     }
 
     .di-table tbody tr:hover {
       background-color: #f8fafc;
     }
 
-    .di-tag {
+    .di-doc-chip {
       display: inline-flex;
       align-items: center;
       padding: 0.18rem 0.5rem;
       font-size: 11px;
       font-weight: 600;
-      border-radius: 6px;
-      background: #f1f5f9;
+      border-radius: 5px;
+      background: #f8fafc;
       color: #334155;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--di-border);
       line-height: 1.3;
     }
 
-    .di-tag-primary {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border-color: #bfdbfe;
+    .di-count-text {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--di-ink);
     }
 
+    /* Editorial Modal */
     .di-modal .modal-content {
       border: 1px solid var(--di-border);
       border-radius: 14px;
@@ -106,6 +312,9 @@
 @endpush
 
 @section('content')
+  @php
+    $totalAllDocs = $groupedUploaders->sum('total');
+  @endphp
   <main class="main di-shell">
     <div class="main-content">
       <div class="page-header fx-page-header">
@@ -119,12 +328,12 @@
         </div>
         <div class="page-header-actions d-flex flex-wrap gap-2">
           @if ($groupedUploaders->isNotEmpty())
-            <a href="{{ route('dokumen-internal.export-zip') }}" class="btn btn-outline-success btn-sm px-3">
+            <a href="{{ route('dokumen-internal.export-zip') }}" class="btn di-btn-secondary">
               <i class="bi bi-file-earmark-zip me-1"></i>Export Semua (ZIP)
             </a>
           @endif
           @if ($canCreate)
-            <a href="{{ route('dokumen-internal.create') }}" class="btn btn-primary btn-sm px-3">
+            <a href="{{ route('dokumen-internal.create') }}" class="btn di-btn-primary">
               <i class="bi bi-plus-lg me-1"></i>Tambah Dokumen
             </a>
           @endif
@@ -146,93 +355,94 @@
       @endif
 
       <section class="di-card">
-        <div class="px-3 py-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="border-color: #e2e8f0 !important;">
+        <div class="di-card-head">
           <div>
-            <h5 class="mb-0 fw-bold" style="font-size: 0.95rem; color: #0f172a;">Daftar Dokumen Internal</h5>
-            <div class="small text-muted">Dikelompokkan per pegawai. Klik tombol <strong>Detail</strong> untuk melihat seluruh dokumen yang diunggah.</div>
+            <h5 class="di-card-title">Daftar Dokumen Internal</h5>
+            <div class="di-card-sub">Dikelompokkan per pegawai. Klik <strong>Detail</strong> untuk pratinjau berkas atau ikon ZIP untuk mengunduh seluruh file pegawai.</div>
           </div>
-          <span class="di-tag di-tag-primary di-num">{{ $groupedUploaders->count() }} Pegawai</span>
+          <div class="di-stat-meta di-num">
+            {{ $groupedUploaders->count() }} Pegawai · {{ $totalAllDocs }} Dokumen
+          </div>
         </div>
-        <div class="p-3">
-          <div class="table-responsive">
-            <table id="dokumenGroupedTable" class="table di-table w-100">
-              <thead>
+
+        <div class="di-dt-body">
+          <table id="dokumenGroupedTable" class="table di-table w-100">
+            <thead>
+              <tr>
+                <th style="width: 48px;" class="text-center">No</th>
+                <th>Pegawai / Pengunggah</th>
+                <th class="text-center" style="width: 110px;">Jumlah</th>
+                <th>Daftar Dokumen</th>
+                <th class="text-nowrap" style="width: 140px;">Terakhir Upload</th>
+                <th class="text-end" style="width: 140px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach ($groupedUploaders as $idx => $group)
+                @php
+                  $docsPayload = $group->docs->map(fn ($doc) => [
+                      'id' => $doc->id,
+                      'no_dokumen' => $doc->no_dokumen ?: '-',
+                      'nama_dokumen' => $doc->nama_dokumen ?: '-',
+                      'jenis_dokumen' => $doc->jenis_dokumen ?: '-',
+                      'menu_referensi' => $doc->menu_referensi ?: '-',
+                      'status_dokumen' => $doc->status_dokumen ?: 'Baru',
+                      'file_name' => $doc->file_name ?: '',
+                      'file_url' => $doc->file_path ? route('dokumen-internal.file', $doc) : '',
+                      'tanggal' => ($doc->created_at ?: $doc->tanggal_dokumen)?->locale('id')->translatedFormat('d M Y') ?: '-',
+                      'show_url' => route('dokumen-internal.show', $doc),
+                      'edit_url' => route('dokumen-internal.edit', $doc),
+                      'delete_url' => route('dokumen-internal.destroy', $doc),
+                  ])->values();
+
+                  $zipUrl = route('dokumen-internal.export-zip', array_filter([
+                      'pegawai_id' => $group->pegawai_id,
+                      'user_id' => $group->user_id,
+                  ]));
+                @endphp
                 <tr>
-                  <th style="width: 44px;" class="text-center">No</th>
-                  <th>Pegawai / Pengunggah</th>
-                  <th class="text-center" style="width: 130px;">Jumlah Dokumen</th>
-                  <th>Daftar Dokumen</th>
-                  <th class="text-nowrap" style="width: 140px;">Terakhir Upload</th>
-                  <th class="text-center" style="width: 120px;">Aksi</th>
+                  <td class="text-center di-num text-muted">{{ $idx + 1 }}</td>
+                  <td>
+                    <div class="fw-semibold" style="color: #0f172a;">{{ $group->nama }}</div>
+                    <div class="small text-muted di-num">{{ $group->nip }} · {{ $group->unit }}</div>
+                  </td>
+                  <td class="text-center di-num" data-order="{{ $group->total }}">
+                    <span class="di-count-text">{{ $group->total }}</span>
+                    <span class="text-muted small">file</span>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      @foreach ($group->docs->take(6) as $d)
+                        <span class="di-doc-chip">{{ $d->nama_dokumen }}</span>
+                      @endforeach
+                      @if ($group->total > 6)
+                        <span class="di-doc-chip di-num">+{{ $group->total - 6 }}</span>
+                      @endif
+                    </div>
+                  </td>
+                  <td class="text-nowrap text-muted di-num" data-order="{{ $group->latest_date?->format('Y-m-d H:i:s') }}">
+                    {{ $group->latest_date?->locale('id')->translatedFormat('d M Y') ?: '-' }}
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <div class="d-inline-flex align-items-center gap-1">
+                      <button type="button"
+                              class="di-row-btn btn-view-uploader-docs"
+                              data-nama="{{ $group->nama }}"
+                              data-nip="{{ $group->nip }}"
+                              data-unit="{{ $group->unit }}"
+                              data-zip-url="{{ $zipUrl }}"
+                              data-docs='@json($docsPayload)'>
+                        <i class="bi bi-folder2-open"></i>Detail
+                      </button>
+                      <a href="{{ $zipUrl }}" class="di-row-btn di-row-btn-icon" title="Unduh Semua File Pegawai (ZIP)" aria-label="Unduh ZIP">
+                        <i class="bi bi-file-earmark-zip"></i>
+                      </a>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                @foreach ($groupedUploaders as $idx => $group)
-                  @php
-                    $docsPayload = $group->docs->map(fn ($doc) => [
-                        'id' => $doc->id,
-                        'no_dokumen' => $doc->no_dokumen ?: '-',
-                        'nama_dokumen' => $doc->nama_dokumen ?: '-',
-                        'jenis_dokumen' => $doc->jenis_dokumen ?: '-',
-                        'menu_referensi' => $doc->menu_referensi ?: '-',
-                        'status_dokumen' => $doc->status_dokumen ?: 'Baru',
-                        'file_name' => $doc->file_name ?: '',
-                        'file_url' => $doc->file_path ? route('dokumen-internal.file', $doc) : '',
-                        'tanggal' => ($doc->created_at ?: $doc->tanggal_dokumen)?->locale('id')->translatedFormat('d M Y') ?: '-',
-                        'show_url' => route('dokumen-internal.show', $doc),
-                        'edit_url' => route('dokumen-internal.edit', $doc),
-                        'delete_url' => route('dokumen-internal.destroy', $doc),
-                    ])->values();
-                  @endphp
-                  <tr>
-                    <td class="text-center di-num text-muted">{{ $idx + 1 }}</td>
-                    <td>
-                      <div class="fw-semibold" style="color: #0f172a;">{{ $group->nama }}</div>
-                      <div class="small text-muted di-num">{{ $group->nip }} · {{ $group->unit }}</div>
-                    </td>
-                    <td class="text-center">
-                      <span class="di-tag di-tag-primary di-num">{{ $group->total }} dokumen</span>
-                    </td>
-                    <td>
-                      <div class="d-flex flex-wrap gap-1">
-                        @foreach ($group->docs->take(5) as $d)
-                          <span class="di-tag">{{ $d->nama_dokumen }}</span>
-                        @endforeach
-                        @if ($group->total > 5)
-                          <span class="di-tag di-num">+{{ $group->total - 5 }} lainnya</span>
-                        @endif
-                      </div>
-                    </td>
-                    <td class="text-nowrap text-muted di-num" data-order="{{ $group->latest_date?->format('Y-m-d H:i:s') }}">
-                      {{ $group->latest_date?->locale('id')->translatedFormat('d M Y') ?: '-' }}
-                    </td>
-                    <td class="text-center text-nowrap">
-                      @php
-                        $zipUrl = route('dokumen-internal.export-zip', array_filter(array_merge(
-                            request()->only(['jenis_dokumen', 'menu_referensi', 'status_dokumen']),
-                            ['pegawai_id' => $group->pegawai_id, 'user_id' => $group->user_id]
-                        )));
-                      @endphp
-                      <div class="d-inline-flex gap-1">
-                        <button type="button"
-                                class="btn btn-sm btn-outline-primary btn-view-uploader-docs"
-                                data-nama="{{ $group->nama }}"
-                                data-nip="{{ $group->nip }}"
-                                data-unit="{{ $group->unit }}"
-                                data-zip-url="{{ $zipUrl }}"
-                                data-docs='@json($docsPayload)'>
-                          <i class="bi bi-eye me-1"></i>Detail
-                        </button>
-                        <a href="{{ $zipUrl }}" class="btn btn-sm btn-outline-success" title="Unduh Semua File Pegawai (ZIP)">
-                          <i class="bi bi-file-earmark-zip"></i>
-                        </a>
-                      </div>
-                    </td>
-                  </tr>
-                @endforeach
-              </tbody>
-            </table>
-          </div>
+              @endforeach
+            </tbody>
+          </table>
         </div>
       </section>
     </div>
@@ -244,12 +454,12 @@
       <div class="modal-content">
         <div class="modal-header align-items-start">
           <div>
-            <div style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #1e3a8a;">Detail Dokumen Internal</div>
+            <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #1e3a8a;">Detail Dokumen Internal</div>
             <h5 class="mb-0 fw-bold mt-1" style="font-size: 1.1rem; color: #0f172a;" id="diModalNama">-</h5>
             <div class="small text-muted di-num mt-1" id="diModalMeta">-</div>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <a href="#" id="diModalZipBtn" class="btn btn-outline-success btn-sm d-none">
+            <a href="#" id="diModalZipBtn" class="btn di-btn-secondary btn-sm d-none">
               <i class="bi bi-file-earmark-zip me-1"></i>Unduh ZIP
             </a>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
@@ -276,11 +486,11 @@
                     @endif
                     <th style="width: 44px;" class="text-center">No</th>
                     <th>Nama Dokumen</th>
-                    <th>File</th>
+                    <th>File (Klik untuk Preview)</th>
                     <th>Jenis &amp; Referensi</th>
                     <th class="text-center">Status</th>
                     <th>Tanggal Upload</th>
-                    <th class="text-center" style="width: 120px;">Aksi</th>
+                    <th class="text-end" style="width: 100px;">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="diModalDocsBody"></tbody>
@@ -302,7 +512,7 @@
                 <a href="#" id="diPreviewDownload" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size: 11.5px;">
                   <i class="bi bi-download me-1"></i>Unduh
                 </a>
-                <button type="button" id="diPreviewClose" class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size: 11.5px;">
+                <button type="button" id="diPreviewClose" class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size: 11.5px;" aria-label="Tutup Preview">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
@@ -318,7 +528,7 @@
               </button>
             @endif
           </div>
-          <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
+          <button type="button" class="btn di-btn-secondary btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
         </div>
       </div>
     </div>
@@ -345,11 +555,12 @@
             order: [[4, 'desc']],
             columnDefs: [{ orderable: false, targets: [0, 3, 5] }],
             language: {
-              search: 'Cari Pegawai / Dokumen:',
-              lengthMenu: 'Tampilkan _MENU_ data',
+              search: '',
+              searchPlaceholder: 'Cari nama, NUP, unit, dokumen...',
+              lengthMenu: 'Tampilkan _MENU_',
               info: 'Menampilkan _START_–_END_ dari _TOTAL_ pegawai',
               infoEmpty: 'Belum ada dokumen internal',
-              zeroRecords: 'Tidak ada data dokumen yang cocok',
+              zeroRecords: 'Tidak ada data yang cocok',
               emptyTable: 'Belum ada dokumen internal yang diunggah.',
               paginate: { first: 'Pertama', last: 'Terakhir', next: 'Berikutnya', previous: 'Sebelumnya' }
             }
@@ -429,19 +640,19 @@
             ? `<td class="text-center"><input type="checkbox" class="form-check-input dokumen-internal-checkbox" value="${d.id}"></td>`
             : '';
           const fileHtml = d.file_url
-            ? `<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none d-inline-flex align-items-center gap-1 fw-semibold btn-preview-dokumen-file" data-file-url="${escapeHtml(d.file_url)}" data-file-name="${escapeHtml(d.file_name || 'Lihat File')}"><i class="bi bi-file-earmark-text text-primary"></i><span>${escapeHtml(d.file_name || 'Lihat File')}</span></button>`
+            ? `<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none d-inline-flex align-items-center gap-1 fw-semibold btn-preview-dokumen-file" style="color: #1e3a8a;" data-file-url="${escapeHtml(d.file_url)}" data-file-name="${escapeHtml(d.file_name || 'Lihat File')}"><i class="bi bi-file-earmark-text"></i><span>${escapeHtml(d.file_name || 'Lihat File')}</span></button>`
             : '<span class="text-muted">-</span>';
 
           let aksiHtml = '';
           if (canUpdate) {
-            aksiHtml += `<a href="${escapeHtml(d.edit_url)}" class="btn btn-outline-secondary btn-sm" title="Ubah"><i class="bi bi-pencil"></i></a>`;
+            aksiHtml += `<a href="${escapeHtml(d.edit_url)}" class="di-row-btn di-row-btn-icon" title="Ubah"><i class="bi bi-pencil"></i></a>`;
           }
           if (canDelete) {
             aksiHtml += `
               <form method="POST" action="${escapeHtml(d.delete_url)}" class="d-inline" onsubmit="return confirm('Hapus dokumen ${escapeHtml(d.nama_dokumen)}?')">
                 <input type="hidden" name="_token" value="${csrfToken}">
                 <input type="hidden" name="_method" value="DELETE">
-                <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus"><i class="bi bi-trash"></i></button>
+                <button type="submit" class="di-row-btn di-row-btn-icon text-danger" title="Hapus"><i class="bi bi-trash"></i></button>
               </form>`;
           }
           if (!aksiHtml) {
@@ -461,9 +672,9 @@
                 <div>${escapeHtml(d.jenis_dokumen)}</div>
                 <div class="small text-muted">${escapeHtml(d.menu_referensi)}</div>
               </td>
-              <td class="text-center"><span class="di-tag">${escapeHtml(d.status_dokumen)}</span></td>
+              <td class="text-center"><span class="di-doc-chip">${escapeHtml(d.status_dokumen)}</span></td>
               <td class="text-nowrap text-muted di-num">${escapeHtml(d.tanggal)}</td>
-              <td class="text-center text-nowrap"><div class="d-inline-flex gap-1">${aksiHtml}</div></td>
+              <td class="text-end text-nowrap"><div class="d-inline-flex gap-1">${aksiHtml}</div></td>
             </tr>`;
         }).join('');
 
