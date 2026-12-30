@@ -284,124 +284,377 @@
       white-space: nowrap;
     }
 
-    /* === OTK Matrix (SIM Kinerja Style) === */
+    /* === OTK Matrix — Editorial Architectural Style (Anti-AI) === */
+    .otk-sheet-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px 22px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .otk-sheet-header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .otk-header-center {
+      grid-column: 2;
+      text-align: center;
+    }
+
+    .otk-header-right {
+      grid-column: 3;
+      justify-self: end;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .otk-title-text {
-      font-size: 15px;
-      letter-spacing: 0.02em;
-      color: #111827;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #0f172a;
+      text-transform: uppercase;
     }
+
     .otk-subtitle-text {
-      font-size: 13.5px;
-      letter-spacing: 0.02em;
-      color: #1f2937;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #475569;
+      text-transform: uppercase;
     }
-    .otk-edit-title-btn {
-      position: absolute;
-      top: 0;
-      right: 0;
+
+    .otk-save-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      white-space: nowrap;
+    }
+
+    .otk-save-indicator.is-saving {
+      background: #fffbeb;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+
+    .otk-save-indicator.is-error {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .otk-icon-btn {
       width: 32px;
       height: 32px;
-      padding: 0;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
+
+    .otk-icon-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    /* 2-Column Split Toolbar (Left & Right) */
+    .otk-toolbar-split {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      margin-bottom: 14px;
+    }
+
+    .otk-toolbar-left,
+    .otk-toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .otk-search-box {
+      position: relative;
+      width: 270px;
+      max-width: 100%;
+    }
+
+    .otk-search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      font-size: 12.5px;
+      pointer-events: none;
+    }
+
+    .otk-search-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 12px 0 32px;
+      font-size: 12px;
+      color: #0f172a;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .otk-search-input:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: #1e3a8a;
+      box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.12);
+    }
+
+    .otk-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .otk-btn-primary {
+      background: #1e3a8a;
+      color: #ffffff;
+      border-color: #1e3a8a;
+    }
+    .otk-btn-primary:hover {
+      background: #172554;
+      border-color: #172554;
+    }
+
+    .otk-btn-emerald {
+      background: #0f5132;
+      color: #ffffff;
+      border-color: #0f5132;
+    }
+    .otk-btn-emerald:hover {
+      background: #0a3622;
+      border-color: #0a3622;
+    }
+
+    .otk-btn-outline-teal {
+      background: #ffffff;
+      color: #0f766e;
+      border-color: #99f6e4;
+    }
+    .otk-btn-outline-teal:hover {
+      background: #f0fdfa;
+      border-color: #0f766e;
+    }
+
+    .otk-btn-outline-danger {
+      background: #ffffff;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+    .otk-btn-outline-danger:hover {
+      background: #fef2f2;
+      border-color: #dc2626;
+    }
+
+    .otk-btn-outline-slate {
+      background: #ffffff;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+    .otk-btn-outline-slate:hover {
+      background: #f8fafc;
+      border-color: #64748b;
+      color: #0f172a;
+    }
+
+    .otk-multiselect-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 12px;
+    }
+
+    .otk-btn-link {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1d4ed8;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Table */
     .otk-table-scroll-wrap {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
       cursor: grab;
       user-select: none;
     }
     .otk-table-scroll-wrap.is-panning {
       cursor: grabbing;
     }
+
     .otk-matrix-table {
       font-size: 11.5px;
-      border-color: #d1d5db;
+      border-collapse: collapse;
+      margin-bottom: 0;
     }
+
     .otk-matrix-table thead th {
       background-color: #93c47d !important;
-      color: #111827 !important;
+      color: #0f172a !important;
       font-weight: 700;
       font-size: 11px;
       letter-spacing: 0.02em;
-      padding: 0.55rem 0.5rem;
+      padding: 0.6rem 0.55rem;
       border-color: #7eb266 !important;
       vertical-align: middle;
     }
+
     .otk-matrix-table td {
       padding: 0.36rem 0.5rem;
-      border-color: #e5e7eb;
+      border-color: #e2e8f0;
       vertical-align: middle;
       background-color: #ffffff;
     }
+
     .otk-merged-cell {
-      background-color: #fafcfb !important;
+      background-color: #f8fafc !important;
       font-size: 10.5px;
-      line-height: 1.35;
-      color: #1f2937;
+      line-height: 1.38;
+      color: #1e293b;
     }
+
+    .otk-row.is-selected td.otk-jabatan-cell,
+    .otk-row.is-selected td.otk-nama-cell {
+      background-color: #eff6ff !important;
+    }
+
+    .otk-row.is-selected td.otk-jabatan-cell {
+      box-shadow: inset 3px 0 0 #1d4ed8;
+    }
+
     .otk-inline-jabatan {
       min-height: 20px;
-      padding: 2px 4px;
+      padding: 2px 5px;
       border-radius: 4px;
       cursor: text;
       user-select: text;
+      color: #0f172a;
       transition: background-color 0.15s ease, box-shadow 0.15s ease;
     }
     .otk-inline-jabatan:hover {
-      background-color: #f3f4f6;
+      background-color: #f1f5f9;
     }
     .otk-inline-jabatan:focus {
       outline: none;
-      background-color: #eff6ff;
-      box-shadow: inset 0 0 0 1.5px #3b82f6;
+      background-color: #ffffff;
+      box-shadow: inset 0 0 0 1.5px #1e3a8a;
     }
+
+    .otk-row-check {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      cursor: pointer;
+      accent-color: #1e3a8a;
+      flex-shrink: 0;
+    }
+
     .otk-drag-handle {
-      color: #9ca3af;
+      color: #94a3b8;
       cursor: grab;
-      padding: 2px 3px;
+      padding: 2px 2px;
       border-radius: 4px;
       display: inline-flex;
       align-items: center;
       font-size: 14px;
+      flex-shrink: 0;
     }
     .otk-drag-handle:hover {
-      color: #374151;
-      background-color: #f3f4f6;
+      color: #1e293b;
+      background-color: #e2e8f0;
     }
     .otk-drag-handle:active {
       cursor: grabbing;
     }
+
     .otk-user-trigger {
       background: transparent;
       border: 0;
       padding: 2px 5px;
       border-radius: 4px;
       font-size: 11.5px;
-      color: #111827;
+      color: #0f172a;
       max-width: 100%;
+      cursor: pointer;
       transition: background-color 0.15s ease;
     }
     .otk-user-trigger:hover {
       background-color: #ecfdf5;
       color: #065f46;
     }
+
     .otk-mini-btn {
       width: 22px;
       height: 22px;
       padding: 0;
-      border: 1px solid #e5e7eb;
+      border: 1px solid #e2e8f0;
       border-radius: 4px;
       background-color: #ffffff;
-      color: #6b7280;
+      color: #64748b;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-size: 11px;
+      cursor: pointer;
       transition: all 0.15s ease;
     }
     .otk-mini-btn:hover {
-      background-color: #f3f4f6;
-      color: #111827;
+      background-color: #f1f5f9;
+      color: #0f172a;
       border-color: #cbd5e1;
     }
     .otk-mini-btn-danger:hover {
@@ -409,17 +662,64 @@
       color: #dc2626;
       border-color: #fecaca;
     }
-    .otk-row.is-dragging {
+
+    .otk-row.is-dragging td.otk-jabatan-cell,
+    .otk-row.is-dragging td.otk-nama-cell {
       opacity: 0.45;
       background-color: #dbeafe !important;
     }
     .otk-row.is-drop-before td.otk-jabatan-cell,
     .otk-row.is-drop-before td.otk-nama-cell {
-      border-top: 2.5px solid #16a34a !important;
+      border-top: 2.5px solid #15803d !important;
     }
     .otk-row.is-drop-after td.otk-jabatan-cell,
     .otk-row.is-drop-after td.otk-nama-cell {
-      border-bottom: 2.5px solid #16a34a !important;
+      border-bottom: 2.5px solid #15803d !important;
+    }
+
+    .otk-footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 11.5px;
+      color: #475569;
+    }
+
+    .otk-footer-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .otk-metric-sep {
+      color: #cbd5e1;
+    }
+
+    .otk-footer-hint {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    @media (max-width: 767.98px) {
+      .otk-sheet-header {
+        grid-template-columns: 1fr auto;
+      }
+      .otk-header-center {
+        grid-column: 1;
+        text-align: left;
+      }
+      .otk-header-right {
+        grid-column: 2;
+      }
+      .otk-search-box {
+        width: 100%;
+      }
     }
 
     @media print {
@@ -433,6 +733,11 @@
       .otk-sheet-card {
         box-shadow: none !important;
         border: 0 !important;
+        padding: 0 !important;
+      }
+      .otk-table-scroll-wrap {
+        border: 0 !important;
+        overflow: visible !important;
       }
       .otk-matrix-table thead th {
         -webkit-print-color-adjust: exact;
@@ -455,26 +760,48 @@
       const tbody = document.getElementById('otkMatrixBody');
       const scrollWrap = document.getElementById('otkTableScrollWrap');
       const statusBadge = document.getElementById('otkAutoSaveBadge');
+      const multiBar = document.getElementById('otkMultiSelectBar');
+      const selectedCountEl = document.getElementById('otkSelectedCount');
+      const tabBadge = document.querySelector('#tab-plotting .badge');
       if (!tbody) return;
 
       const routes = {
         store: @json(route('hak-akses.otk.rows.store')),
         reorder: @json(route('hak-akses.otk.reorder')),
+        syncRelations: @json(route('hak-akses.otk.sync-relations')),
+        reset: @json(route('hak-akses.otk.reset')),
+        titleUpdate: @json(route('hak-akses.otk.title.update')),
         updateBase: @json(url('hak-akses/otk/rows')),
       };
 
+      let otkRows = @json($otkMatrix['rows']);
+      let searchQuery = '';
+      const selectedIds = new Set();
+      let lastCheckedIndex = null;
       let saveTimer = null;
-      function showStatus(text, isSaving = false) {
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showStatus(text, state = 'saved') {
         if (!statusBadge) return;
-        statusBadge.classList.remove('d-none', 'bg-success-subtle', 'text-success', 'border-success-subtle', 'bg-warning-subtle', 'text-warning-emphasis', 'border-warning-subtle', 'bg-danger-subtle', 'text-danger', 'border-danger-subtle');
-        if (isSaving) {
-          statusBadge.classList.add('bg-warning-subtle', 'text-warning-emphasis', 'border-warning-subtle');
-          statusBadge.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i><span>' + text + '</span>';
+        statusBadge.classList.remove('d-none', 'is-saving', 'is-error');
+        if (state === 'saving') {
+          statusBadge.classList.add('is-saving');
+          statusBadge.innerHTML = '<i class="bi bi-arrow-repeat"></i><span>' + esc(text) + '</span>';
+        } else if (state === 'error') {
+          statusBadge.classList.add('is-error');
+          statusBadge.innerHTML = '<i class="bi bi-exclamation-triangle"></i><span>' + esc(text) + '</span>';
         } else {
-          statusBadge.classList.add('bg-success-subtle', 'text-success', 'border-success-subtle');
-          statusBadge.innerHTML = '<i class="bi bi-check2-circle me-1"></i><span>' + text + '</span>';
+          statusBadge.innerHTML = '<i class="bi bi-check2-circle"></i><span>' + esc(text) + '</span>';
           clearTimeout(saveTimer);
-          saveTimer = setTimeout(() => statusBadge.classList.add('d-none'), 2600);
+          saveTimer = setTimeout(() => statusBadge.classList.add('d-none'), 2800);
         }
       }
 
@@ -486,10 +813,119 @@
         if (elAktif) elAktif.textContent = stats.aktif;
         if (elAtasan) elAtasan.textContent = stats.atasan;
         if (elBelum) elBelum.textContent = stats.belum;
+        if (tabBadge) tabBadge.textContent = otkRows.length;
+      }
+
+      function updateMultiSelectBar() {
+        const count = selectedIds.size;
+        if (!multiBar || !selectedCountEl) return;
+        selectedCountEl.textContent = count;
+        multiBar.classList.toggle('d-none', count === 0);
+      }
+
+      function computeSpans(rows, keyFn) {
+        const spans = new Array(rows.length).fill(0);
+        let i = 0;
+        while (i < rows.length) {
+          const key = keyFn(rows[i]);
+          let j = i + 1;
+          while (j < rows.length && keyFn(rows[j]) === key) j++;
+          spans[i] = j - i;
+          i = j;
+        }
+        return spans;
+      }
+
+      function renderMatrix(focusRowId = null) {
+        const q = searchQuery.trim().toLowerCase();
+        const visibleRows = q
+          ? otkRows.filter((r) => {
+              const hay = [
+                r.unit_label,
+                r.tanggung_jawab,
+                r.koordinasi,
+                r.unsur_pelaksana,
+                r.jabatan_label,
+                r.user_name,
+                r.user_username,
+                r.atasan_name,
+              ].join(' ').toLowerCase();
+              return hay.includes(q);
+            })
+          : otkRows;
+
+        if (visibleRows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada data penempatan OTK yang cocok.</td></tr>';
+          updateMultiSelectBar();
+          return;
+        }
+
+        const noSpans = computeSpans(visibleRows, (r) => String(r.group_no));
+        const unitSpans = computeSpans(visibleRows, (r) => `${r.group_no}|${r.unit_label}`);
+        const tjSpans = computeSpans(visibleRows, (r) => `${r.group_no}|${r.unit_label}|${r.tanggung_jawab}`);
+        const koordSpans = computeSpans(visibleRows, (r) => `${r.group_no}|${r.unit_label}|${r.koordinasi}`);
+        const unsurSpans = computeSpans(visibleRows, (r) => `${r.group_no}|${r.unit_label}|${r.koordinasi}|${r.unsur_pelaksana}`);
+
+        const html = visibleRows.map((row, idx) => {
+          const isSelected = selectedIds.has(row.id);
+          const titleTip = row.atasan_name
+            ? `Atasan langsung: ${row.atasan_name} — Klik untuk ganti pegawai`
+            : 'Klik untuk pilih / ganti pegawai';
+          const userDisplay = row.user_name
+            ? `<span class="otk-user-name">${esc(row.user_name)}</span>`
+            : '<span class="otk-user-name text-muted fst-italic">— Belum diatur —</span>';
+
+          return `
+            <tr class="otk-row ${isSelected ? 'is-selected' : ''}" data-id="${row.id}" data-idx="${idx}" draggable="false">
+              ${noSpans[idx] > 0 ? `<td class="otk-merged-cell text-center fw-bold" rowspan="${noSpans[idx]}">${esc(row.group_no)}</td>` : ''}
+              ${unitSpans[idx] > 0 ? `<td class="otk-merged-cell fw-bold text-uppercase" rowspan="${unitSpans[idx]}">${esc(row.unit_label)}</td>` : ''}
+              ${tjSpans[idx] > 0 ? `<td class="otk-merged-cell text-center fw-bold text-uppercase" rowspan="${tjSpans[idx]}">${esc(row.tanggung_jawab)}</td>` : ''}
+              ${koordSpans[idx] > 0 ? `<td class="otk-merged-cell text-center fw-bold text-uppercase" rowspan="${koordSpans[idx]}">${esc(row.koordinasi)}</td>` : ''}
+              ${unsurSpans[idx] > 0 ? `<td class="otk-merged-cell text-center fw-bold text-uppercase" rowspan="${unsurSpans[idx]}">${esc(row.unsur_pelaksana)}</td>` : ''}
+              <td class="otk-jabatan-cell">
+                <div class="otk-inline-jabatan" contenteditable="true" spellcheck="false" data-id="${row.id}" data-original="${esc(row.jabatan_label)}" title="Klik untuk ubah jabatan (tersimpan otomatis)">${esc(row.jabatan_label)}</div>
+              </td>
+              <td class="otk-nama-cell">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                    <input type="checkbox" class="otk-row-check no-print" data-id="${row.id}" data-idx="${idx}" ${isSelected ? 'checked' : ''} title="Pilih untuk drag sekaligus">
+                    <span class="otk-drag-handle no-print" title="Tarik untuk memindahkan (mendukung multi-baris &amp; auto-scroll)">
+                      <i class="bi bi-grip-vertical"></i>
+                    </span>
+                    <button type="button" class="otk-user-trigger text-start text-truncate" data-id="${row.id}" data-user-id="${row.user_id ?? ''}" data-jabatan="${esc(row.jabatan_label)}" title="${esc(titleTip)}">
+                      ${userDisplay}
+                    </button>
+                  </div>
+                  <div class="otk-row-actions d-inline-flex align-items-center gap-1 flex-shrink-0 no-print">
+                    <button type="button" class="otk-mini-btn otk-btn-move" data-id="${row.id}" data-dir="up" title="Pindah ke atas"><i class="bi bi-arrow-up"></i></button>
+                    <button type="button" class="otk-mini-btn otk-btn-move" data-id="${row.id}" data-dir="down" title="Pindah ke bawah"><i class="bi bi-arrow-down"></i></button>
+                    <button type="button" class="otk-mini-btn otk-btn-insert" data-id="${row.id}" title="Tambah baris di bawah"><i class="bi bi-plus-lg"></i></button>
+                    <button type="button" class="otk-mini-btn otk-mini-btn-danger otk-btn-delete" data-id="${row.id}" data-label="${esc(row.jabatan_label)}" title="Hapus baris"><i class="bi bi-trash3"></i></button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.innerHTML = html;
+        updateMultiSelectBar();
+
+        if (focusRowId) {
+          const el = tbody.querySelector(`.otk-inline-jabatan[data-id="${focusRowId}"]`);
+          if (el) {
+            el.focus();
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+        }
       }
 
       async function apiFetch(url, method, payload) {
-        showStatus('Menyimpan...', true);
+        showStatus('Menyimpan...', 'saving');
         const res = await fetch(url, {
           method,
           headers: {
@@ -500,37 +936,61 @@
           body: payload ? JSON.stringify(payload) : undefined,
         });
         if (!res.ok) {
-          showStatus('Gagal menyimpan', false);
+          showStatus('Gagal menyimpan', 'error');
           throw new Error('HTTP ' + res.status);
         }
         const data = await res.json();
+        if (Array.isArray(data.rows)) {
+          otkRows = data.rows;
+          renderMatrix();
+        }
         if (data.stats) updateStats(data.stats);
-        showStatus(data.message || 'Tersimpan otomatis', false);
+        showStatus(data.message || 'Tersimpan otomatis', 'saved');
         return data;
       }
 
-      // 1. Live Search Filter
-      const searchInput = document.getElementById('otkSearchInput');
-      searchInput?.addEventListener('input', function () {
-        const q = (this.value || '').trim().toLowerCase();
-        const rows = tbody.querySelectorAll('tr.otk-row');
-        const mergedCells = tbody.querySelectorAll('td.otk-merged-cell');
+      // Initial render
+      renderMatrix();
 
-        if (!q) {
-          rows.forEach((tr) => tr.classList.remove('d-none'));
-          mergedCells.forEach((td) => td.classList.remove('d-none'));
-          return;
-        }
-
-        // Saat pencarian aktif, sembunyikan sementara kolom merged agar baris hasil tetap rapi
-        mergedCells.forEach((td) => td.classList.add('d-none'));
-        rows.forEach((tr) => {
-          const hay = tr.getAttribute('data-search') || '';
-          tr.classList.toggle('d-none', !hay.includes(q));
-        });
+      // 1. Live Search
+      document.getElementById('otkSearchInput')?.addEventListener('input', function () {
+        searchQuery = this.value || '';
+        renderMatrix();
       });
 
-      // 2. Tombol Upload SK OTK -> pindah ke tab Import OTK
+      // 2. Multi-Select Checkbox + Shift+Click Range
+      tbody.addEventListener('click', function (e) {
+        const cb = e.target.closest('.otk-row-check');
+        if (!cb) return;
+        const id = Number(cb.getAttribute('data-id'));
+        const idx = Number(cb.getAttribute('data-idx'));
+
+        if (e.shiftKey && lastCheckedIndex !== null) {
+          const checkboxes = Array.from(tbody.querySelectorAll('.otk-row-check'));
+          const start = Math.min(lastCheckedIndex, idx);
+          const end = Math.max(lastCheckedIndex, idx);
+          for (let i = start; i <= end; i++) {
+            const rowId = Number(checkboxes[i].getAttribute('data-id'));
+            if (cb.checked) selectedIds.add(rowId);
+            else selectedIds.delete(rowId);
+          }
+          renderMatrix();
+        } else {
+          if (cb.checked) selectedIds.add(id);
+          else selectedIds.delete(id);
+          cb.closest('tr.otk-row')?.classList.toggle('is-selected', cb.checked);
+          updateMultiSelectBar();
+        }
+        lastCheckedIndex = idx;
+      });
+
+      document.getElementById('btnOtkClearSelection')?.addEventListener('click', function () {
+        selectedIds.clear();
+        lastCheckedIndex = null;
+        renderMatrix();
+      });
+
+      // 3. Toolbar Actions (Zero-Refresh)
       document.getElementById('btnOtkGoImport')?.addEventListener('click', function () {
         const tabBtn = document.getElementById('tab-import-otk');
         if (tabBtn && window.bootstrap?.Tab) {
@@ -540,12 +1000,55 @@
         }
       });
 
-      // 3. Tombol Cetak
-      document.getElementById('btnOtkPrint')?.addEventListener('click', function () {
-        window.print();
+      document.getElementById('btnOtkPrint')?.addEventListener('click', () => window.print());
+
+      document.getElementById('btnOtkSyncRelations')?.addEventListener('click', async function () {
+        try {
+          await apiFetch(routes.syncRelations, 'POST', {});
+        } catch (_) {}
       });
 
-      // 4. Inline Edit Jabatan (Auto-Save saat blur / Enter)
+      document.getElementById('btnOtkReset')?.addEventListener('click', async function () {
+        if (!window.confirm('Reset struktur OTK kembali ke susunan standar dari plotting saat ini?')) return;
+        try {
+          selectedIds.clear();
+          await apiFetch(routes.reset, 'POST', {});
+        } catch (_) {}
+      });
+
+      // Modal Tambah Pengguna OTK via AJAX
+      document.getElementById('formTambahOtkRow')?.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const fd = new FormData(this);
+        try {
+          await apiFetch(routes.store, 'POST', {
+            section_key: fd.get('section_key'),
+            jabatan_label: fd.get('jabatan_label'),
+            user_id: fd.get('user_id') ? Number(fd.get('user_id')) : null,
+          });
+          this.reset();
+          const modalEl = document.getElementById('modalTambahOtkRow');
+          if (modalEl) window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        } catch (_) {}
+      });
+
+      // Modal Edit Judul via AJAX
+      document.getElementById('formEditOtkTitle')?.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const fd = new FormData(this);
+        try {
+          const data = await apiFetch(routes.titleUpdate, 'PATCH', {
+            judul: fd.get('judul'),
+            subjudul: fd.get('subjudul'),
+          });
+          document.getElementById('otkJudulDisplay').textContent = data.judul;
+          document.getElementById('otkSubjudulDisplay').textContent = data.subjudul;
+          const modalEl = document.getElementById('modalEditOtkTitle');
+          if (modalEl) window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        } catch (_) {}
+      });
+
+      // 4. Inline Edit Jabatan (Auto-Save Zero-Refresh)
       tbody.addEventListener('keydown', function (e) {
         const el = e.target.closest('.otk-inline-jabatan');
         if (!el) return;
@@ -561,7 +1064,7 @@
       tbody.addEventListener('focusout', async function (e) {
         const el = e.target.closest('.otk-inline-jabatan');
         if (!el) return;
-        const id = el.getAttribute('data-id');
+        const id = Number(el.getAttribute('data-id'));
         const original = (el.getAttribute('data-original') || '').trim();
         const nextVal = (el.textContent || '').trim();
         if (!nextVal) {
@@ -571,13 +1074,12 @@
         if (nextVal === original) return;
         try {
           await apiFetch(`${routes.updateBase}/${id}`, 'PATCH', { jabatan_label: nextVal });
-          el.setAttribute('data-original', nextVal);
         } catch (_) {
           el.textContent = original;
         }
       });
 
-      // 5. Klik Nama Pegawai -> Modal pilih pegawai (Auto-Save)
+      // 5. Klik Nama Pegawai -> Modal pilih pegawai (Auto-Save Zero-Refresh)
       const assignModalEl = document.getElementById('modalAssignOtkUser');
       const assignRowIdInput = document.getElementById('assignOtkRowId');
       const assignJabatanEl = document.getElementById('assignOtkJabatanLabel');
@@ -597,84 +1099,68 @@
       });
 
       document.getElementById('btnSaveAssignOtkUser')?.addEventListener('click', async function () {
-        const id = assignRowIdInput.value;
-        const uid = assignSelect.value || null;
+        const id = Number(assignRowIdInput.value);
+        const uid = assignSelect.value ? Number(assignSelect.value) : null;
         if (!id) return;
         try {
-          await apiFetch(`${routes.updateBase}/${id}`, 'PATCH', { user_id: uid ? Number(uid) : null });
-          const trigger = tbody.querySelector(`.otk-user-trigger[data-id="${id}"]`);
-          if (trigger) {
-            trigger.setAttribute('data-user-id', uid || '');
-            const selectedText = assignSelect.options[assignSelect.selectedIndex]?.text || '';
-            const nameSpan = trigger.querySelector('.otk-user-name');
-            if (nameSpan) {
-              if (uid) {
-                nameSpan.textContent = selectedText;
-                nameSpan.classList.remove('text-muted', 'fst-italic');
-              } else {
-                nameSpan.textContent = '— Belum diatur —';
-                nameSpan.classList.add('text-muted', 'fst-italic');
-              }
-            }
-          }
+          await apiFetch(`${routes.updateBase}/${id}`, 'PATCH', { user_id: uid });
           window.bootstrap.Modal.getOrCreateInstance(assignModalEl).hide();
         } catch (_) {}
       });
 
-      // 6. Tombol ↑ / ↓ / + / 🗑 (Auto-Save)
+      // 6. Tombol ↑ / ↓ / + / 🗑 (Auto-Save Zero-Refresh)
       tbody.addEventListener('click', async function (e) {
         const moveBtn = e.target.closest('.otk-btn-move');
         if (moveBtn) {
-          const id = moveBtn.getAttribute('data-id');
+          const id = Number(moveBtn.getAttribute('data-id'));
           const dir = moveBtn.getAttribute('data-dir');
           try {
-            const res = await apiFetch(`${routes.updateBase}/${id}/move`, 'POST', { direction: dir });
-            if (res.ok) window.location.href = @json(route('hak-akses.index', ['tab' => 'plotting']));
+            await apiFetch(`${routes.updateBase}/${id}/move`, 'POST', { direction: dir });
           } catch (_) {}
           return;
         }
 
         const insertBtn = e.target.closest('.otk-btn-insert');
         if (insertBtn) {
-          const afterId = insertBtn.getAttribute('data-id');
+          const afterId = Number(insertBtn.getAttribute('data-id'));
           try {
-            await apiFetch(routes.store, 'POST', { after_id: Number(afterId), jabatan_label: 'Jabatan Baru' });
-            window.location.href = @json(route('hak-akses.index', ['tab' => 'plotting']));
+            const data = await apiFetch(routes.store, 'POST', { after_id: afterId, jabatan_label: 'Jabatan Baru' });
+            if (data.id) renderMatrix(data.id);
           } catch (_) {}
           return;
         }
 
         const delBtn = e.target.closest('.otk-btn-delete');
         if (delBtn) {
-          const id = delBtn.getAttribute('data-id');
+          const id = Number(delBtn.getAttribute('data-id'));
           const label = delBtn.getAttribute('data-label') || 'baris ini';
           if (!window.confirm(`Hapus posisi "${label}" dari daftar OTK?`)) return;
+          selectedIds.delete(id);
           try {
             await apiFetch(`${routes.updateBase}/${id}`, 'DELETE');
-            window.location.href = @json(route('hak-akses.index', ['tab' => 'plotting']));
           } catch (_) {}
         }
       });
 
-      // 7. Drag & Drop Baris + Auto-Scroll Halus + Auto-Save
-      let draggedRow = null;
+      // 7. Single & Multi-Row Drag & Drop + Smooth Auto-Scroll + Zero-Refresh Auto-Save
+      let draggedIds = [];
       let autoScrollRaf = null;
       let lastPointerY = 0;
 
       function startAutoScrollLoop() {
         if (autoScrollRaf) return;
         const step = () => {
-          if (!draggedRow) {
+          if (draggedIds.length === 0) {
             autoScrollRaf = null;
             return;
           }
           const edge = 95;
           const vh = window.innerHeight;
           if (lastPointerY < edge) {
-            const intensity = Math.max(4, Math.round(((edge - lastPointerY) / edge) * 20));
+            const intensity = Math.max(4, Math.round(((edge - lastPointerY) / edge) * 22));
             window.scrollBy(0, -intensity);
           } else if (lastPointerY > vh - edge) {
-            const intensity = Math.max(4, Math.round(((lastPointerY - (vh - edge)) / edge) * 20));
+            const intensity = Math.max(4, Math.round(((lastPointerY - (vh - edge)) / edge) * 22));
             window.scrollBy(0, intensity);
           }
           autoScrollRaf = requestAnimationFrame(step);
@@ -694,80 +1180,118 @@
           e.preventDefault();
           return;
         }
-        draggedRow = tr;
-        tr.classList.add('is-dragging');
+        const startId = Number(tr.getAttribute('data-id'));
+        if (selectedIds.has(startId) && selectedIds.size > 1) {
+          // Pertahankan urutan sesuai tampilan tabel
+          draggedIds = otkRows.filter((r) => selectedIds.has(r.id)).map((r) => r.id);
+        } else {
+          draggedIds = [startId];
+        }
+
+        draggedIds.forEach((id) => {
+          tbody.querySelector(`tr.otk-row[data-id="${id}"]`)?.classList.add('is-dragging');
+        });
+
         e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', tr.getAttribute('data-id') || '');
+        e.dataTransfer.setData('text/plain', draggedIds.join(','));
+
+        if (draggedIds.length > 1) {
+          const ghost = document.createElement('div');
+          ghost.textContent = `Memindahkan ${draggedIds.length} posisi OTK`;
+          ghost.style.cssText = 'position:fixed;top:-9999px;padding:6px 12px;background:#1e3a8a;color:#fff;font-size:12px;font-weight:600;border-radius:6px;';
+          document.body.appendChild(ghost);
+          e.dataTransfer.setDragImage(ghost, 12, 12);
+          setTimeout(() => ghost.remove(), 0);
+        }
+
         startAutoScrollLoop();
       });
 
       tbody.addEventListener('dragover', function (e) {
-        if (!draggedRow) return;
+        if (draggedIds.length === 0) return;
         e.preventDefault();
         lastPointerY = e.clientY;
         const target = e.target.closest('tr.otk-row');
         tbody.querySelectorAll('tr.otk-row.is-drop-before, tr.otk-row.is-drop-after').forEach((r) => {
           r.classList.remove('is-drop-before', 'is-drop-after');
         });
-        if (!target || target === draggedRow) return;
+        if (!target) return;
+        const targetId = Number(target.getAttribute('data-id'));
+        if (draggedIds.includes(targetId)) return;
         const rect = target.getBoundingClientRect();
         const isAfter = e.clientY > rect.top + rect.height / 2;
         target.classList.add(isAfter ? 'is-drop-after' : 'is-drop-before');
       });
 
       tbody.addEventListener('drop', async function (e) {
-        if (!draggedRow) return;
+        if (draggedIds.length === 0) return;
         e.preventDefault();
         const target = e.target.closest('tr.otk-row');
-        if (!target || target === draggedRow) return;
+        if (!target) return;
+
+        const targetId = Number(target.getAttribute('data-id'));
+        if (draggedIds.includes(targetId)) return;
 
         const rect = target.getBoundingClientRect();
         const isAfter = e.clientY > rect.top + rect.height / 2;
-        if (isAfter) {
-          target.after(draggedRow);
-        } else {
-          target.before(draggedRow);
-        }
 
-        // Ambil urutan ID terbaru & metadata section tujuan
-        const orderedIds = Array.from(tbody.querySelectorAll('tr.otk-row'))
-          .map((r) => Number(r.getAttribute('data-id')))
-          .filter((n) => n > 0);
+        const targetRow = otkRows.find((r) => r.id === targetId);
+        if (!targetRow) return;
 
+        const draggedSet = new Set(draggedIds);
+        const movingRows = otkRows.filter((r) => draggedSet.has(r.id)).map((r) => ({
+          ...r,
+          group_no: targetRow.group_no,
+          unit_label: targetRow.unit_label,
+          tanggung_jawab: targetRow.tanggung_jawab,
+          koordinasi: targetRow.koordinasi,
+          unsur_pelaksana: targetRow.unsur_pelaksana,
+        }));
+        const remainingRows = otkRows.filter((r) => !draggedSet.has(r.id));
+        const insertIdx = remainingRows.findIndex((r) => r.id === targetId) + (isAfter ? 1 : 0);
+        remainingRows.splice(insertIdx, 0, ...movingRows);
+
+        // Optimistic zero-refresh re-render dengan rowspan bersih
+        otkRows = remainingRows;
+        const movedIdsCopy = [...draggedIds];
+        draggedIds = [];
+        renderMatrix();
+
+        const orderedIds = otkRows.map((r) => r.id);
         const movedMeta = {
-          id: Number(draggedRow.getAttribute('data-id')),
-          group_no: Number(target.getAttribute('data-group-no')),
-          unit_label: target.getAttribute('data-unit-label') || '',
-          tanggung_jawab: target.getAttribute('data-tanggung-jawab') || '',
-          koordinasi: target.getAttribute('data-koordinasi') || '',
-          unsur_pelaksana: target.getAttribute('data-unsur-pelaksana') || '',
+          id: movedIdsCopy[0],
+          group_no: targetRow.group_no,
+          unit_label: targetRow.unit_label,
+          tanggung_jawab: targetRow.tanggung_jawab,
+          koordinasi: targetRow.koordinasi,
+          unsur_pelaksana: targetRow.unsur_pelaksana,
         };
 
         try {
-          await apiFetch(routes.reorder, 'POST', { ordered_ids: orderedIds, moved: movedMeta });
-          window.location.href = @json(route('hak-akses.index', ['tab' => 'plotting']));
+          await apiFetch(routes.reorder, 'POST', {
+            ordered_ids: orderedIds,
+            moved_ids: movedIdsCopy,
+            moved: movedMeta,
+          });
         } catch (_) {}
       });
 
       tbody.addEventListener('dragend', function () {
-        if (draggedRow) {
-          draggedRow.classList.remove('is-dragging');
-          draggedRow.setAttribute('draggable', 'false');
-        }
-        draggedRow = null;
-        tbody.querySelectorAll('tr.otk-row.is-drop-before, tr.otk-row.is-drop-after').forEach((r) => {
-          r.classList.remove('is-drop-before', 'is-drop-after');
+        draggedIds = [];
+        tbody.querySelectorAll('tr.otk-row').forEach((r) => {
+          r.classList.remove('is-dragging', 'is-drop-before', 'is-drop-after');
+          r.setAttribute('draggable', 'false');
         });
       });
 
-      // 8. Drag-to-Scroll Horizontal pada Tabel (tanpa mengganggu klik / drag baris)
+      // 8. Drag-to-Scroll Horizontal pada Tabel
       if (scrollWrap) {
         let isPanning = false;
         let panStartX = 0;
         let panScrollLeft = 0;
 
         scrollWrap.addEventListener('mousedown', function (e) {
-          if (e.target.closest('.otk-drag-handle, .otk-inline-jabatan, .otk-user-trigger, button, input, select, a')) {
+          if (e.target.closest('.otk-drag-handle, .otk-row-check, .otk-inline-jabatan, .otk-user-trigger, button, input, select, a')) {
             return;
           }
           if (scrollWrap.scrollWidth <= scrollWrap.clientWidth) return;

@@ -25,7 +25,7 @@ class HakAksesController extends Controller
     public function index(RoleDataTable $dataTable, OtkPenempatanService $otkService)
     {
         $otkService->ensureInitialized();
-        $otkMatrix = $otkService->buildMatrixData();
+        $otkMatrix = $otkService->serializeRows();
         $otkSetting = OtkSetting::current();
         $otkPresets = $otkService->sectionPresets();
 

@@ -34,9 +34,9 @@ class OtkPenempatanTest extends TestCase
         $this->get(route('hak-akses.index', ['tab' => 'plotting']))
             ->assertOk()
             ->assertSee('NAMA-NAMA PENEMPATAN ORGANISASI DAN TATA KERJA (OTK)')
-            ->assertSee('Tambahkan Pengguna OTK')
-            ->assertSee('Upload SK OTK &amp; Sinkronkan', false)
-            ->assertSee('Sinkronkan Relasi Standar')
+            ->assertSee('Tambah Pengguna OTK')
+            ->assertSee('Upload SK OTK')
+            ->assertSee('Sinkronkan Relasi')
             ->assertSee('Reset OTK')
             ->assertSee('JABATAN UIS');
     }
@@ -82,22 +82,36 @@ class OtkPenempatanTest extends TestCase
             ->assertJsonPath('ok', true);
         $this->assertSame('Wakil Rektor I Bidang Akademik', $row2->refresh()->jabatan_label);
 
-        // Drag & drop reorder
+        // Multi-row drag & drop reorder (memindahkan 2 baris sekaligus ke bagian lain)
+        $row3 = OtkPenempatan::create([
+            'group_no' => 1,
+            'unit_label' => 'REKTORAT UIS',
+            'koordinasi' => 'WAKIL REKTOR II',
+            'unsur_pelaksana' => 'UPT TEKNIK INFORMASI DAN KOMUNIKASI',
+            'jabatan_label' => 'Programmer',
+            'urutan' => 3,
+        ]);
+
         $this->postJson(route('hak-akses.otk.reorder'), [
-            'ordered_ids' => [$row2->id, $row1->id],
+            'ordered_ids' => [$row3->id, $row2->id, $row1->id],
+            'moved_ids' => [$row2->id, $row1->id],
             'moved' => [
                 'id' => $row2->id,
                 'group_no' => 1,
-                'unit_label' => 'PIMPINAN UNIVERSITAS IBNU SINA (UIS)',
+                'unit_label' => 'REKTORAT UIS',
                 'tanggung_jawab' => '',
-                'koordinasi' => '',
-                'unsur_pelaksana' => '',
+                'koordinasi' => 'WAKIL REKTOR II',
+                'unsur_pelaksana' => 'UPT TEKNIK INFORMASI DAN KOMUNIKASI',
             ],
         ])
             ->assertOk()
-            ->assertJsonPath('ok', true);
-        $this->assertSame(1, $row2->refresh()->urutan);
-        $this->assertSame(2, $row1->refresh()->urutan);
+            ->assertJsonPath('ok', true)
+            ->assertJsonCount(3, 'rows');
+        $this->assertSame(1, $row3->refresh()->urutan);
+        $this->assertSame(2, $row2->refresh()->urutan);
+        $this->assertSame(3, $row1->refresh()->urutan);
+        $this->assertSame('UPT TEKNIK INFORMASI DAN KOMUNIKASI', $row2->unsur_pelaksana);
+        $this->assertSame('UPT TEKNIK INFORMASI DAN KOMUNIKASI', $row1->unsur_pelaksana);
 
         // Insert row after
         $this->postJson(route('hak-akses.otk.rows.store'), [

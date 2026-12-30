@@ -1,218 +1,109 @@
-<div class="otk-sheet-card card border-0 shadow-sm" id="otkMatrixWrapper">
-  <div class="card-body p-3 p-md-4">
-    <!-- Judul OTK -->
-    <div class="otk-header-bar position-relative text-center mb-3">
-      <h5 class="fw-bold text-uppercase mb-1 otk-title-text" id="otkJudulDisplay">{{ $otkSetting->judul }}</h5>
-      <div class="fw-bold text-uppercase text-dark otk-subtitle-text" id="otkSubjudulDisplay">{{ $otkSetting->subjudul }}</div>
+<div class="otk-sheet-card" id="otkMatrixWrapper">
+  <!-- Header Judul Resmi -->
+  <div class="otk-sheet-header">
+    <div class="otk-header-center">
+      <h5 class="otk-title-text mb-1" id="otkJudulDisplay">{{ $otkSetting->judul }}</h5>
+      <div class="otk-subtitle-text" id="otkSubjudulDisplay">{{ $otkSetting->subjudul }}</div>
+    </div>
+    <div class="otk-header-right no-print">
+      <span id="otkAutoSaveBadge" class="otk-save-indicator d-none" aria-live="polite">
+        <i class="bi bi-check2-circle"></i>
+        <span>Tersimpan otomatis</span>
+      </span>
       <button type="button"
-        class="btn btn-sm btn-light border otk-edit-title-btn no-print"
+        class="otk-icon-btn"
         data-bs-toggle="modal"
         data-bs-target="#modalEditOtkTitle"
-        title="Ubah Judul & Periode OTK">
+        title="Ubah Judul &amp; Periode OTK">
         <i class="bi bi-pencil-square"></i>
       </button>
     </div>
+  </div>
 
-    <!-- Pencarian & Status Auto-save -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 no-print">
-      <div class="position-relative flex-grow-1" style="max-width: 460px;">
-        <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted" style="font-size: 13px;"></i>
+  <!-- Toolbar 2 Kolom (Kiri: Pencarian & Tambah/Import | Kanan: Sinkronisasi, Reset & Cetak) -->
+  <div class="otk-toolbar-split no-print">
+    <div class="otk-toolbar-left">
+      <div class="otk-search-box">
+        <i class="bi bi-search otk-search-icon"></i>
         <input type="text"
           id="otkSearchInput"
-          class="form-control form-control-sm ps-5"
+          class="otk-search-input"
           placeholder="Cari unit, jabatan, nama, atau atasan..."
           autocomplete="off">
       </div>
-      <div class="d-flex align-items-center gap-2">
-        <span id="otkAutoSaveBadge" class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-2 d-none" style="font-size: 11px;">
-          <i class="bi bi-check2-circle me-1"></i><span>Tersimpan otomatis</span>
-        </span>
-      </div>
+      <button type="button" class="otk-btn otk-btn-primary" data-bs-toggle="modal" data-bs-target="#modalTambahOtkRow">
+        <i class="bi bi-person-plus"></i>
+        <span>Tambah Pengguna OTK</span>
+      </button>
+      <button type="button" class="otk-btn otk-btn-emerald" id="btnOtkGoImport">
+        <i class="bi bi-file-earmark-arrow-up"></i>
+        <span>Upload SK OTK</span>
+      </button>
     </div>
 
-    <!-- Toolbar 5 Tombol (Gaya SIM Kinerja) -->
-    <div class="row g-2 mb-3 no-print otk-toolbar">
-      <div class="col-12 col-sm-6 col-lg">
-        <button type="button" class="btn btn-outline-primary btn-sm w-100 fw-semibold py-2" data-bs-toggle="modal" data-bs-target="#modalTambahOtkRow">
-          <i class="bi bi-person-plus me-1"></i> Tambahkan Pengguna OTK
-        </button>
-      </div>
-      <div class="col-12 col-sm-6 col-lg">
-        <button type="button" class="btn btn-sm w-100 fw-semibold py-2 text-white" style="background-color: #0b5d3b; border-color: #0b5d3b;" id="btnOtkGoImport">
-          <i class="bi bi-file-earmark-arrow-up me-1"></i> Upload SK OTK &amp; Sinkronkan
-        </button>
-      </div>
-      <div class="col-12 col-sm-6 col-lg">
-        <form action="{{ route('hak-akses.otk.sync-relations') }}" method="POST" class="m-0">
-          @csrf
-          <button type="submit" class="btn btn-sm w-100 fw-semibold py-2 text-white" style="background-color: #0f766e; border-color: #0f766e;">
-            <i class="bi bi-arrow-repeat me-1"></i> Sinkronkan Relasi Standar
-          </button>
-        </form>
-      </div>
-      <div class="col-6 col-lg-auto">
-        <form action="{{ route('hak-akses.otk.reset') }}" method="POST" class="m-0" data-confirm="Reset struktur OTK kembali ke susunan standar dari plotting saat ini?" data-confirm-title="Konfirmasi Reset OTK" data-confirm-btn="Ya, Reset OTK" data-confirm-type="danger">
-          @csrf
-          <button type="submit" class="btn btn-outline-danger btn-sm w-100 fw-semibold py-2 px-3">
-            <i class="bi bi-trash3 me-1"></i> Reset OTK
-          </button>
-        </form>
-      </div>
-      <div class="col-6 col-lg-auto">
-        <button type="button" class="btn btn-outline-secondary btn-sm w-100 fw-semibold py-2 px-3" id="btnOtkPrint">
-          <i class="bi bi-printer me-1"></i> Cetak
-        </button>
-      </div>
+    <div class="otk-toolbar-right">
+      <button type="button" class="otk-btn otk-btn-outline-teal" id="btnOtkSyncRelations">
+        <i class="bi bi-arrow-repeat"></i>
+        <span>Sinkronkan Relasi</span>
+      </button>
+      <button type="button" class="otk-btn otk-btn-outline-danger" id="btnOtkReset">
+        <i class="bi bi-arrow-counterclockwise"></i>
+        <span>Reset OTK</span>
+      </button>
+      <button type="button" class="otk-btn otk-btn-outline-slate" id="btnOtkPrint">
+        <i class="bi bi-printer"></i>
+        <span>Cetak</span>
+      </button>
     </div>
+  </div>
 
-    <!-- Tabel Matriks OTK -->
-    <div class="table-responsive otk-table-scroll-wrap" id="otkTableScrollWrap">
-      <table class="table table-bordered align-middle mb-0 otk-matrix-table" id="otkMatrixTable">
-        <thead>
-          <tr>
-            <th class="text-center" style="width: 44px;">NO.</th>
-            <th class="text-center" style="width: 155px;">UNIT</th>
-            <th class="text-center" style="width: 120px;">TANGGUNG JAWAB REKTOR</th>
-            <th class="text-center" style="width: 145px;">KOORDINASI MELALUI WAKIL REKTOR</th>
-            <th class="text-center" style="width: 175px;">UNSUR PELAKSANA</th>
-            <th class="text-center" style="width: 245px;">JABATAN UIS</th>
-            <th class="text-center" style="min-width: 270px;">NAMA</th>
-          </tr>
-        </thead>
-        <tbody id="otkMatrixBody">
-          @forelse ($otkMatrix['rows'] as $entry)
-            @php
-              /** @var \App\Models\OtkPenempatan $row */
-              $row = $entry['model'];
-              $searchHaystack = mb_strtolower(implode(' ', array_filter([
-                  $row->unit_label,
-                  $row->tanggung_jawab,
-                  $row->koordinasi,
-                  $row->unsur_pelaksana,
-                  $row->jabatan_label,
-                  $row->user?->name,
-                  $row->user?->username,
-                  $row->atasan?->name,
-              ])));
-            @endphp
-            <tr class="otk-row"
-              data-id="{{ $row->id }}"
-              data-group-no="{{ $row->group_no }}"
-              data-unit-label="{{ $row->unit_label }}"
-              data-tanggung-jawab="{{ $row->tanggung_jawab ?? '' }}"
-              data-koordinasi="{{ $row->koordinasi ?? '' }}"
-              data-unsur-pelaksana="{{ $row->unsur_pelaksana ?? '' }}"
-              data-search="{{ $searchHaystack }}"
-              draggable="false">
-
-              @if ($entry['no_span'] > 0)
-                <td class="otk-merged-cell text-center fw-bold" rowspan="{{ $entry['no_span'] }}" data-merge-col="no">
-                  {{ $row->group_no }}
-                </td>
-              @endif
-
-              @if ($entry['unit_span'] > 0)
-                <td class="otk-merged-cell fw-bold text-uppercase" rowspan="{{ $entry['unit_span'] }}" data-merge-col="unit">
-                  {{ $row->unit_label }}
-                </td>
-              @endif
-
-              @if ($entry['tj_span'] > 0)
-                <td class="otk-merged-cell text-center fw-bold text-uppercase" rowspan="{{ $entry['tj_span'] }}" data-merge-col="tj">
-                  {{ $row->tanggung_jawab ?? '' }}
-                </td>
-              @endif
-
-              @if ($entry['koord_span'] > 0)
-                <td class="otk-merged-cell text-center fw-bold text-uppercase" rowspan="{{ $entry['koord_span'] }}" data-merge-col="koord">
-                  {{ $row->koordinasi ?? '' }}
-                </td>
-              @endif
-
-              @if ($entry['unsur_span'] > 0)
-                <td class="otk-merged-cell text-center fw-bold text-uppercase" rowspan="{{ $entry['unsur_span'] }}" data-merge-col="unsur">
-                  {{ $row->unsur_pelaksana ?? '' }}
-                </td>
-              @endif
-
-              <!-- Kolom Jabatan UIS (Inline Edit + Auto-Save) -->
-              <td class="otk-jabatan-cell">
-                <div class="otk-inline-jabatan"
-                  contenteditable="true"
-                  spellcheck="false"
-                  data-id="{{ $row->id }}"
-                  data-original="{{ $row->jabatan_label }}"
-                  title="Klik untuk mengubah nama jabatan (tersimpan otomatis)">{{ $row->jabatan_label }}</div>
-              </td>
-
-              <!-- Kolom Nama + Drag Handle + Aksi Baris -->
-              <td class="otk-nama-cell">
-                <div class="d-flex align-items-center justify-content-between gap-2">
-                  <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
-                    <span class="otk-drag-handle no-print" title="Tarik untuk memindahkan posisi (otomatis scroll &amp; simpan)">
-                      <i class="bi bi-grip-vertical"></i>
-                    </span>
-                    <button type="button"
-                      class="otk-user-trigger text-start text-truncate"
-                      data-id="{{ $row->id }}"
-                      data-user-id="{{ $row->user_id ?? '' }}"
-                      data-jabatan="{{ $row->jabatan_label }}"
-                      title="{{ $row->atasan ? 'Atasan langsung: ' . $row->atasan->name . ' — Klik untuk ganti pegawai' : 'Klik untuk pilih / ganti pegawai' }}">
-                      @if ($row->user)
-                        <span class="otk-user-name">{{ $row->user->name }}</span>
-                      @else
-                        <span class="otk-user-name text-muted fst-italic">— Belum diatur —</span>
-                      @endif
-                    </button>
-                  </div>
-
-                  <div class="otk-row-actions d-inline-flex align-items-center gap-1 flex-shrink-0 no-print">
-                    <button type="button" class="otk-mini-btn otk-btn-move" data-id="{{ $row->id }}" data-dir="up" title="Pindah ke atas">
-                      <i class="bi bi-arrow-up"></i>
-                    </button>
-                    <button type="button" class="otk-mini-btn otk-btn-move" data-id="{{ $row->id }}" data-dir="down" title="Pindah ke bawah">
-                      <i class="bi bi-arrow-down"></i>
-                    </button>
-                    <button type="button" class="otk-mini-btn otk-btn-insert" data-id="{{ $row->id }}" title="Tambah baris jabatan di bawahnya">
-                      <i class="bi bi-plus-lg"></i>
-                    </button>
-                    <button type="button" class="otk-mini-btn otk-mini-btn-danger otk-btn-delete" data-id="{{ $row->id }}" data-label="{{ $row->jabatan_label }}" title="Hapus baris">
-                      <i class="bi bi-trash3"></i>
-                    </button>
-                  </div>
-                </div>
-              </td>
-            </tr>
-          @empty
-            <tr>
-              <td colspan="7" class="text-center py-4 text-muted">
-                Belum ada data penempatan OTK. Klik <strong>Reset OTK</strong> atau <strong>Tambahkan Pengguna OTK</strong> untuk memulai.
-              </td>
-            </tr>
-          @endforelse
-        </tbody>
-      </table>
+  <!-- Bar Seleksi Multi-Drag (tampil saat >= 1 baris dicentang) -->
+  <div id="otkMultiSelectBar" class="otk-multiselect-bar d-none no-print">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-layers text-primary"></i>
+      <span><strong id="otkSelectedCount">0</strong> posisi dipilih — tarik ikon <i class="bi bi-grip-vertical"></i> pada salah satu baris terpilih untuk memindahkan sekaligus.</span>
     </div>
+    <button type="button" class="otk-btn-link" id="btnOtkClearSelection">Batal pilihan</button>
+  </div>
 
-    <!-- Footer Statistik -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top small text-muted otk-footer-stats">
-      <div class="d-flex flex-wrap align-items-center gap-3">
-        <span><i class="bi bi-people me-1 text-primary"></i><strong id="otkStatAktif">{{ $otkMatrix['stats']['aktif'] }}</strong> akun aktif</span>
-        <span><i class="bi bi-diagram-3 me-1 text-success"></i><strong id="otkStatAtasan">{{ $otkMatrix['stats']['atasan'] }}</strong> memiliki atasan langsung</span>
-        <span><i class="bi bi-exclamation-circle me-1 text-warning"></i><strong id="otkStatBelum">{{ $otkMatrix['stats']['belum'] }}</strong> belum diatur</span>
-      </div>
-      <div class="no-print" style="font-size: 11px;">
-        <i class="bi bi-info-circle me-1"></i>Tarik ikon <i class="bi bi-grip-vertical"></i> untuk drag &amp; drop (auto-scroll), klik jabatan/nama untuk edit &amp; simpan otomatis.
-      </div>
+  <!-- Tabel Matriks OTK (7 Kolom dengan Rowspan Dinamis & Zero-Refresh) -->
+  <div class="table-responsive otk-table-scroll-wrap" id="otkTableScrollWrap">
+    <table class="table table-bordered align-middle mb-0 otk-matrix-table" id="otkMatrixTable">
+      <thead>
+        <tr>
+          <th class="text-center" style="width: 44px;">NO.</th>
+          <th class="text-center" style="width: 155px;">UNIT</th>
+          <th class="text-center" style="width: 120px;">TANGGUNG JAWAB REKTOR</th>
+          <th class="text-center" style="width: 145px;">KOORDINASI MELALUI WAKIL REKTOR</th>
+          <th class="text-center" style="width: 175px;">UNSUR PELAKSANA</th>
+          <th class="text-center" style="width: 245px;">JABATAN UIS</th>
+          <th class="text-center" style="min-width: 295px;">NAMA</th>
+        </tr>
+      </thead>
+      <tbody id="otkMatrixBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Footer Statistik -->
+  <div class="otk-footer-bar">
+    <div class="otk-footer-metrics">
+      <span><i class="bi bi-people text-primary me-1"></i><strong id="otkStatAktif">{{ $otkMatrix['stats']['aktif'] }}</strong> akun aktif</span>
+      <span class="otk-metric-sep">•</span>
+      <span><i class="bi bi-diagram-3 text-success me-1"></i><strong id="otkStatAtasan">{{ $otkMatrix['stats']['atasan'] }}</strong> memiliki atasan langsung</span>
+      <span class="otk-metric-sep">•</span>
+      <span><i class="bi bi-exclamation-circle text-warning me-1"></i><strong id="otkStatBelum">{{ $otkMatrix['stats']['belum'] }}</strong> belum diatur</span>
+    </div>
+    <div class="otk-footer-hint no-print">
+      Centang beberapa baris untuk drag sekaligus • Perubahan tersimpan otomatis tanpa reload
     </div>
   </div>
 </div>
 
-<!-- Modal Tambah Pengguna OTK -->
+<!-- Modal Tambah Pengguna OTK (AJAX Zero-Refresh) -->
 <div class="modal fade" id="modalTambahOtkRow" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <form action="{{ route('hak-akses.otk.rows.store') }}" method="POST" id="formTambahOtkRow">
+      <form id="formTambahOtkRow" action="{{ route('hak-akses.otk.rows.store') }}" method="POST">
         @csrf
         <div class="modal-header">
           <h5 class="modal-title fw-bold">Tambahkan Pengguna OTK</h5>
@@ -278,7 +169,7 @@
   </div>
 </div>
 
-<!-- Modal Edit Judul & Periode OTK -->
+<!-- Modal Edit Judul & Periode OTK (AJAX Zero-Refresh) -->
 <div class="modal fade" id="modalEditOtkTitle" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">

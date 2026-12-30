@@ -453,25 +453,73 @@ class OtkPenempatanService
     }
 
     /**
-     * Reorder baris hasil drag-and-drop dan auto-save.
+     * Format daftar baris OTK menjadi array JSON siap-render di frontend.
+     *
+     * @return array{rows: array<int, array<string, mixed>>, stats: array{aktif: int, atasan: int, belum: int}}
+     */
+    public function serializeRows(): array
+    {
+        $items = OtkPenempatan::query()
+            ->with(['user:id,name,username', 'atasan:id,name'])
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get()
+            ->values();
+
+        $rows = $items->map(fn (OtkPenempatan $r): array => [
+            'id' => $r->id,
+            'group_no' => $r->group_no,
+            'unit_label' => $r->unit_label,
+            'tanggung_jawab' => $r->tanggung_jawab ?? '',
+            'koordinasi' => $r->koordinasi ?? '',
+            'unsur_pelaksana' => $r->unsur_pelaksana ?? '',
+            'jabatan_label' => $r->jabatan_label,
+            'user_id' => $r->user_id,
+            'user_name' => $r->user?->name ?? '',
+            'user_username' => $r->user?->username ?? '',
+            'atasan_name' => $r->atasan?->name ?? '',
+            'urutan' => $r->urutan,
+        ])->all();
+
+        $aktif = $items->filter(fn (OtkPenempatan $r): bool => $r->user_id !== null)->count();
+        $atasan = $items->filter(fn (OtkPenempatan $r): bool => $r->atasan_user_id !== null)->count();
+        $belum = $items->filter(fn (OtkPenempatan $r): bool => $r->user_id === null)->count();
+
+        return [
+            'rows' => $rows,
+            'stats' => [
+                'aktif' => $aktif,
+                'atasan' => $atasan,
+                'belum' => $belum,
+            ],
+        ];
+    }
+
+    /**
+     * Reorder satu atau banyak baris hasil drag-and-drop dan auto-save.
      *
      * @param  array<int, int>  $orderedIds
      * @param  array<string, mixed>|null  $movedMeta
+     * @param  array<int, int>  $movedIds
      */
-    public function reorder(array $orderedIds, ?array $movedMeta = null): void
+    public function reorder(array $orderedIds, ?array $movedMeta = null, array $movedIds = []): void
     {
-        DB::transaction(function () use ($orderedIds, $movedMeta): void {
-            if ($movedMeta !== null && ! empty($movedMeta['id'])) {
-                $moved = OtkPenempatan::query()->find((int) $movedMeta['id']);
-                if ($moved) {
-                    $moved->update([
-                        'group_no' => (int) ($movedMeta['group_no'] ?? $moved->group_no),
-                        'unit_label' => (string) ($movedMeta['unit_label'] ?? $moved->unit_label),
-                        'tanggung_jawab' => $movedMeta['tanggung_jawab'] !== '' ? $movedMeta['tanggung_jawab'] : null,
-                        'koordinasi' => $movedMeta['koordinasi'] !== '' ? $movedMeta['koordinasi'] : null,
-                        'unsur_pelaksana' => $movedMeta['unsur_pelaksana'] !== '' ? $movedMeta['unsur_pelaksana'] : null,
+        DB::transaction(function () use ($orderedIds, $movedMeta, $movedIds): void {
+            $idsToUpdateMeta = array_values(array_unique(array_filter(array_map('intval', $movedIds))));
+            if ($idsToUpdateMeta === [] && $movedMeta !== null && ! empty($movedMeta['id'])) {
+                $idsToUpdateMeta = [(int) $movedMeta['id']];
+            }
+
+            if ($movedMeta !== null && $idsToUpdateMeta !== []) {
+                OtkPenempatan::query()
+                    ->whereIn('id', $idsToUpdateMeta)
+                    ->update([
+                        'group_no' => (int) ($movedMeta['group_no'] ?? 1),
+                        'unit_label' => (string) ($movedMeta['unit_label'] ?? ''),
+                        'tanggung_jawab' => ($movedMeta['tanggung_jawab'] ?? '') !== '' ? $movedMeta['tanggung_jawab'] : null,
+                        'koordinasi' => ($movedMeta['koordinasi'] ?? '') !== '' ? $movedMeta['koordinasi'] : null,
+                        'unsur_pelaksana' => ($movedMeta['unsur_pelaksana'] ?? '') !== '' ? $movedMeta['unsur_pelaksana'] : null,
                     ]);
-                }
             }
 
             foreach (array_values($orderedIds) as $index => $id) {

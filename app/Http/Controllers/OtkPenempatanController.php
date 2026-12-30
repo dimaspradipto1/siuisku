@@ -81,10 +81,14 @@ class OtkPenempatanController extends Controller
         );
 
         if ($request->expectsJson()) {
+            $payload = $this->service->serializeRows();
+
             return response()->json([
                 'ok' => true,
-                'message' => 'Baris OTK berhasil ditambahkan.',
+                'message' => 'Baris OTK ditambahkan & tersimpan otomatis',
                 'id' => $row->id,
+                'rows' => $payload['rows'],
+                'stats' => $payload['stats'],
             ]);
         }
 
@@ -109,12 +113,13 @@ class OtkPenempatanController extends Controller
         $otkPenempatan->save();
 
         $this->service->syncStandardRelations(false);
-        $matrix = $this->service->buildMatrixData();
+        $payload = $this->service->serializeRows();
 
         return response()->json([
             'ok' => true,
             'message' => 'Tersimpan otomatis',
-            'stats' => $matrix['stats'],
+            'rows' => $payload['rows'],
+            'stats' => $payload['stats'],
         ]);
     }
 
@@ -133,12 +138,13 @@ class OtkPenempatanController extends Controller
         );
 
         if ($request->expectsJson()) {
-            $matrix = $this->service->buildMatrixData();
+            $payload = $this->service->serializeRows();
 
             return response()->json([
                 'ok' => true,
-                'message' => 'Baris OTK dihapus.',
-                'stats' => $matrix['stats'],
+                'message' => 'Baris OTK dihapus & tersimpan otomatis',
+                'rows' => $payload['rows'],
+                'stats' => $payload['stats'],
             ]);
         }
 
@@ -154,10 +160,13 @@ class OtkPenempatanController extends Controller
         ]);
 
         $moved = $this->service->moveRow($otkPenempatan, $validated['direction']);
+        $payload = $this->service->serializeRows();
 
         return response()->json([
             'ok' => $moved,
             'message' => $moved ? 'Urutan tersimpan otomatis' : 'Sudah di batas urutan',
+            'rows' => $payload['rows'],
+            'stats' => $payload['stats'],
         ]);
     }
 
@@ -166,6 +175,8 @@ class OtkPenempatanController extends Controller
         $validated = $request->validate([
             'ordered_ids' => ['required', 'array', 'min:1'],
             'ordered_ids.*' => ['integer', 'exists:otk_penempatans,id'],
+            'moved_ids' => ['nullable', 'array'],
+            'moved_ids.*' => ['integer', 'exists:otk_penempatans,id'],
             'moved' => ['nullable', 'array'],
             'moved.id' => ['nullable', 'integer', 'exists:otk_penempatans,id'],
             'moved.group_no' => ['nullable', 'integer'],
@@ -175,13 +186,18 @@ class OtkPenempatanController extends Controller
             'moved.unsur_pelaksana' => ['nullable', 'string', 'max:220'],
         ]);
 
-        $this->service->reorder($validated['ordered_ids'], $validated['moved'] ?? null);
-        $matrix = $this->service->buildMatrixData();
+        $this->service->reorder(
+            $validated['ordered_ids'],
+            $validated['moved'] ?? null,
+            $validated['moved_ids'] ?? [],
+        );
+        $payload = $this->service->serializeRows();
 
         return response()->json([
             'ok' => true,
             'message' => 'Urutan OTK tersimpan otomatis',
-            'stats' => $matrix['stats'],
+            'rows' => $payload['rows'],
+            'stats' => $payload['stats'],
         ]);
     }
 
@@ -200,7 +216,14 @@ class OtkPenempatanController extends Controller
         $msg = "Relasi standar OTK berhasil disinkronkan ({$result['with_supervisor']} dari {$result['total']} posisi memiliki atasan langsung).";
 
         if ($request->expectsJson()) {
-            return response()->json(['ok' => true, 'message' => $msg]);
+            $payload = $this->service->serializeRows();
+
+            return response()->json([
+                'ok' => true,
+                'message' => $msg,
+                'rows' => $payload['rows'],
+                'stats' => $payload['stats'],
+            ]);
         }
 
         return redirect()
@@ -223,7 +246,14 @@ class OtkPenempatanController extends Controller
         $msg = "Struktur OTK berhasil direset ke standar ({$count} posisi aktif).";
 
         if ($request->expectsJson()) {
-            return response()->json(['ok' => true, 'message' => $msg]);
+            $payload = $this->service->serializeRows();
+
+            return response()->json([
+                'ok' => true,
+                'message' => $msg,
+                'rows' => $payload['rows'],
+                'stats' => $payload['stats'],
+            ]);
         }
 
         return redirect()
