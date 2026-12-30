@@ -455,6 +455,14 @@
       vertical-align: middle;
       white-space: nowrap;
     }
+
+    @media (max-width: 767.98px) {
+      .pinj-filter-select,
+      .pinj-filter-select ~ a.btn {
+        width: 100% !important;
+        min-width: 100% !important;
+      }
+    }
   </style>
 @endpush
 

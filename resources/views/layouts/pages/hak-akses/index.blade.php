@@ -717,7 +717,10 @@
       .otk-header-right {
         grid-column: 2;
       }
-      .otk-search-box {
+      .otk-search-box,
+      .otk-toolbar-left,
+      .otk-toolbar-right,
+      .otk-toolbar-split .otk-btn {
         width: 100%;
       }
     }

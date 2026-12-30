@@ -303,6 +303,87 @@
             line-height: 1 !important;
             margin: 0 !important;
         }
+
+        /* Isolate DataTables horizontal scroll to ONLY the table (search & pagination stay fixed) */
+        .table-responsive:has(.dt-container) {
+            overflow-x: visible !important;
+        }
+        .dt-container .dt-layout-row.dt-layout-table {
+            display: block !important;
+            width: 100% !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+        .dt-container .dt-layout-row.dt-layout-table > .dt-layout-cell {
+            display: block !important;
+            width: 100% !important;
+        }
+
+        /* Responsive Mobile Polish: Full-width action buttons, filters & neat DataTables controls */
+        @media (max-width: 767.98px) {
+            .page-header .page-header-actions,
+            .page-header > .d-flex:last-child {
+                width: 100% !important;
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 0.5rem !important;
+            }
+            .page-header .page-header-actions > .btn,
+            .page-header .page-header-actions > a.btn,
+            .page-header .page-header-actions > form,
+            .page-header .page-header-actions > form .btn,
+            .page-header > .d-flex:last-child > .btn,
+            .page-header > .d-flex:last-child > a.btn,
+            .page-header > .d-flex:last-child > form,
+            .page-header > .d-flex:last-child > form .btn {
+                width: 100% !important;
+                justify-content: center !important;
+            }
+            .card-header > .d-flex.flex-wrap > .btn:not(.btn-action-icon),
+            .card-header > .d-flex.flex-wrap > a.btn:not(.btn-action-icon),
+            .card-header > .d-flex.flex-wrap > form,
+            .card-header > .d-flex.flex-wrap > form > .btn:not(.btn-action-icon) {
+                width: 100% !important;
+                justify-content: center !important;
+            }
+            .dt-container .dt-layout-row:not(.dt-layout-table) {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 0.5rem !important;
+            }
+            .dt-container .dt-layout-start,
+            .dt-container .dt-layout-end {
+                width: 100% !important;
+                margin: 0 !important;
+                text-align: left !important;
+            }
+            .dt-container .dt-search {
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 0.25rem !important;
+                width: 100% !important;
+            }
+            .dt-container .dt-search input,
+            .dt-container .dt-search .dt-input {
+                width: 100% !important;
+                margin-left: 0 !important;
+            }
+            .dt-container .dt-info {
+                text-align: center !important;
+            }
+            .dt-container .dt-paging {
+                display: flex !important;
+                justify-content: center !important;
+                width: 100% !important;
+            }
+            .dt-container .dt-paging nav,
+            .dt-container .dt-paging .pagination {
+                flex-wrap: wrap !important;
+                justify-content: center !important;
+                gap: 0.25rem !important;
+            }
+        }
     </style>
 
 </head>
