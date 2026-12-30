@@ -69,7 +69,7 @@
                       @endif
                     </td>
                     <td class="text-nowrap">
-                      <div class="fw-medium">{{ $item->mulai_potong_periode ?: '-' }}</div>
+                      <div class="fw-medium">{{ $item->mulaiPotongPeriodeLabel() }}</div>
                       <div class="text-muted" style="font-size: 10px;">Ajukan: {{ $item->tanggal_pinjam?->format('d/m/Y') ?: '-' }}</div>
                       @if ($item->komitmen_pembayaran)
                         <div class="text-muted" style="font-size: 10px;" title="{{ $item->komitmen_pembayaran }}">{{ str($item->komitmen_pembayaran)->limit(38) }}</div>

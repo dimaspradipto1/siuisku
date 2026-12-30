@@ -141,7 +141,7 @@
                     <td>
                       <div class="fw-semibold">{{ $item->jenisPinjaman?->nama ?: '-' }}</div>
                       <span class="badge bg-info-subtle text-info" style="font-size: 9.5px;">{{ $item->sumberPotongLabel() }}</span>
-                      <div class="text-muted mt-1" style="font-size: 10px;">Komitmen: <strong>{{ $item->mulai_potong_periode ?: '-' }}</strong> — {{ str($item->komitmen_pembayaran ?: $item->catatan ?: '-')->limit(50) }}</div>
+                      <div class="text-muted mt-1" style="font-size: 10px;">Komitmen: <strong>{{ $item->mulaiPotongPeriodeLabel() }}</strong> — {{ str($item->komitmen_pembayaran ?: $item->catatan ?: '-')->limit(50) }}</div>
                     </td>
                     <td class="text-end text-nowrap">Rp {{ number_format($item->pokok_pinjaman, 0, ',', '.') }}</td>
                     <td class="text-end text-nowrap">
@@ -217,7 +217,7 @@
               <div class="modal-body small">
                 <div class="mb-2"><strong>Pegawai:</strong> {{ $item->pegawai?->nama }} ({{ $item->pegawai?->displayUnitName() }})</div>
                 <div class="mb-2"><strong>Pinjaman:</strong> {{ $item->jenisPinjaman?->nama }} — Rp {{ number_format($item->pokok_pinjaman, 0, ',', '.') }} ({{ $item->tenor_bulan }} bln × Rp {{ number_format($item->cicilan_per_bulan, 0, ',', '.') }})</div>
-                <div class="mb-2"><strong>Sumber Potong:</strong> <span class="badge bg-info-subtle text-info">{{ $item->sumberPotongLabel() }}</span> | <strong>Mulai:</strong> {{ $item->mulai_potong_periode ?: '-' }}</div>
+                <div class="mb-2"><strong>Sumber Potong:</strong> <span class="badge bg-info-subtle text-info">{{ $item->sumberPotongLabel() }}</span> | <strong>Mulai:</strong> {{ $item->mulaiPotongPeriodeLabel() }}</div>
                 <div class="mb-2"><strong>Keperluan:</strong> {{ $item->catatan ?: '-' }}</div>
                 @if ($item->komitmen_pembayaran)
                   <div class="mb-2"><strong>Komitmen:</strong> {{ $item->komitmen_pembayaran }}</div>

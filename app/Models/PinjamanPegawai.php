@@ -40,6 +40,26 @@ class PinjamanPegawai extends Model
 {
     use DeletesStoredFiles;
 
+    public function mulaiPotongPeriodeLabel(string $fallback = '-'): string
+    {
+        $raw = trim((string) ($this->mulai_potong_periode ?? ''));
+        if ($raw === '') {
+            return $fallback;
+        }
+
+        if (preg_match('/^\d{4}-\d{2}$/', $raw) === 1) {
+            try {
+                return \Carbon\Carbon::createFromFormat('Y-m', $raw)
+                    ->locale('id')
+                    ->translatedFormat('F Y');
+            } catch (\Throwable) {
+                return $raw;
+            }
+        }
+
+        return $raw;
+    }
+
     /** @return array<int, string> */
     public function storedFileColumns(): array
     {

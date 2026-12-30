@@ -73,7 +73,7 @@
                       <span class="badge bg-info-subtle text-info" style="font-size: 10px;">{{ $item->sumberPotongLabel() }}</span>
                     </td>
                     <td class="text-nowrap">
-                      <div>{{ $item->mulai_potong_periode ?: 'Langsung' }}</div>
+                      <div>{{ $item->mulaiPotongPeriodeLabel('Langsung') }}</div>
                       <div class="small text-muted">Tgl: {{ $item->tanggal_pinjam?->format('d/m/Y') ?: '-' }}</div>
                     </td>
                     <td class="text-end text-nowrap">Rp {{ number_format($item->pokok_pinjaman, 0, ',', '.') }}</td>
