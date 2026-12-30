@@ -90,50 +90,80 @@ class OtkPenempatanService
             ],
             [
                 'key' => 'lppm',
-                'label' => '1. Rektorat — WR III — Lembaga Penelitian & Pengabdian Masyarakat (LPPM)',
+                'label' => '1. Rektorat — LPPM — Lembaga Penelitian & Pengabdian Masyarakat',
                 'group_no' => 1,
                 'unit_label' => 'REKTORAT UIS',
                 'tanggung_jawab' => null,
-                'koordinasi' => 'WAKIL REKTOR III',
+                'koordinasi' => 'LPPM',
                 'unsur_pelaksana' => 'LEMBAGA PENELITIAN DAN PENGABDIAN KEPADA MASYARAKAT',
                 'default_unit_kode' => 'LPPM',
             ],
             [
                 'key' => 'lpmi',
-                'label' => '1. Rektorat — WR III — Sistem Penjaminan Mutu Internal (LPMI)',
+                'label' => '1. Rektorat — LPMI — Sistem Penjaminan Mutu Internal',
                 'group_no' => 1,
                 'unit_label' => 'REKTORAT UIS',
                 'tanggung_jawab' => null,
-                'koordinasi' => 'WAKIL REKTOR III',
+                'koordinasi' => 'LPMI',
                 'unsur_pelaksana' => 'SISTEM PENJAMINAN MUTU INTERNAL',
                 'default_unit_kode' => 'LPMI',
             ],
             [
-                'key' => 'feb',
-                'label' => '2. Fakultas Ekonomi dan Bisnis (FEB)',
+                'key' => 'feb_pimpinan',
+                'label' => '2. Fakultas Ekonomi dan Bisnis — Tanggung Jawab ke Rektor (Dekanat)',
                 'group_no' => 2,
                 'unit_label' => 'FAKULTAS EKONOMI DAN BISNIS',
-                'tanggung_jawab' => 'TANGGUNG JAWAB REKTOR',
+                'tanggung_jawab' => null,
+                'koordinasi' => 'TANGGUNG JAWAB KE REKTOR',
+                'unsur_pelaksana' => 'PELAKSANA AKADEMIK',
+                'default_unit_kode' => 'FEB',
+            ],
+            [
+                'key' => 'feb',
+                'label' => '2. Fakultas Ekonomi dan Bisnis — Unsur Pelaksana Akademik',
+                'group_no' => 2,
+                'unit_label' => 'FAKULTAS EKONOMI DAN BISNIS',
+                'tanggung_jawab' => null,
                 'koordinasi' => 'KOORDINASI MELALUI WAKIL REKTOR I',
                 'unsur_pelaksana' => 'UNSUR PELAKSANA AKADEMIK',
                 'default_unit_kode' => 'FEB',
             ],
             [
-                'key' => 'fst',
-                'label' => '3. Fakultas Sains dan Teknologi (FST)',
+                'key' => 'fst_pimpinan',
+                'label' => '3. Fakultas Sains dan Teknologi — Tanggung Jawab ke Rektor (Dekanat)',
                 'group_no' => 3,
                 'unit_label' => 'FAKULTAS SAINS DAN TEKNOLOGI',
-                'tanggung_jawab' => 'TANGGUNG JAWAB REKTOR',
+                'tanggung_jawab' => null,
+                'koordinasi' => 'TANGGUNG JAWAB KE REKTOR',
+                'unsur_pelaksana' => 'PELAKSANA AKADEMIK',
+                'default_unit_kode' => 'FST',
+            ],
+            [
+                'key' => 'fst',
+                'label' => '3. Fakultas Sains dan Teknologi — Unsur Pelaksana Akademik',
+                'group_no' => 3,
+                'unit_label' => 'FAKULTAS SAINS DAN TEKNOLOGI',
+                'tanggung_jawab' => null,
                 'koordinasi' => 'KOORDINASI MELALUI WAKIL REKTOR I',
                 'unsur_pelaksana' => 'UNSUR PELAKSANA AKADEMIK',
                 'default_unit_kode' => 'FST',
             ],
             [
-                'key' => 'fikes',
-                'label' => '4. Fakultas Ilmu Kesehatan (FIKes)',
+                'key' => 'fikes_pimpinan',
+                'label' => '4. Fakultas Ilmu Kesehatan — Tanggung Jawab ke Rektor (Dekanat)',
                 'group_no' => 4,
                 'unit_label' => 'FAKULTAS ILMU KESEHATAN',
-                'tanggung_jawab' => 'TANGGUNG JAWAB REKTOR',
+                'tanggung_jawab' => null,
+                'koordinasi' => 'TANGGUNG JAWAB KE REKTOR',
+                'unsur_pelaksana' => 'PELAKSANA AKADEMIK',
+                'default_unit_kode' => 'FIKES',
+            ],
+            [
+                'key' => 'fikes',
+                'label' => '4. Fakultas Ilmu Kesehatan — Unsur Pelaksana Akademik',
+                'group_no' => 4,
+                'unit_label' => 'FAKULTAS ILMU KESEHATAN',
+                'tanggung_jawab' => null,
                 'koordinasi' => 'KOORDINASI MELALUI WAKIL REKTOR I',
                 'unsur_pelaksana' => 'UNSUR PELAKSANA AKADEMIK',
                 'default_unit_kode' => 'FIKES',
@@ -155,10 +185,59 @@ class OtkPenempatanService
         }
 
         if (OtkPenempatan::query()->exists()) {
+            $this->normalizeOfficialColumnLabels();
+
             return;
         }
 
         $this->rebuildFromCurrentUserRoles();
+    }
+
+    /**
+     * Rapikan label kolom kiri (LPPM, LPMI, dan Dekanat vs Unsur Pelaksana Akademik)
+     * agar persis sesuai dokumen resmi OTK 2024-2029 tanpa mengubah urutan/susunan staf.
+     */
+    public function normalizeOfficialColumnLabels(): void
+    {
+        OtkPenempatan::query()
+            ->where('unsur_pelaksana', 'LEMBAGA PENELITIAN DAN PENGABDIAN KEPADA MASYARAKAT')
+            ->where('koordinasi', '!=', 'LPPM')
+            ->update(['koordinasi' => 'LPPM', 'tanggung_jawab' => null]);
+
+        OtkPenempatan::query()
+            ->where('unsur_pelaksana', 'SISTEM PENJAMINAN MUTU INTERNAL')
+            ->where('koordinasi', '!=', 'LPMI')
+            ->update(['koordinasi' => 'LPMI', 'tanggung_jawab' => null]);
+
+        $facultyRows = OtkPenempatan::query()
+            ->whereIn('group_no', [2, 3, 4])
+            ->where(function ($q): void {
+                $q->whereNotNull('tanggung_jawab')
+                    ->orWhere(function ($q2): void {
+                        $q2->where('unsur_pelaksana', 'UNSUR PELAKSANA AKADEMIK')
+                            ->where(function ($q3): void {
+                                $q3->where('jabatan_label', 'like', 'Dekan%')
+                                    ->orWhere('jabatan_label', 'like', 'Wakil Dekan%');
+                            });
+                    });
+            })
+            ->get(['id', 'jabatan_label', 'koordinasi', 'unsur_pelaksana', 'tanggung_jawab']);
+
+        foreach ($facultyRows as $row) {
+            $jab = mb_strtolower(trim((string) $row->jabatan_label));
+            $isDekanat = str_starts_with($jab, 'dekan') || str_starts_with($jab, 'wakil dekan');
+
+            $targetKoord = $isDekanat ? 'TANGGUNG JAWAB KE REKTOR' : 'KOORDINASI MELALUI WAKIL REKTOR I';
+            $targetUnsur = $isDekanat ? 'PELAKSANA AKADEMIK' : 'UNSUR PELAKSANA AKADEMIK';
+
+            if ($row->koordinasi !== $targetKoord || $row->unsur_pelaksana !== $targetUnsur || $row->tanggung_jawab !== null) {
+                $row->update([
+                    'tanggung_jawab' => null,
+                    'koordinasi' => $targetKoord,
+                    'unsur_pelaksana' => $targetUnsur,
+                ]);
+            }
+        }
     }
 
     /**
@@ -679,7 +758,7 @@ class OtkPenempatanService
                 'group_no' => 1,
                 'unit_label' => 'REKTORAT UIS',
                 'tanggung_jawab' => null,
-                'koordinasi' => 'WAKIL REKTOR III',
+                'koordinasi' => 'LPPM',
                 'unsur_pelaksana' => 'LEMBAGA PENELITIAN DAN PENGABDIAN KEPADA MASYARAKAT',
             ],
             'LPMI' => [
@@ -687,32 +766,44 @@ class OtkPenempatanService
                 'group_no' => 1,
                 'unit_label' => 'REKTORAT UIS',
                 'tanggung_jawab' => null,
-                'koordinasi' => 'WAKIL REKTOR III',
+                'koordinasi' => 'LPMI',
                 'unsur_pelaksana' => 'SISTEM PENJAMINAN MUTU INTERNAL',
             ],
             'FEB' => [
                 'section_order' => 9,
                 'group_no' => 2,
                 'unit_label' => 'FAKULTAS EKONOMI DAN BISNIS',
-                'tanggung_jawab' => 'TANGGUNG JAWAB REKTOR',
-                'koordinasi' => 'KOORDINASI MELALUI WAKIL REKTOR I',
-                'unsur_pelaksana' => 'UNSUR PELAKSANA AKADEMIK',
+                'tanggung_jawab' => null,
+                'koordinasi' => (str_starts_with($jabNama, 'dekan') || str_starts_with($jabNama, 'wakil dekan'))
+                    ? 'TANGGUNG JAWAB KE REKTOR'
+                    : 'KOORDINASI MELALUI WAKIL REKTOR I',
+                'unsur_pelaksana' => (str_starts_with($jabNama, 'dekan') || str_starts_with($jabNama, 'wakil dekan'))
+                    ? 'PELAKSANA AKADEMIK'
+                    : 'UNSUR PELAKSANA AKADEMIK',
             ],
             'FST', 'FT' => [
                 'section_order' => 10,
                 'group_no' => 3,
                 'unit_label' => 'FAKULTAS SAINS DAN TEKNOLOGI',
-                'tanggung_jawab' => 'TANGGUNG JAWAB REKTOR',
-                'koordinasi' => 'KOORDINASI MELALUI WAKIL REKTOR I',
-                'unsur_pelaksana' => 'UNSUR PELAKSANA AKADEMIK',
+                'tanggung_jawab' => null,
+                'koordinasi' => (str_starts_with($jabNama, 'dekan') || str_starts_with($jabNama, 'wakil dekan'))
+                    ? 'TANGGUNG JAWAB KE REKTOR'
+                    : 'KOORDINASI MELALUI WAKIL REKTOR I',
+                'unsur_pelaksana' => (str_starts_with($jabNama, 'dekan') || str_starts_with($jabNama, 'wakil dekan'))
+                    ? 'PELAKSANA AKADEMIK'
+                    : 'UNSUR PELAKSANA AKADEMIK',
             ],
             'FIKES', 'FIK' => [
                 'section_order' => 11,
                 'group_no' => 4,
                 'unit_label' => 'FAKULTAS ILMU KESEHATAN',
-                'tanggung_jawab' => 'TANGGUNG JAWAB REKTOR',
-                'koordinasi' => 'KOORDINASI MELALUI WAKIL REKTOR I',
-                'unsur_pelaksana' => 'UNSUR PELAKSANA AKADEMIK',
+                'tanggung_jawab' => null,
+                'koordinasi' => (str_starts_with($jabNama, 'dekan') || str_starts_with($jabNama, 'wakil dekan'))
+                    ? 'TANGGUNG JAWAB KE REKTOR'
+                    : 'KOORDINASI MELALUI WAKIL REKTOR I',
+                'unsur_pelaksana' => (str_starts_with($jabNama, 'dekan') || str_starts_with($jabNama, 'wakil dekan'))
+                    ? 'PELAKSANA AKADEMIK'
+                    : 'UNSUR PELAKSANA AKADEMIK',
             ],
             default => [
                 'section_order' => 4,

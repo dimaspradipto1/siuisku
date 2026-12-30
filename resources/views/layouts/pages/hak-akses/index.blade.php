@@ -855,19 +855,19 @@
           : otkRows;
 
         if (visibleRows.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada data penempatan OTK yang cocok.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Tidak ada data penempatan OTK yang cocok.</td></tr>';
           updateMultiSelectBar();
           return;
         }
 
         const noSpans = computeSpans(visibleRows, (r) => String(r.group_no));
         const unitSpans = computeSpans(visibleRows, (r) => `${r.group_no}|${r.unit_label}`);
-        const tjSpans = computeSpans(visibleRows, (r) => `${r.group_no}|${r.unit_label}|${r.tanggung_jawab}`);
         const koordSpans = computeSpans(visibleRows, (r) => `${r.group_no}|${r.unit_label}|${r.koordinasi}`);
         const unsurSpans = computeSpans(visibleRows, (r) => `${r.group_no}|${r.unit_label}|${r.koordinasi}|${r.unsur_pelaksana}`);
 
         const html = visibleRows.map((row, idx) => {
           const isSelected = selectedIds.has(row.id);
+          const isFullUnitSpan = !row.koordinasi && !row.unsur_pelaksana;
           const titleTip = row.atasan_name
             ? `Atasan langsung: ${row.atasan_name} — Klik untuk ganti pegawai`
             : 'Klik untuk pilih / ganti pegawai';
@@ -875,13 +875,27 @@
             ? `<span class="otk-user-name">${esc(row.user_name)}</span>`
             : '<span class="otk-user-name text-muted fst-italic">— Belum diatur —</span>';
 
+          let unitCells = '';
+          if (isFullUnitSpan) {
+            if (unitSpans[idx] > 0) {
+              unitCells = `<td class="otk-merged-cell fw-bold text-uppercase" colspan="3" rowspan="${unitSpans[idx]}">${esc(row.unit_label)}</td>`;
+            }
+          } else {
+            if (unitSpans[idx] > 0) {
+              unitCells += `<td class="otk-merged-cell text-center fw-bold text-uppercase" style="width: 150px;" rowspan="${unitSpans[idx]}">${esc(row.unit_label)}</td>`;
+            }
+            if (koordSpans[idx] > 0) {
+              unitCells += `<td class="otk-merged-cell text-center fw-bold text-uppercase" style="width: 145px;" rowspan="${koordSpans[idx]}">${esc(row.koordinasi)}</td>`;
+            }
+            if (unsurSpans[idx] > 0) {
+              unitCells += `<td class="otk-merged-cell text-center fw-bold text-uppercase" style="width: 165px;" rowspan="${unsurSpans[idx]}">${esc(row.unsur_pelaksana)}</td>`;
+            }
+          }
+
           return `
             <tr class="otk-row ${isSelected ? 'is-selected' : ''}" data-id="${row.id}" data-idx="${idx}" draggable="false">
               ${noSpans[idx] > 0 ? `<td class="otk-merged-cell text-center fw-bold" rowspan="${noSpans[idx]}">${esc(row.group_no)}</td>` : ''}
-              ${unitSpans[idx] > 0 ? `<td class="otk-merged-cell fw-bold text-uppercase" rowspan="${unitSpans[idx]}">${esc(row.unit_label)}</td>` : ''}
-              ${tjSpans[idx] > 0 ? `<td class="otk-merged-cell text-center fw-bold text-uppercase" rowspan="${tjSpans[idx]}">${esc(row.tanggung_jawab)}</td>` : ''}
-              ${koordSpans[idx] > 0 ? `<td class="otk-merged-cell text-center fw-bold text-uppercase" rowspan="${koordSpans[idx]}">${esc(row.koordinasi)}</td>` : ''}
-              ${unsurSpans[idx] > 0 ? `<td class="otk-merged-cell text-center fw-bold text-uppercase" rowspan="${unsurSpans[idx]}">${esc(row.unsur_pelaksana)}</td>` : ''}
+              ${unitCells}
               <td class="otk-jabatan-cell">
                 <div class="otk-inline-jabatan" contenteditable="true" spellcheck="false" data-id="${row.id}" data-original="${esc(row.jabatan_label)}" title="Klik untuk ubah jabatan (tersimpan otomatis)">${esc(row.jabatan_label)}</div>
               </td>

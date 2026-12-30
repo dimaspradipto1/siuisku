@@ -66,18 +66,15 @@
     <button type="button" class="otk-btn-link" id="btnOtkClearSelection">Batal pilihan</button>
   </div>
 
-  <!-- Tabel Matriks OTK (7 Kolom dengan Rowspan Dinamis & Zero-Refresh) -->
+  <!-- Tabel Matriks OTK (Struktur Resmi OTK 2024-2029 dengan Rowspan Dinamis & Zero-Refresh) -->
   <div class="table-responsive otk-table-scroll-wrap" id="otkTableScrollWrap">
     <table class="table table-bordered align-middle mb-0 otk-matrix-table" id="otkMatrixTable">
       <thead>
         <tr>
           <th class="text-center" style="width: 44px;">NO.</th>
-          <th class="text-center" style="width: 155px;">UNIT</th>
-          <th class="text-center" style="width: 120px;">TANGGUNG JAWAB REKTOR</th>
-          <th class="text-center" style="width: 145px;">KOORDINASI MELALUI WAKIL REKTOR</th>
-          <th class="text-center" style="width: 175px;">UNSUR PELAKSANA</th>
-          <th class="text-center" style="width: 245px;">JABATAN UIS</th>
-          <th class="text-center" style="min-width: 295px;">NAMA</th>
+          <th class="text-center" colspan="3" style="width: 460px;">UNIT</th>
+          <th class="text-center" style="width: 265px;">JABATAN UIS</th>
+          <th class="text-center" style="min-width: 300px;">NAMA</th>
         </tr>
       </thead>
       <tbody id="otkMatrixBody"></tbody>
