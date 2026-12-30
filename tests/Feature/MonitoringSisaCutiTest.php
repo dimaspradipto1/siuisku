@@ -102,6 +102,64 @@ class MonitoringSisaCutiTest extends TestCase
             ->assertJsonPath('data.0.sisa_cuti', '8');
     }
 
+    public function test_index_accumulates_all_approved_annual_leaves_in_same_year_across_periods(): void
+    {
+        $this->actingAsAdmin();
+        $unitKerja = $this->createUnitKerja();
+        $periodeA = $this->createPeriodeCuti('PC-2026');
+        $periodeB = PeriodeCuti::create([
+            'kode' => 'CT26',
+            'nama' => 'Periode Cuti 2026 (Baru)',
+            'tanggal_mulai' => '2026-01-01',
+            'tanggal_selesai' => '2026-12-31',
+        ]);
+        $jenisCuti = $this->createJenisCuti();
+        $pegawai = $this->createPegawai('1014059002', 'Dr. Muhammad Ropianto, S.Kom., M.Kom.', $unitKerja->id);
+
+        JatahCuti::create([
+            'pegawai_id' => $pegawai->id,
+            'periode_cuti_id' => $periodeB->id,
+            'jenis_cuti_id' => $jenisCuti->id,
+            'jumlah_cuti' => 12,
+        ]);
+
+        // Cuti 1 (4 hari) tercatat pada periodeA di tahun 2026
+        PengajuanCuti::factory()
+            ->for($pegawai)
+            ->for($periodeA)
+            ->for($jenisCuti)
+            ->create([
+                'tanggal_mulai' => '2026-12-18',
+                'tanggal_selesai' => '2026-12-23',
+                'lama_cuti' => 4,
+                'status' => PengajuanCuti::STATUS_DISETUJUI,
+            ]);
+
+        // Cuti 2 (1 hari) tercatat pada periodeB di tahun 2026
+        PengajuanCuti::factory()
+            ->for($pegawai)
+            ->for($periodeB)
+            ->for($jenisCuti)
+            ->create([
+                'tanggal_mulai' => '2026-12-31',
+                'tanggal_selesai' => '2026-12-31',
+                'lama_cuti' => 1,
+                'status' => PengajuanCuti::STATUS_DISETUJUI,
+            ]);
+
+        $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('monitoring-sisa-cuti.index', [
+                'periode_cuti_id' => $periodeB->id,
+                'jenis_cuti_id' => $jenisCuti->id,
+                'draw' => 1,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('recordsTotal', 1)
+            ->assertJsonPath('data.0.jumlah_cuti', '12')
+            ->assertJsonPath('data.0.cuti_dipakai', '5')
+            ->assertJsonPath('data.0.sisa_cuti', '7');
+    }
+
     public function test_import_upserts_rows_from_the_workbook(): void
     {
         $this->actingAsAdmin();

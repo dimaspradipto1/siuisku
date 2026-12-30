@@ -72,33 +72,46 @@ class MonitoringSisaCutiDataTable extends DataTable
 
     public function query(JatahCuti $model): QueryBuilder
     {
-        $approvedCutiDays = PengajuanCuti::query()
-            ->select(['pegawai_id', 'periode_cuti_id', 'jenis_cuti_id'])
-            ->selectRaw('SUM(lama_cuti) AS cuti_dipakai_terhitung')
-            ->where('status', PengajuanCuti::STATUS_DISETUJUI)
-            ->groupBy('pegawai_id', 'periode_cuti_id', 'jenis_cuti_id');
-        $approvedDeductibleIzinDays = PengajuanIzin::query()
-            ->select(['pegawai_id', 'periode_cuti_id'])
-            ->selectRaw('SUM(lama_izin) AS izin_dipakai_terhitung')
-            ->where('status', PengajuanIzin::STATUS_DISETUJUI)
-            ->where('potong_cuti', true)
-            ->whereNotNull('periode_cuti_id')
-            ->groupBy('pegawai_id', 'periode_cuti_id');
+        $approvedCutiSubquery = '(
+            SELECT COALESCE(SUM(pc.lama_cuti), 0)
+            FROM pengajuan_cutis pc
+            WHERE pc.pegawai_id = jatah_cutis.pegawai_id
+              AND pc.status = ?
+              AND pc.jenis_cuti_id = jatah_cutis.jenis_cuti_id
+              AND (
+                  pc.periode_cuti_id = jatah_cutis.periode_cuti_id
+                  OR (
+                      pc.tanggal_mulai >= periode_cutis.tanggal_mulai
+                      AND pc.tanggal_mulai <= periode_cutis.tanggal_selesai
+                  )
+                  OR (
+                      jenis_cutis.kode = ?
+                      AND SUBSTR(pc.tanggal_mulai, 1, 4) = SUBSTR(periode_cutis.tanggal_mulai, 1, 4)
+                  )
+              )
+        )';
+
+        $approvedIzinSubquery = '(
+            SELECT COALESCE(SUM(pi.lama_izin), 0)
+            FROM pengajuan_izins pi
+            WHERE pi.pegawai_id = jatah_cutis.pegawai_id
+              AND pi.status = ?
+              AND pi.potong_cuti = 1
+              AND (
+                  pi.periode_cuti_id = jatah_cutis.periode_cuti_id
+                  OR (
+                      pi.tanggal_mulai >= periode_cutis.tanggal_mulai
+                      AND pi.tanggal_mulai <= periode_cutis.tanggal_selesai
+                  )
+                  OR SUBSTR(pi.tanggal_mulai, 1, 4) = SUBSTR(periode_cutis.tanggal_mulai, 1, 4)
+              )
+        )';
 
         return $model->newQuery()
             ->join('pegawais', 'pegawais.id', '=', 'jatah_cutis.pegawai_id')
             ->leftJoin('unit_kerjas', 'unit_kerjas.id', '=', 'pegawais.unit_kerja_id')
             ->join('periode_cutis', 'periode_cutis.id', '=', 'jatah_cutis.periode_cuti_id')
             ->join('jenis_cutis', 'jenis_cutis.id', '=', 'jatah_cutis.jenis_cuti_id')
-            ->leftJoinSub($approvedCutiDays, 'cuti_terpakai', function ($join): void {
-                $join->on('cuti_terpakai.pegawai_id', '=', 'jatah_cutis.pegawai_id')
-                    ->on('cuti_terpakai.periode_cuti_id', '=', 'jatah_cutis.periode_cuti_id')
-                    ->on('cuti_terpakai.jenis_cuti_id', '=', 'jatah_cutis.jenis_cuti_id');
-            })
-            ->leftJoinSub($approvedDeductibleIzinDays, 'izin_terpakai', function ($join): void {
-                $join->on('izin_terpakai.pegawai_id', '=', 'jatah_cutis.pegawai_id')
-                    ->on('izin_terpakai.periode_cuti_id', '=', 'jatah_cutis.periode_cuti_id');
-            })
             ->select([
                 'jatah_cutis.*',
                 'pegawais.nip',
@@ -109,8 +122,13 @@ class MonitoringSisaCutiDataTable extends DataTable
                 'jenis_cutis.nama as jenis_cuti',
             ])
             ->selectRaw(
-                'COALESCE(cuti_terpakai.cuti_dipakai_terhitung, 0) + CASE WHEN jenis_cutis.kode = ? THEN COALESCE(izin_terpakai.izin_dipakai_terhitung, 0) ELSE 0 END AS cuti_dipakai_terhitung',
-                [JenisCuti::KODE_TAHUNAN],
+                "{$approvedCutiSubquery} + CASE WHEN jenis_cutis.kode = ? THEN {$approvedIzinSubquery} ELSE 0 END AS cuti_dipakai_terhitung",
+                [
+                    PengajuanCuti::STATUS_DISETUJUI,
+                    JenisCuti::KODE_TAHUNAN,
+                    JenisCuti::KODE_TAHUNAN,
+                    PengajuanIzin::STATUS_DISETUJUI,
+                ],
             )
             ->when(request()->integer('unit_kerja_id') > 0, function (QueryBuilder $query): void {
                 $query->where('pegawais.unit_kerja_id', request()->integer('unit_kerja_id'));
