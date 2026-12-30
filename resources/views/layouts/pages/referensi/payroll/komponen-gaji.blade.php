@@ -40,8 +40,8 @@
                     <td>{{ ucfirst($item->sifat) }}</td>
                     <td>{{ \App\Models\KomponenGaji::METODE_LABELS[$item->metode_hitung] ?? $item->metode_hitung }}</td>
                     <td class="text-end">
-                      @if ($item->metode_hitung === 'persentase')
-                        {{ number_format($item->nilai_default, 2) }}%
+                      @if ($item->metode_hitung === 'persentase' || ($item->metode_hitung === 'rumus_sistem' && $item->nilai_default > 0 && $item->nilai_default <= 100))
+                        {{ rtrim(rtrim(number_format($item->nilai_default, 2, ',', '.'), '0'), ',') }}%
                       @elseif ($item->nilai_default > 0)
                         Rp {{ number_format($item->nilai_default, 0, ',', '.') }}
                       @else
