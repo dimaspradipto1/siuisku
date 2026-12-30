@@ -142,6 +142,32 @@ class PengajuanPinjamanController extends Controller
             ->with('success', $msg);
     }
 
+    public function destroy(Request $request, PinjamanPegawai $pinjamanPegawai): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user && ($user->isSuperAdmin() || $user->hasPermission('payroll.process')), 403);
+
+        $pinjamanPegawai->load(['pegawai', 'jenisPinjaman']);
+        $nama = $pinjamanPegawai->pegawai?->nama ?: 'Pegawai';
+        $jenis = $pinjamanPegawai->jenisPinjaman?->nama ?: 'Pinjaman';
+        $pokok = number_format($pinjamanPegawai->pokok_pinjaman, 0, ',', '.');
+
+        $pinjamanPegawai->pembayarans()->delete();
+        $pinjamanPegawai->approvalLogs()->delete();
+        $pinjamanPegawai->delete();
+
+        ActivityLog::record(
+            Auth::user(),
+            'system',
+            'Menghapus Data Pinjaman Pegawai',
+            "Menghapus {$jenis} milik {$nama} sebesar Rp {$pokok}.",
+            'warning',
+        );
+
+        return redirect()->route('pengajuan-pinjaman.index', $request->only(['status', 'sumber', 'tahap', 'q']))
+            ->with('success', "Data pinjaman ({$jenis} — {$nama}) berhasil dihapus.");
+    }
+
     public function exportReport(Request $request): StreamedResponse
     {
         $user = $request->user();
@@ -182,7 +208,7 @@ class PengajuanPinjamanController extends Controller
                 $item->jenisPinjaman?->nama ?: '-',
                 $item->sumberPotongLabel(),
                 $item->tanggal_pinjam?->format('d/m/Y') ?: '-',
-                $item->mulai_potong_periode ?: '-',
+                $item->mulaiPotongPeriodeLabel(),
                 $item->pokok_pinjaman,
                 $item->tenor_bulan,
                 $item->cicilan_per_bulan,

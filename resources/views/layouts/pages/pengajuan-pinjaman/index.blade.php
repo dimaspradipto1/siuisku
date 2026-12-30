@@ -186,6 +186,15 @@
                             <i class="bi bi-check-all"></i>
                           </button>
                         @endif
+                        @if ($canManagePayment)
+                          <form action="{{ route('pengajuan-pinjaman.destroy', array_merge(['pinjamanPegawai' => $item->id], request()->only(['status', 'sumber', 'tahap', 'q']))) }}" method="POST" class="d-inline m-0" data-confirm="Hapus data pinjaman {{ $item->pegawai?->nama }} ({{ $item->jenisPinjaman?->nama }}) beserta riwayat pembayarannya?" data-confirm-title="Konfirmasi Hapus Pinjaman" data-confirm-btn="Ya, Hapus" data-confirm-type="danger">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-danger btn-sm text-white btn-action-icon" title="Hapus Data Pinjaman">
+                              <i class="bi bi-trash3"></i>
+                            </button>
+                          </form>
+                        @endif
                       </div>
                     </td>
                   </tr>

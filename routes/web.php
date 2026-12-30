@@ -570,6 +570,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     Route::prefix('pengajuan-pinjaman')->name('pengajuan-pinjaman.')->controller(PengajuanPinjamanController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('{pinjamanPegawai}/review', 'review')->name('review');
+        Route::delete('{pinjamanPegawai}', 'destroy')->name('destroy');
         Route::get('export', 'exportReport')->name('export');
     });
 
