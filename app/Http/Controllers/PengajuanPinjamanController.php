@@ -80,19 +80,28 @@ class PengajuanPinjamanController extends Controller
             })
             ->orderByRaw("CASE WHEN status = 'diajukan' THEN 0 WHEN status = 'aktif' THEN 1 ELSE 2 END")
             ->orderByDesc('created_at')
-            ->paginate(20)
-            ->withQueryString();
+            ->get();
 
         $canApproveMap = [];
+        $approvalMilestonesMap = [];
+        $monthlyMilestonesMap = [];
         foreach ($items as $it) {
             $canApproveMap[$it->id] = $it->status === PinjamanPegawai::STATUS_DIAJUKAN
                 && $workflow->canApprove($user, $it, ApprovalWorkflowService::KODE_PINJAMAN);
+            $approvalMilestonesMap[$it->id] = $workflow->buildMilestoneTimeline(
+                $it,
+                ApprovalWorkflowService::KODE_PINJAMAN,
+                $it->pegawai?->nama,
+            );
+            $monthlyMilestonesMap[$it->id] = $it->monthlyDeductionMilestones();
         }
 
         return view('layouts.pages.pengajuan-pinjaman.index', [
             'items' => $items,
             'summary' => $summary,
             'canApproveMap' => $canApproveMap,
+            'approvalMilestonesMap' => $approvalMilestonesMap,
+            'monthlyMilestonesMap' => $monthlyMilestonesMap,
             'status' => $status,
             'sumber' => $sumber,
             'tahap' => $tahap,
@@ -115,12 +124,16 @@ class PengajuanPinjamanController extends Controller
             return redirect()->back()->with('error', 'Pengajuan pinjaman ini sudah diproses.');
         }
 
+        $cleanNote = isset($validated['catatan_validasi'])
+            ? trim(html_entity_decode(strip_tags((string) $validated['catatan_validasi']), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+            : '';
+
         $pinjamanPegawai->load('pegawai');
         $result = $workflow->processDecision(
             $pinjamanPegawai,
             ApprovalWorkflowService::KODE_PINJAMAN,
             $validated['action'],
-            isset($validated['catatan_validasi']) ? trim($validated['catatan_validasi']) ?: null : null,
+            $cleanNote !== '' ? $cleanNote : null,
             $request->user(),
         );
 

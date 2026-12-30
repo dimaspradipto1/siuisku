@@ -240,12 +240,12 @@
 
               <div class="mb-2">
                 <label class="form-label small fw-semibold">Keperluan / Alasan Pinjaman <span class="text-danger">*</span></label>
-                <textarea name="catatan" rows="2" class="form-control form-control-sm" placeholder="Contoh: Biaya pendidikan anak / keperluan keluarga mendesak..." required>{{ old('catatan') }}</textarea>
+                <textarea id="portalPinjCatatan" name="catatan" rows="2" class="form-control form-control-sm js-portal-pinj-tiny" placeholder="Contoh: Biaya pendidikan anak / keperluan keluarga mendesak...">{{ old('catatan') }}</textarea>
               </div>
 
               <div class="mb-2">
                 <label class="form-label small fw-semibold">Keterangan Komitmen Pembayaran <span class="text-danger">*</span></label>
-                <textarea name="komitmen_pembayaran" rows="2" class="form-control form-control-sm" placeholder="Contoh: Saya berkomitmen mulai pemotongan sesuai periode di atas dan bersedia dikenakan denda Rp 100.000/bulan jika melewati komitmen lebih dari 1 bulan." required>{{ old('komitmen_pembayaran') }}</textarea>
+                <textarea id="portalPinjKomitmen" name="komitmen_pembayaran" rows="2" class="form-control form-control-sm js-portal-pinj-tiny" placeholder="Contoh: Saya berkomitmen mulai pemotongan sesuai periode di atas dan bersedia dikenakan denda Rp 100.000/bulan jika melewati komitmen lebih dari 1 bulan.">{{ old('komitmen_pembayaran') }}</textarea>
               </div>
 
               <div class="mb-2">
@@ -315,6 +315,35 @@ document.addEventListener('DOMContentLoaded', function () {
     fileInput.value = '';
     frame.src = '';
     wrap.classList.add('d-none');
+  });
+
+  const ajukanModal = document.getElementById('ajukanPinjamanModal');
+  ajukanModal?.addEventListener('shown.bs.modal', function () {
+    if (typeof window.tinymce === 'undefined') return;
+    ajukanModal.querySelectorAll('textarea.js-portal-pinj-tiny').forEach((ta) => {
+      if (!ta.id || window.tinymce.get(ta.id)) return;
+      window.tinymce.init({
+        selector: '#' + ta.id,
+        license_key: 'gpl',
+        height: 115,
+        menubar: false,
+        statusbar: false,
+        branding: false,
+        plugins: 'lists',
+        toolbar: 'undo redo | bold italic underline | bullist numlist | removeformat',
+        content_style: 'body { font-family: inherit; font-size: 13px; margin: 8px; }',
+      });
+    });
+  });
+
+  ajukanModal?.querySelector('form')?.addEventListener('submit', function () {
+    if (typeof window.tinymce === 'undefined') return;
+    this.querySelectorAll('textarea.js-portal-pinj-tiny').forEach((ta) => {
+      const ed = ta.id ? window.tinymce.get(ta.id) : null;
+      if (ed) {
+        ta.value = ed.getContent({ format: 'text' }).trim();
+      }
+    });
   });
 
   @if ($errors->any())

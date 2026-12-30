@@ -1199,8 +1199,8 @@ class PortalPegawaiController extends Controller
             'status' => PinjamanPegawai::STATUS_DIAJUKAN,
             'current_step' => $stepMeta['current_step'],
             'total_steps' => $stepMeta['total_steps'],
-            'catatan' => trim($validated['catatan']),
-            'komitmen_pembayaran' => trim($validated['komitmen_pembayaran']),
+            'catatan' => trim(html_entity_decode(strip_tags((string) $validated['catatan']), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
+            'komitmen_pembayaran' => trim(html_entity_decode(strip_tags((string) $validated['komitmen_pembayaran']), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
             'dokumen_path' => $dokumenPath,
         ]);
 

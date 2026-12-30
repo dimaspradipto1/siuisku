@@ -200,6 +200,119 @@ class PinjamanPegawai extends Model
         return max(0, (int) $this->sisa_pinjaman) + $this->runningLateFee($referencePeriode);
     }
 
+    /**
+     * Susun milestone pemotongan bulanan (Bulan ke-1 s/d tenor) lengkap dengan
+     * status realisasi pembayaran (Potong Gaji / Insentif Panitia / Lunas Otomatis).
+     *
+     * @return array{paid_count: int, total_months: int, progress_percent: int, is_auto_lunas: bool, items: array<int, array<string, mixed>>}
+     */
+    public function monthlyDeductionMilestones(): array
+    {
+        $tenor = max(1, (int) $this->tenor_bulan);
+        $pokok = max(0, (int) $this->pokok_pinjaman);
+        $cicilan = max(0, (int) $this->cicilan_per_bulan);
+
+        $startRaw = trim((string) ($this->mulai_potong_periode ?? ''));
+        if (preg_match('/^\d{4}-\d{2}$/', $startRaw) === 1) {
+            $startMonth = \Carbon\Carbon::createFromFormat('Y-m', $startRaw)->startOfMonth();
+        } else {
+            $startMonth = ($this->tanggal_pinjam?->copy() ?? now('Asia/Jakarta'))->startOfMonth();
+        }
+
+        $payments = $this->relationLoaded('pembayarans')
+            ? $this->pembayarans
+            : $this->pembayarans()->with('recorder:id,name')->get();
+
+        $paymentsByPeriod = [];
+        foreach ($payments as $pay) {
+            $key = trim((string) ($pay->periode_kode ?? ''));
+            if (preg_match('/^\d{4}-\d{2}$/', $key) !== 1 && $pay->tanggal_bayar) {
+                $key = $pay->tanggal_bayar->format('Y-m');
+            }
+            if ($key !== '') {
+                $paymentsByPeriod[$key][] = $pay;
+            }
+        }
+
+        $nowPeriode = now('Asia/Jakarta')->format('Y-m');
+        $isLunas = $this->status === self::STATUS_LUNAS || (int) $this->sisa_pinjaman <= 0;
+        $remainingPlanned = $pokok;
+        $items = [];
+        $paidCount = 0;
+
+        for ($i = 1; $i <= $tenor; $i++) {
+            $monthCarbon = $startMonth->copy()->addMonths($i - 1);
+            $periodeKey = $monthCarbon->format('Y-m');
+            $periodeLabel = $monthCarbon->locale('id')->translatedFormat('F Y');
+            $targetNominal = $i === $tenor ? max(0, $remainingPlanned) : min($cicilan, max(0, $remainingPlanned));
+            $remainingPlanned = max(0, $remainingPlanned - $targetNominal);
+
+            $monthPayments = $paymentsByPeriod[$periodeKey] ?? [];
+            $paidPokok = 0;
+            $paidDenda = 0;
+            $sources = [];
+            $lastDate = null;
+            $notes = [];
+
+            foreach ($monthPayments as $mp) {
+                $paidPokok += (int) $mp->nominal_pokok;
+                $paidDenda += (int) $mp->nominal_denda;
+                $sources[] = $mp->sumberLabel().($mp->sumber_keterangan ? " ({$mp->sumber_keterangan})" : '');
+                if ($mp->tanggal_bayar) {
+                    $lastDate = $mp->tanggal_bayar->format('d/m/Y');
+                }
+                if ($mp->catatan) {
+                    $notes[] = strip_tags((string) $mp->catatan);
+                }
+            }
+
+            if ($monthPayments !== []) {
+                $state = 'done';
+                $statusText = 'Terpotong';
+                $paidCount++;
+            } elseif ($isLunas) {
+                $state = 'done';
+                $statusText = 'Lunas Otomatis';
+                $paidCount++;
+            } elseif ($this->status === self::STATUS_AKTIF && $periodeKey < $nowPeriode) {
+                $state = 'late';
+                $statusText = 'Belum Terpotong';
+            } elseif ($this->status === self::STATUS_AKTIF && $periodeKey === $nowPeriode) {
+                $state = 'current';
+                $statusText = 'Jadwal Bulan Ini';
+            } else {
+                $state = 'pending';
+                $statusText = $this->status === self::STATUS_DIAJUKAN ? 'Menunggu ACC' : 'Terjadwal';
+            }
+
+            $items[] = [
+                'bulan_ke' => $i,
+                'periode' => $periodeKey,
+                'periode_label' => $periodeLabel,
+                'target_nominal' => $targetNominal,
+                'paid_pokok' => $paidPokok,
+                'paid_denda' => $paidDenda,
+                'state' => $state,
+                'status_text' => $statusText,
+                'sumber' => implode(', ', array_unique($sources)),
+                'tanggal_bayar' => $lastDate ?: '-',
+                'catatan' => implode(' • ', array_filter($notes)),
+            ];
+        }
+
+        $progressPercent = $pokok > 0
+            ? min(100, (int) round(((int) $this->total_terbayar / $pokok) * 100))
+            : ($isLunas ? 100 : 0);
+
+        return [
+            'paid_count' => $paidCount,
+            'total_months' => $tenor,
+            'progress_percent' => $isLunas ? 100 : $progressPercent,
+            'is_auto_lunas' => $isLunas,
+            'items' => $items,
+        ];
+    }
+
     public function statusLabel(): string
     {
         if ($this->status === self::STATUS_DIAJUKAN && ($this->total_steps ?? 1) > 1) {

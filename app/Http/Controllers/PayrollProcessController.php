@@ -494,7 +494,11 @@ class PayrollProcessController extends Controller
         $sisaBaru = max(0, $pinjaman->sisa_pinjaman - $bayarPokok);
         $isLunas = $sisaBaru === 0;
 
-        DB::transaction(function () use ($pinjaman, $validated, $periodeKode, $bruto, $persen, $bayarPokok, $bayarDenda, $totalBayar, $sisaBaru, $isLunas): void {
+        $cleanCatatan = isset($validated['catatan'])
+            ? trim(html_entity_decode(strip_tags((string) $validated['catatan']), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+            : '';
+
+        DB::transaction(function () use ($pinjaman, $validated, $periodeKode, $bruto, $persen, $bayarPokok, $bayarDenda, $totalBayar, $sisaBaru, $isLunas, $cleanCatatan): void {
             PinjamanPembayaran::create([
                 'pinjaman_pegawai_id' => $pinjaman->id,
                 'periode_kode' => $periodeKode,
@@ -506,7 +510,7 @@ class PayrollProcessController extends Controller
                 'nominal_pokok' => $bayarPokok,
                 'nominal_denda' => $bayarDenda,
                 'total_bayar' => $totalBayar,
-                'catatan' => isset($validated['catatan']) ? trim($validated['catatan']) ?: null : null,
+                'catatan' => $cleanCatatan !== '' ? $cleanCatatan : null,
                 'recorded_by' => auth()->id(),
             ]);
 

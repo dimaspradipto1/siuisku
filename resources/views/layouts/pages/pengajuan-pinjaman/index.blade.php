@@ -11,7 +11,7 @@
             <span class="breadcrumb-item">Operasional</span>
             <span class="breadcrumb-item active">Pengajuan &amp; Report Pinjaman</span>
           </nav>
-          <span class="small text-muted">Validasi &amp; ACC Pengajuan Baru (Keuangan → WR II) serta Rekap Report Excel</span>
+          <span class="small text-muted">Validasi &amp; ACC Pengajuan Pinjaman, Monitoring Milestone Pemotongan Bulanan, dan Pelunasan Otomatis</span>
         </div>
         <div class="d-flex flex-wrap gap-2">
           @if (Auth::user()?->hasPermission('payroll.view') && Route::has('pinjaman-pegawai.index'))
@@ -43,7 +43,7 @@
         </div>
       @endif
 
-      {{-- KPI Summary Cards (2-Stage Workflow: Keuangan -> WR II) --}}
+      {{-- KPI Summary Cards --}}
       <div class="row g-3 mb-3">
         <div class="col-6 col-xl-3">
           <a href="{{ route('pengajuan-pinjaman.index', ['tahap' => 1]) }}" class="card text-decoration-none h-100 border-0 shadow-sm">
@@ -75,9 +75,9 @@
         <div class="col-6 col-xl-3">
           <a href="{{ route('pengajuan-pinjaman.index', ['status' => 'lunas']) }}" class="card text-decoration-none h-100 border-0 shadow-sm">
             <div class="card-body py-3">
-              <div class="small text-muted">Pinjaman Lunas</div>
+              <div class="small text-muted">Pinjaman Lunas (Otomatis)</div>
               <div class="fs-4 fw-bold text-success">{{ $summary['lunas_count'] }}</div>
-              <div class="text-muted" style="font-size: 11px;">Selesai / telah dilunasi</div>
+              <div class="text-muted" style="font-size: 11px;">Otomatis lunas saat sisa Rp 0</div>
             </div>
           </a>
         </div>
@@ -85,55 +85,82 @@
 
       <div class="card border-top border-primary">
         <div class="card-body">
-          <form method="GET" action="{{ route('pengajuan-pinjaman.index') }}" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div class="d-flex flex-wrap gap-2">
-              <select name="status" class="form-select form-select-sm" style="width: 155px;" onchange="this.form.submit()">
-                <option value="">- Semua Status -</option>
+          {{-- Filter Bar Rapi Tanpa Terpotong --}}
+          <form method="GET" action="{{ route('pengajuan-pinjaman.index') }}" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-3 border-bottom">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <select name="status" class="form-select form-select-sm pinj-filter-select" style="min-width: 175px;" onchange="this.form.submit()">
+                <option value="">-- Semua Status --</option>
                 @foreach (\App\Models\PinjamanPegawai::STATUSES as $k => $lbl)
                   <option value="{{ $k }}" {{ $status === $k ? 'selected' : '' }}>{{ $lbl }}</option>
                 @endforeach
               </select>
-              <select name="sumber" class="form-select form-select-sm" style="width: 195px;" onchange="this.form.submit()">
-                <option value="">- Semua Sumber Potong -</option>
+              <select name="sumber" class="form-select form-select-sm pinj-filter-select" style="min-width: 235px;" onchange="this.form.submit()">
+                <option value="">-- Semua Sumber Potong --</option>
                 @foreach (\App\Models\PinjamanPegawai::SUMBER_FILTERS as $sk => $slbl)
                   <option value="{{ $sk }}" {{ $sumber === $sk ? 'selected' : '' }}>{{ $slbl }}</option>
                 @endforeach
               </select>
-              <select name="tahap" class="form-select form-select-sm" style="width: 165px;" onchange="this.form.submit()">
-                <option value="">- Semua Tahap -</option>
+              <select name="tahap" class="form-select form-select-sm pinj-filter-select" style="min-width: 195px;" onchange="this.form.submit()">
+                <option value="">-- Semua Tahap --</option>
                 <option value="1" {{ $tahap === 1 ? 'selected' : '' }}>Tahap 1 (Keuangan)</option>
                 <option value="2" {{ $tahap === 2 ? 'selected' : '' }}>Tahap 2 (WR II)</option>
               </select>
-              <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm" placeholder="Cari NUP / Nama Pegawai..." style="width: 200px;">
-              <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i></button>
               @if ($status !== '' || $sumber !== '' || $tahap > 0 || $search !== '')
-                <a href="{{ route('pengajuan-pinjaman.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                <a href="{{ route('pengajuan-pinjaman.index') }}" class="btn btn-outline-secondary btn-sm">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Filter
+                </a>
               @endif
             </div>
-            <div class="small text-muted">Menampilkan {{ $items->total() }} data pinjaman</div>
+            <div class="small text-muted">
+              <i class="bi bi-check2-circle text-success me-1"></i>Pelunasan otomatis saat sisa pokok Rp 0
+            </div>
           </form>
 
-          <div class="table-responsive">
-            <table class="table table-striped table-hover table-sm align-middle" style="font-size: 11.5px;">
-              <thead class="table-light">
+          <div class="table-responsive pinj-datatable-wrap">
+            <table id="pengajuan-pinjaman-table" class="table table-striped table-hover align-middle w-100" style="font-size: 11.5px;">
+              <thead>
                 <tr>
+                  <th class="text-center" style="width: 44px;">No</th>
                   <th>Pegawai &amp; Unit</th>
                   <th>Jenis, Sumber &amp; Komitmen</th>
                   <th class="text-end">Pokok</th>
                   <th class="text-end">Cicilan / Bln</th>
-                  <th class="text-end">Sisa &amp; Denda</th>
+                  <th class="text-end">Sisa &amp; Progres</th>
                   <th>Status &amp; Alur</th>
-                  <th class="text-center">Aksi</th>
+                  <th class="text-center" style="width: 135px;">Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                @forelse ($items as $item)
+                @foreach ($items as $idx => $item)
                   @php
                     $canAct = (bool) ($canApproveMap[$item->id] ?? false);
                     $dendaBerjalan = $item->runningLateFee();
                     $lateMonths = $item->lateMonthsCount();
+                    $monthly = $monthlyMilestonesMap[$item->id] ?? ['paid_count' => 0, 'total_months' => max(1, (int) $item->tenor_bulan), 'progress_percent' => 0, 'is_auto_lunas' => false, 'items' => []];
+                    $approvalMilestones = $approvalMilestonesMap[$item->id] ?? [];
+                    $detailPayload = [
+                        'pegawai' => $item->pegawai?->nama ?: '-',
+                        'nip' => $item->pegawai?->nip ?: '-',
+                        'unit' => $item->pegawai?->displayUnitName() ?: '-',
+                        'jenis' => $item->jenisPinjaman?->nama ?: '-',
+                        'sumber' => $item->sumberPotongLabel(),
+                        'komitmen_mulai' => $item->mulaiPotongPeriodeLabel(),
+                        'komitmen_ket' => $item->komitmen_pembayaran ?: ($item->catatan ?: '-'),
+                        'pokok' => (int) $item->pokok_pinjaman,
+                        'tenor' => (int) $item->tenor_bulan,
+                        'cicilan' => (int) $item->cicilan_per_bulan,
+                        'terbayar' => (int) $item->total_terbayar,
+                        'sisa' => (int) $item->sisa_pinjaman,
+                        'denda' => (int) $dendaBerjalan,
+                        'status_label' => $item->statusLabel(),
+                        'status_class' => $item->statusBadgeClass(),
+                        'lunas_at' => $item->lunas_at?->locale('id')->translatedFormat('d M Y, H:i'),
+                        'approval_milestones' => $approvalMilestones,
+                        'monthly' => $monthly,
+                    ];
                   @endphp
                   <tr>
+                    <td class="text-center text-muted">{{ $idx + 1 }}</td>
                     <td>
                       <div class="fw-semibold">{{ $item->pegawai?->nama ?: '-' }}</div>
                       <div class="text-muted" style="font-size: 10px;">{{ $item->pegawai?->nip ?: '-' }} • {{ $item->pegawai?->displayUnitName() ?: '-' }}</div>
@@ -143,21 +170,36 @@
                       <span class="badge bg-info-subtle text-info" style="font-size: 9.5px;">{{ $item->sumberPotongLabel() }}</span>
                       <div class="text-muted mt-1" style="font-size: 10px;">Komitmen: <strong>{{ $item->mulaiPotongPeriodeLabel() }}</strong> — {{ str($item->komitmen_pembayaran ?: $item->catatan ?: '-')->limit(50) }}</div>
                     </td>
-                    <td class="text-end text-nowrap">Rp {{ number_format($item->pokok_pinjaman, 0, ',', '.') }}</td>
-                    <td class="text-end text-nowrap">
+                    <td class="text-end text-nowrap" data-order="{{ $item->pokok_pinjaman }}">Rp {{ number_format($item->pokok_pinjaman, 0, ',', '.') }}</td>
+                    <td class="text-end text-nowrap" data-order="{{ $item->cicilan_per_bulan }}">
                       Rp {{ number_format($item->cicilan_per_bulan, 0, ',', '.') }}
                       <div class="text-muted" style="font-size: 10px;">{{ $item->tenor_bulan }} bln</div>
                     </td>
-                    <td class="text-end text-nowrap">
-                      <div class="fw-semibold text-danger">Rp {{ number_format($item->sisa_pinjaman, 0, ',', '.') }}</div>
+                    <td class="text-end text-nowrap" data-order="{{ $item->sisa_pinjaman }}">
+                      <div class="fw-semibold {{ $item->sisa_pinjaman > 0 ? 'text-danger' : 'text-success' }}">
+                        Rp {{ number_format($item->sisa_pinjaman, 0, ',', '.') }}
+                      </div>
+                      <div class="d-flex align-items-center justify-content-end gap-1 mt-1">
+                        <div class="progress" style="width: 68px; height: 5px;">
+                          <div class="progress-bar {{ $monthly['is_auto_lunas'] ? 'bg-success' : 'bg-primary' }}" style="width: {{ $monthly['progress_percent'] }}%;"></div>
+                        </div>
+                        <span class="text-muted" style="font-size: 9.5px;">{{ $monthly['paid_count'] }}/{{ $monthly['total_months'] }} bln</span>
+                      </div>
                       @if ($dendaBerjalan > 0)
-                        <span class="badge bg-danger-subtle text-danger" style="font-size: 9.5px;">
+                        <span class="badge bg-danger-subtle text-danger mt-1" style="font-size: 9.5px;">
                           Denda ({{ $lateMonths }} bln): Rp {{ number_format($dendaBerjalan, 0, ',', '.') }}
                         </span>
                       @endif
                     </td>
                     <td>
-                      <span class="badge {{ $item->statusBadgeClass() }}">{{ $item->statusLabel() }}</span>
+                      <div class="d-flex flex-wrap align-items-center gap-1">
+                        <span class="badge {{ $item->statusBadgeClass() }}">{{ $item->statusLabel() }}</span>
+                        @if ($monthly['is_auto_lunas'])
+                          <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 9.5px;">
+                            <i class="bi bi-check2-all me-1"></i>Lunas Otomatis
+                          </span>
+                        @endif
+                      </div>
                       @if ($item->approvalLogs->isNotEmpty())
                         <div class="text-muted mt-1" style="font-size: 10px;">
                           @foreach ($item->approvalLogs as $log)
@@ -168,6 +210,12 @@
                     </td>
                     <td class="text-center text-nowrap">
                       <div class="d-inline-flex align-items-center justify-content-center gap-1">
+                        <button type="button"
+                          class="btn btn-outline-primary btn-sm btn-action-icon js-pinj-detail-btn"
+                          data-detail='@json($detailPayload)'
+                          title="Detail &amp; Milestone Pemotongan Bulanan">
+                          <i class="bi bi-eye"></i>
+                        </button>
                         @if ($item->dokumen_path)
                           <a href="{{ route('portal.pinjaman.dokumen', $item) }}" target="_blank" class="btn btn-outline-danger btn-sm btn-action-icon" title="Lihat Dokumen PDF">
                             <i class="bi bi-file-earmark-pdf"></i>
@@ -182,9 +230,6 @@
                           <button type="button" class="btn btn-info btn-sm text-white btn-action-icon" data-bs-toggle="modal" data-bs-target="#potongInsentifPinj{{ $item->id }}" title="Catat Potongan Insentif Panitia (≤50%)">
                             <i class="bi bi-coin"></i>
                           </button>
-                          <button type="button" class="btn btn-primary btn-sm text-white btn-action-icon" data-bs-toggle="modal" data-bs-target="#lunasPinj{{ $item->id }}" title="Checklist Pelunasan (Tandai Lunas)">
-                            <i class="bi bi-check-all"></i>
-                          </button>
                         @endif
                         @if ($canManagePayment)
                           <form action="{{ route('pengajuan-pinjaman.destroy', array_merge(['pinjamanPegawai' => $item->id], request()->only(['status', 'sumber', 'tahap', 'q']))) }}" method="POST" class="d-inline m-0" data-confirm="Hapus data pinjaman {{ $item->pegawai?->nama }} ({{ $item->jenisPinjaman?->nama }}) beserta riwayat pembayarannya?" data-confirm-title="Konfirmasi Hapus Pinjaman" data-confirm-btn="Ya, Hapus" data-confirm-type="danger">
@@ -198,26 +243,112 @@
                       </div>
                     </td>
                   </tr>
-                @empty
-                  <tr><td colspan="7" class="text-center text-muted py-4">Belum ada pengajuan pinjaman pegawai.</td></tr>
-                @endforelse
+                @endforeach
               </tbody>
             </table>
           </div>
-          <div class="mt-2">{{ $items->links() }}</div>
         </div>
       </div>
     </div>
   </main>
 
-  {{-- Modals --}}
+  {{-- Modal Detail & Milestone Pemotongan Bulanan --}}
+  <div class="modal fade" id="detailPinjamanModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header py-3">
+          <div>
+            <h5 class="modal-title fw-bold mb-0"><i class="bi bi-diagram-3 text-primary me-1"></i>Detail Pinjaman &amp; Milestone Pemotongan Bulanan</h5>
+            <div class="small text-muted" id="detPinjSubtitle">-</div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            {{-- Sisi Kiri: Ringkasan & Milestone Persetujuan --}}
+            <div class="col-lg-5">
+              <div class="border rounded-3 p-3 bg-light mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <span class="fw-bold small text-uppercase text-muted">Ringkasan Pinjaman</span>
+                  <span id="detPinjStatusBadge" class="badge bg-secondary">-</span>
+                </div>
+                <dl class="row mb-0 small">
+                  <dt class="col-5 text-muted">Jenis Pinjaman</dt>
+                  <dd class="col-7 fw-semibold mb-1" id="detPinjJenis">-</dd>
+                  <dt class="col-5 text-muted">Sumber Potong</dt>
+                  <dd class="col-7 mb-1" id="detPinjSumber">-</dd>
+                  <dt class="col-5 text-muted">Komitmen Mulai</dt>
+                  <dd class="col-7 fw-semibold mb-1" id="detPinjKomitmenMulai">-</dd>
+                  <dt class="col-5 text-muted">Pokok / Tenor</dt>
+                  <dd class="col-7 mb-1" id="detPinjPokokTenor">-</dd>
+                  <dt class="col-5 text-muted">Cicilan / Bulan</dt>
+                  <dd class="col-7 mb-1" id="detPinjCicilan">-</dd>
+                  <dt class="col-5 text-muted">Total Terbayar</dt>
+                  <dd class="col-7 fw-semibold text-success mb-1" id="detPinjTerbayar">-</dd>
+                  <dt class="col-5 text-muted">Sisa Pokok</dt>
+                  <dd class="col-7 fw-semibold text-danger mb-1" id="detPinjSisa">-</dd>
+                  <dt class="col-5 text-muted">Denda Berjalan</dt>
+                  <dd class="col-7 mb-1" id="detPinjDenda">-</dd>
+                  <dt class="col-5 text-muted">Keterangan</dt>
+                  <dd class="col-7 mb-0" id="detPinjKet">-</dd>
+                </dl>
+              </div>
+
+              <div class="border rounded-3 p-3">
+                <div class="fw-bold small text-uppercase text-muted mb-2">Milestone Persetujuan</div>
+                <div id="detPinjApprovalTimeline"></div>
+              </div>
+            </div>
+
+            {{-- Sisi Kanan: Milestone Pemotongan Bulanan & Status Pelunasan Otomatis --}}
+            <div class="col-lg-7">
+              <div class="border rounded-3 p-3 h-100">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                  <div>
+                    <div class="fw-bold small text-uppercase text-muted">Milestone Pemotongan Bulanan</div>
+                    <div class="small text-muted" id="detPinjProgressSummary">-</div>
+                  </div>
+                  <span id="detPinjAutoLunasPill" class="badge bg-success-subtle text-success border border-success-subtle d-none">
+                    <i class="bi bi-check2-all me-1"></i>Pelunasan Otomatis Tercapai
+                  </span>
+                </div>
+                <div class="progress mb-3" style="height: 8px;">
+                  <div id="detPinjProgressBar" class="progress-bar bg-primary" style="width: 0%;"></div>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 11.5px;">
+                    <thead class="table-light">
+                      <tr>
+                        <th class="text-center" style="width: 58px;">Bln</th>
+                        <th>Periode</th>
+                        <th class="text-end">Target</th>
+                        <th class="text-end">Terpotong</th>
+                        <th>Sumber &amp; Tgl</th>
+                        <th class="text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="detPinjMonthlyBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{-- Modals Aksi per Item --}}
   @foreach ($items as $item)
     @php($dendaBerjalan = $item->runningLateFee())
     @if (! empty($canApproveMap[$item->id]))
-      <div class="modal fade" id="reviewPinj{{ $item->id }}" tabindex="-1" aria-hidden="true">
+      <div class="modal fade js-pinj-tiny-modal" id="reviewPinj{{ $item->id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content">
-            <form action="{{ route('pengajuan-pinjaman.review', $item) }}" method="POST">
+            <form action="{{ route('pengajuan-pinjaman.review', $item) }}" method="POST" class="js-pinj-tiny-form">
               @csrf
               <div class="modal-header py-2">
                 <h6 class="modal-title fw-bold">Verifikasi Pinjaman — Tahap {{ $item->current_step }}/{{ $item->total_steps }}</h6>
@@ -240,7 +371,7 @@
                 </div>
                 <div class="mb-0">
                   <label class="form-label fw-semibold">Catatan Validator <small class="text-muted">(opsional)</small></label>
-                  <textarea name="catatan_validasi" rows="2" class="form-control form-control-sm" placeholder="Catatan rekomendasi / alasan penolakan..."></textarea>
+                  <textarea id="reviewNotePinj{{ $item->id }}" name="catatan_validasi" rows="3" class="form-control form-control-sm js-tinymce-plain" placeholder="Catatan rekomendasi / alasan penolakan..."></textarea>
                 </div>
               </div>
               <div class="modal-footer py-2">
@@ -255,10 +386,10 @@
 
     @if ($canManagePayment && $item->status === \App\Models\PinjamanPegawai::STATUS_AKTIF && $item->sisa_pinjaman > 0)
       {{-- Modal Catat Potongan Insentif Panitia --}}
-      <div class="modal fade" id="potongInsentifPinj{{ $item->id }}" tabindex="-1" aria-hidden="true">
+      <div class="modal fade js-pinj-tiny-modal" id="potongInsentifPinj{{ $item->id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content">
-            <form action="{{ route('pinjaman-pegawai.potong-insentif', $item) }}" method="POST">
+            <form action="{{ route('pinjaman-pegawai.potong-insentif', $item) }}" method="POST" class="js-pinj-tiny-form">
               @csrf
               <div class="modal-header py-2">
                 <h6 class="modal-title fw-bold"><i class="bi bi-coin me-1 text-info"></i>Catat Potongan Insentif Panitia</h6>
@@ -284,10 +415,10 @@
                     <input type="number" name="persen_potongan" class="form-control form-control-sm" min="1" max="50" step="1" value="50" required>
                   </div>
                 </div>
-                <div class="form-text mb-2">Batas maksimal potongan dari insentif panitia adalah <strong>50%</strong> (otomatis dibatasi tidak melebihi total tagihan).</div>
+                <div class="form-text mb-2">Batas maksimal potongan dari insentif panitia adalah <strong>50%</strong>. Jika sisa pokok menjadi Rp 0, status pinjaman otomatis berubah menjadi <strong>Lunas</strong>.</div>
                 <div class="mb-0">
                   <label class="form-label fw-semibold">Catatan <small class="text-muted">(opsional)</small></label>
-                  <input type="text" name="catatan" class="form-control form-control-sm" placeholder="Nomor SK / keterangan tambahan...">
+                  <textarea id="insentifNotePinj{{ $item->id }}" name="catatan" rows="3" class="form-control form-control-sm js-tinymce-plain" placeholder="Nomor SK / keterangan tambahan..."></textarea>
                 </div>
               </div>
               <div class="modal-footer py-2">
@@ -298,48 +429,189 @@
           </div>
         </div>
       </div>
-
-      {{-- Modal Checklist Pelunasan --}}
-      <div class="modal fade" id="lunasPinj{{ $item->id }}" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-          <div class="modal-content">
-            <form action="{{ route('pinjaman-pegawai.lunas', $item) }}" method="POST">
-              @csrf
-              <div class="modal-header py-2">
-                <h6 class="modal-title fw-bold"><i class="bi bi-check-all me-1 text-primary"></i>Checklist Pelunasan Pinjaman</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-              </div>
-              <div class="modal-body small">
-                <div class="mb-2"><strong>Pegawai:</strong> {{ $item->pegawai?->nama }}</div>
-                <div class="p-2 rounded bg-light border mb-2">
-                  <div class="d-flex justify-content-between"><span>Sisa Pokok Pinjaman:</span><strong>Rp {{ number_format($item->sisa_pinjaman, 0, ',', '.') }}</strong></div>
-                  <div class="d-flex justify-content-between text-danger"><span>Denda Keterlambatan Berjalan:</span><strong>Rp {{ number_format($dendaBerjalan, 0, ',', '.') }}</strong></div>
-                  <hr class="my-1">
-                  <div class="d-flex justify-content-between"><span>Total Pelunasan:</span><strong class="text-primary">Rp {{ number_format($item->sisa_pinjaman + $dendaBerjalan, 0, ',', '.') }}</strong></div>
-                </div>
-                <div class="mb-2">
-                  <label class="form-label fw-semibold">Tanggal Pelunasan</label>
-                  <input type="date" name="tanggal_bayar" class="form-control form-control-sm" value="{{ now('Asia/Jakarta')->toDateString() }}">
-                </div>
-                @if ($dendaBerjalan > 0)
-                  <div class="form-check mb-2">
-                    <input class="form-check-input" type="checkbox" name="bebaskan_denda" value="1" id="bebaskanDenda{{ $item->id }}">
-                    <label class="form-check-label" for="bebaskanDenda{{ $item->id }}">Bebaskan denda keterlambatan (kebijakan WR II / Keuangan)</label>
-                  </div>
-                @endif
-                <div class="mb-0">
-                  <label class="form-label fw-semibold">Catatan Pelunasan <small class="text-muted">(opsional)</small></label>
-                  <input type="text" name="catatan" class="form-control form-control-sm" placeholder="Contoh: Pelunasan tunai / transfer langsung ke kas yayasan">
-                </div>
-              </div>
-              <div class="modal-footer py-2">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2-all me-1"></i>Konfirmasi &amp; Tandai Lunas</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
     @endif
   @endforeach
 @endsection
+
+@push('style')
+  <style>
+    .pinj-filter-select {
+      width: auto !important;
+      padding-right: 2.25rem !important;
+      white-space: nowrap;
+    }
+
+    .pinj-datatable-wrap,
+    .pinj-datatable-wrap .dt-container,
+    #pengajuan-pinjaman-table,
+    #pengajuan-pinjaman-table th,
+    #pengajuan-pinjaman-table td {
+      font-size: 11.5px !important;
+    }
+
+    #pengajuan-pinjaman-table thead th {
+      background-color: #0b4a81;
+      color: #ffffff;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+  </style>
+@endpush
+
+@push('scripts')
+  <script>
+    (function () {
+      const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+      const esc = (s) => String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+      // 1. DataTables
+      if (window.jQuery && window.jQuery.fn?.DataTable) {
+        window.jQuery('#pengajuan-pinjaman-table').DataTable({
+          pageLength: 10,
+          lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+          ordering: true,
+          columnDefs: [
+            { orderable: false, targets: [0, 7] },
+            { searchable: false, targets: [0, 7] },
+          ],
+          language: {
+            search: 'Cari Pinjaman:',
+            lengthMenu: 'Tampilkan _MENU_ data',
+            info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+            infoEmpty: 'Menampilkan 0 sampai 0 dari 0 data',
+            infoFiltered: '(disaring dari _MAX_ total data)',
+            zeroRecords: 'Tidak ada data pinjaman yang cocok',
+            emptyTable: 'Belum ada pengajuan pinjaman pegawai',
+            paginate: {
+              first: 'Pertama',
+              last: 'Terakhir',
+              next: 'Berikutnya',
+              previous: 'Sebelumnya',
+            },
+          },
+        });
+      }
+
+      // 2. Modal Detail & Milestone Pemotongan Bulanan
+      const detailModalEl = document.getElementById('detailPinjamanModal');
+      document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.js-pinj-detail-btn');
+        if (!btn || !detailModalEl) return;
+
+        let d = {};
+        try {
+          d = JSON.parse(btn.getAttribute('data-detail') || '{}');
+        } catch (_) {
+          return;
+        }
+
+        document.getElementById('detPinjSubtitle').textContent = `${d.pegawai} (${d.nip}) — ${d.unit}`;
+        const statusBadge = document.getElementById('detPinjStatusBadge');
+        statusBadge.className = 'badge ' + (d.status_class || 'bg-secondary');
+        statusBadge.textContent = d.status_label || '-';
+
+        document.getElementById('detPinjJenis').textContent = d.jenis || '-';
+        document.getElementById('detPinjSumber').textContent = d.sumber || '-';
+        document.getElementById('detPinjKomitmenMulai').textContent = d.komitmen_mulai || '-';
+        document.getElementById('detPinjPokokTenor').textContent = `${rp(d.pokok)} (${d.tenor} bulan)`;
+        document.getElementById('detPinjCicilan').textContent = rp(d.cicilan);
+        document.getElementById('detPinjTerbayar').textContent = rp(d.terbayar);
+        document.getElementById('detPinjSisa').textContent = rp(d.sisa);
+        document.getElementById('detPinjDenda').textContent = d.denda > 0 ? rp(d.denda) : 'Rp 0';
+        document.getElementById('detPinjKet').textContent = d.komitmen_ket || '-';
+
+        // Approval Milestones
+        const approvalWrap = document.getElementById('detPinjApprovalTimeline');
+        if (typeof window.renderApprovalMilestones === 'function' && Array.isArray(d.approval_milestones)) {
+          approvalWrap.innerHTML = window.renderApprovalMilestones(d.approval_milestones);
+        } else {
+          approvalWrap.innerHTML = '<div class="text-muted small">Belum ada riwayat persetujuan.</div>';
+        }
+
+        // Monthly Deduction Milestones
+        const monthly = d.monthly || { paid_count: 0, total_months: d.tenor || 1, progress_percent: 0, is_auto_lunas: false, items: [] };
+        document.getElementById('detPinjProgressSummary').textContent =
+          `Progres pelunasan: ${monthly.paid_count} dari ${monthly.total_months} bulan (${monthly.progress_percent}%)` +
+          (d.lunas_at ? ` • Lunas pada ${d.lunas_at}` : '');
+        const bar = document.getElementById('detPinjProgressBar');
+        bar.style.width = `${monthly.progress_percent}%`;
+        bar.className = 'progress-bar ' + (monthly.is_auto_lunas ? 'bg-success' : 'bg-primary');
+        document.getElementById('detPinjAutoLunasPill').classList.toggle('d-none', !monthly.is_auto_lunas);
+
+        const body = document.getElementById('detPinjMonthlyBody');
+        const rowsHtml = (monthly.items || []).map((m) => {
+          const badgeCls = m.state === 'done'
+            ? 'bg-success-subtle text-success'
+            : m.state === 'late'
+              ? 'bg-danger-subtle text-danger'
+              : m.state === 'current'
+                ? 'bg-warning-subtle text-warning-emphasis'
+                : 'bg-light text-muted border';
+          const icon = m.state === 'done' ? '<i class="bi bi-check-circle-fill me-1"></i>' : '';
+          const paidText = m.paid_pokok > 0
+            ? rp(m.paid_pokok) + (m.paid_denda > 0 ? `<div class="text-danger" style="font-size:10px;">+ Denda ${rp(m.paid_denda)}</div>` : '')
+            : '<span class="text-muted">-</span>';
+          const srcText = m.sumber
+            ? `<div>${esc(m.sumber)}</div><div class="text-muted" style="font-size:10px;">${esc(m.tanggal_bayar)}</div>`
+            : '<span class="text-muted">-</span>';
+
+          return `
+            <tr>
+              <td class="text-center fw-semibold">${m.bulan_ke}</td>
+              <td class="fw-medium text-nowrap">${esc(m.periode_label)}</td>
+              <td class="text-end text-nowrap">${rp(m.target_nominal)}</td>
+              <td class="text-end text-nowrap">${paidText}</td>
+              <td>${srcText}</td>
+              <td class="text-center text-nowrap"><span class="badge ${badgeCls}">${icon}${esc(m.status_text)}</span></td>
+            </tr>
+          `;
+        }).join('');
+        body.innerHTML = rowsHtml || '<tr><td colspan="6" class="text-center text-muted py-3">Belum ada jadwal pemotongan.</td></tr>';
+
+        window.bootstrap.Modal.getOrCreateInstance(detailModalEl).show();
+      });
+
+      // 3. TinyMCE untuk semua textarea modal + hilangkan tag HTML saat submit
+      function initTinyOnModal(modalEl) {
+        if (typeof window.tinymce === 'undefined') return;
+        modalEl.querySelectorAll('textarea.js-tinymce-plain').forEach((ta) => {
+          if (!ta.id) return;
+          if (window.tinymce.get(ta.id)) return;
+          window.tinymce.init({
+            selector: '#' + ta.id,
+            license_key: 'gpl',
+            height: 120,
+            menubar: false,
+            statusbar: false,
+            branding: false,
+            plugins: 'lists',
+            toolbar: 'undo redo | bold italic underline | bullist numlist | removeformat',
+            content_style: 'body { font-family: inherit; font-size: 13px; margin: 8px; }',
+          });
+        });
+      }
+
+      document.querySelectorAll('.js-pinj-tiny-modal').forEach((modalEl) => {
+        modalEl.addEventListener('shown.bs.modal', function () {
+          initTinyOnModal(modalEl);
+        });
+      });
+
+      document.querySelectorAll('form.js-pinj-tiny-form').forEach((form) => {
+        form.addEventListener('submit', function () {
+          if (typeof window.tinymce === 'undefined') return;
+          form.querySelectorAll('textarea.js-tinymce-plain').forEach((ta) => {
+            const ed = ta.id ? window.tinymce.get(ta.id) : null;
+            if (ed) {
+              ta.value = ed.getContent({ format: 'text' }).trim();
+            }
+          });
+        });
+      });
+    })();
+  </script>
+@endpush
