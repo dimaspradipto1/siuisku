@@ -184,9 +184,9 @@
             <dt class="col-sm-4">Jumlah Cuti</dt>
             <dd class="col-sm-8" data-detail="jumlah">-</dd>
             <dt class="col-sm-4">Cuti Dipakai</dt>
-            <dd class="col-sm-8" data-detail="dipakai">-</dd>
+            <dd class="col-sm-8 fw-semibold text-danger" data-detail="dipakai">-</dd>
             <dt class="col-sm-4">Sisa Cuti</dt>
-            <dd class="col-sm-8" data-detail="sisa">-</dd>
+            <dd class="col-sm-8 fw-semibold text-success" data-detail="sisa">-</dd>
           </dl>
         </div>
       </div>

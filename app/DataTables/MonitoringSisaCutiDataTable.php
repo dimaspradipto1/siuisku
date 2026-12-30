@@ -23,10 +23,10 @@ class MonitoringSisaCutiDataTable extends DataTable
             ->editColumn('jumlah_cuti', function (JatahCuti $item) {
                 return e($this->formatQuantity((float) $item->jumlah_cuti));
             })
-            ->addColumn('cuti_dipakai', fn (JatahCuti $item): string => $this->formatQuantity((float) $item->cuti_dipakai_terhitung))
-            ->addColumn('sisa_cuti', fn (JatahCuti $item): string => $this->formatQuantity(
+            ->addColumn('cuti_dipakai', fn (JatahCuti $item): string => '<span class="fw-semibold text-danger">'.e($this->formatQuantity((float) $item->cuti_dipakai_terhitung)).'</span>')
+            ->addColumn('sisa_cuti', fn (JatahCuti $item): string => '<span class="fw-semibold text-success">'.e($this->formatQuantity(
                 (float) $item->jumlah_cuti - (float) $item->cuti_dipakai_terhitung,
-            ))
+            )).'</span>')
             ->addColumn('action', function (JatahCuti $item) {
                 $updateUrl = route('monitoring-sisa-cuti.update', array_merge(
                     ['jatah_cuti' => $item->id],

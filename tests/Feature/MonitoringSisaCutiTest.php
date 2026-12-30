@@ -98,8 +98,8 @@ class MonitoringSisaCutiTest extends TestCase
             ->assertJsonPath('data.0.nip', '1000000001')
             ->assertJsonPath('data.0.nama_pegawai', 'Adit Pegawai')
             ->assertJsonPath('data.0.jumlah_cuti', '12')
-            ->assertJsonPath('data.0.cuti_dipakai', '4')
-            ->assertJsonPath('data.0.sisa_cuti', '8');
+            ->assertJsonPath('data.0.cuti_dipakai', '<span class="fw-semibold text-danger">4</span>')
+            ->assertJsonPath('data.0.sisa_cuti', '<span class="fw-semibold text-success">8</span>');
     }
 
     public function test_index_accumulates_all_approved_annual_leaves_in_same_year_across_periods(): void
@@ -156,8 +156,8 @@ class MonitoringSisaCutiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('recordsTotal', 1)
             ->assertJsonPath('data.0.jumlah_cuti', '12')
-            ->assertJsonPath('data.0.cuti_dipakai', '5')
-            ->assertJsonPath('data.0.sisa_cuti', '7');
+            ->assertJsonPath('data.0.cuti_dipakai', '<span class="fw-semibold text-danger">5</span>')
+            ->assertJsonPath('data.0.sisa_cuti', '<span class="fw-semibold text-success">7</span>');
     }
 
     public function test_import_upserts_rows_from_the_workbook(): void
