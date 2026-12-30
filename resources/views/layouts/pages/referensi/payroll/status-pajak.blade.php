@@ -74,7 +74,7 @@
       <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
           <h5 class="card-title mb-0">Referensi Tarif Efektif Rata-rata (TER) Bulanan PP 58/2023</h5>
-          <span class="small text-muted">Januariâ€“November (Desember memakai Pasal 17 UU PPh)</span>
+          <span class="small text-muted">Januari s/d November (Desember memakai Pasal 17 UU PPh)</span>
         </div>
         <div class="card-body">
           <ul class="nav nav-tabs mb-3" role="tablist">

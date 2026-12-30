@@ -37,7 +37,7 @@
                   <tr>
                     <td><span class="badge bg-dark-subtle text-dark">{{ $item->kode }}</span></td>
                     <td class="fw-semibold">{{ $item->nama }}</td>
-                    <td>{{ $item->tanggal_mulai->format('d/m/Y') }} â€“ {{ $item->tanggal_selesai->format('d/m/Y') }}</td>
+                    <td>{{ $item->tanggal_mulai->format('d/m/Y') }} s/d {{ $item->tanggal_selesai->format('d/m/Y') }}</td>
                     <td>{{ $item->tanggal_bayar?->format('d/m/Y') ?: '-' }}</td>
                     <td>{{ $item->sumberDana?->nama ?: '-' }}</td>
                     <td><span class="badge {{ \App\Models\PeriodePayroll::STATUS_BADGES[$item->status] ?? 'bg-secondary' }}">{{ \App\Models\PeriodePayroll::STATUS_LABELS[$item->status] ?? $item->status }}</span></td>

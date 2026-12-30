@@ -160,12 +160,12 @@
                   </tbody>
                 </table>
               </div>
-              <small class="text-muted">Catatan: Untuk Tenaga Kependidikan tanpa jabatan akademik, tunjangan fungsional = {{ number_format($parameter->tunj_fungsional_tendik_persen, 1) }}% Ã— Gaji Pokok.</small>
+              <small class="text-muted">Catatan: Untuk Tenaga Kependidikan tanpa jabatan akademik, tunjangan fungsional = {{ number_format($parameter->tunj_fungsional_tendik_persen, 1) }}% &times; Gaji Pokok.</small>
             </div>
           </div>
 
           <div class="card">
-            <div class="card-header"><h5 class="card-title mb-0">Matriks Otomatis: Tunjangan Fungsional Ã— Koefisien Level Struktural</h5></div>
+            <div class="card-header"><h5 class="card-title mb-0">Matriks Otomatis: Tunjangan Fungsional &times; Koefisien Level Struktural</h5></div>
             <div class="card-body">
               <div class="table-responsive">
                 <table class="table table-bordered table-sm align-middle mb-0" style="font-size: 11px;">
