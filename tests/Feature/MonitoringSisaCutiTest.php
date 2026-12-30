@@ -160,6 +160,42 @@ class MonitoringSisaCutiTest extends TestCase
             ->assertJsonPath('data.0.sisa_cuti', '<span class="fw-semibold text-success">7</span>');
     }
 
+    public function test_index_auto_generates_annual_jatah_for_active_employees_without_manual_button(): void
+    {
+        $this->actingAsAdmin();
+        $unitKerja = $this->createUnitKerja();
+        $this->createJenisCuti();
+        $activeStatus = StatusAktif::create([
+            'kode' => 'AA',
+            'nama' => 'Aktif',
+            'status_keluar' => false,
+        ]);
+        $exitStatus = StatusAktif::create([
+            'kode' => 'K',
+            'nama' => 'Keluar',
+            'status_keluar' => true,
+        ]);
+        $pegawaiAktif1 = $this->createPegawai('1000000011', 'Pegawai Aktif Satu', $unitKerja->id, $activeStatus->id);
+        $pegawaiAktif2 = $this->createPegawai('1000000012', 'Pegawai Aktif Dua', $unitKerja->id, $activeStatus->id);
+        $pegawaiKeluar = $this->createPegawai('1000000013', 'Pegawai Keluar', $unitKerja->id, $exitStatus->id);
+
+        $this->get(route('monitoring-sisa-cuti.index'))
+            ->assertOk()
+            ->assertDontSee('Generate Jatah Cuti Tahunan');
+
+        $this->assertDatabaseHas('jatah_cutis', [
+            'pegawai_id' => $pegawaiAktif1->id,
+            'jumlah_cuti' => 12,
+        ]);
+        $this->assertDatabaseHas('jatah_cutis', [
+            'pegawai_id' => $pegawaiAktif2->id,
+            'jumlah_cuti' => 12,
+        ]);
+        $this->assertDatabaseMissing('jatah_cutis', [
+            'pegawai_id' => $pegawaiKeluar->id,
+        ]);
+    }
+
     public function test_import_upserts_rows_from_the_workbook(): void
     {
         $this->actingAsAdmin();

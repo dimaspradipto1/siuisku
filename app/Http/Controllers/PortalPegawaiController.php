@@ -693,8 +693,12 @@ class PortalPegawaiController extends Controller
         return redirect()->back()->with('success', 'Absen pulang berhasil dicatat pukul '.substr($nowTime, 0, 5).' WIB.');
     }
 
-    public function cuti(Request $request, PengajuanCutiService $pengajuanCutiService): View
-    {
+    public function cuti(
+        Request $request,
+        PengajuanCutiService $pengajuanCutiService,
+        \App\Services\JatahCutiAutoSyncService $autoSyncService,
+    ): View {
+        $autoSyncService->syncCurrentYear();
         $pegawai = $this->resolvePegawai($request);
         $items = collect();
         $jenisCutis = Schema::hasTable('jenis_cutis') ? JenisCuti::query()->orderBy('nama')->get() : collect();

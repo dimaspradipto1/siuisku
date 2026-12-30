@@ -12,6 +12,7 @@ use App\Models\JenisCuti;
 use App\Models\Pegawai;
 use App\Models\PeriodeCuti;
 use App\Models\UnitKerja;
+use App\Services\JatahCutiAutoSyncService;
 use App\Services\JatahCutiImportService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,8 +25,14 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MonitoringSisaCutiController extends Controller
 {
-    public function index(MonitoringSisaCutiDataTable $dataTable): JsonResponse|View
-    {
+    public function index(
+        MonitoringSisaCutiDataTable $dataTable,
+        JatahCutiAutoSyncService $autoSyncService,
+    ): JsonResponse|View {
+        if (! request()->ajax()) {
+            $autoSyncService->syncCurrentYear();
+        }
+
         $unitKerjas = UnitKerja::query()
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama']);
@@ -49,6 +56,10 @@ class MonitoringSisaCutiController extends Controller
             ? $requestedTypeId
             : ($jenisCutis->firstWhere('kode', 'THN')?->id ?? $jenisCutis->first()?->id);
         $annualTypeId = $jenisCutis->firstWhere('kode', 'THN')?->id;
+
+        if (! request()->ajax() && $selectedPeriodId !== null) {
+            $autoSyncService->syncForPeriod($selectedPeriodId);
+        }
 
         return $dataTable->render('layouts.pages.monitoring-sisa-cuti.index', [
             'unitKerjas' => $unitKerjas,

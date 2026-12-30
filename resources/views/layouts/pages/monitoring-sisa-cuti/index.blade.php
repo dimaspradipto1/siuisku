@@ -105,14 +105,6 @@
             <button type="button" class="btn btn-info btn-sm text-white" data-bs-toggle="modal" data-bs-target="#sisaCutiImportModal" @disabled($selectedTypeId === null)>
               <i class="fa-solid fa-cloud-arrow-up me-1"></i>Import
             </button>
-            <form action="{{ route('monitoring-sisa-cuti.generate') }}" method="POST">
-              @csrf
-              <input type="hidden" name="periode_cuti_id" value="{{ $selectedPeriodId }}">
-              <input type="hidden" name="unit_kerja_id" value="{{ $selectedUnitId }}">
-              <button type="submit" class="btn btn-warning btn-sm text-white" @disabled($selectedPeriodId === null || $annualTypeId === null)>
-                <i class="fa-solid fa-check me-1"></i>Generate Jatah Cuti Tahunan
-              </button>
-            </form>
           </div>
         </div>
         <div class="card-body">
