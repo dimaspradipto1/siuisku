@@ -19,6 +19,7 @@ use App\Http\Controllers\EselonController;
 use App\Http\Controllers\GelarAkademikController;
 use App\Http\Controllers\GolonganDarahController;
 use App\Http\Controllers\HakAksesController;
+use App\Http\Controllers\OtkPenempatanController;
 use App\Http\Controllers\HariLiburController;
 use App\Http\Controllers\HubunganKerjaController;
 use App\Http\Controllers\InputPresensiController;
@@ -413,6 +414,14 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     Route::middleware('permission:hak_akses.view')->group(function () {
         Route::get('hak-akses/otk/template', [HakAksesController::class, 'otkTemplate'])->name('hak-akses.otk.template');
         Route::post('hak-akses/otk/import', [HakAksesController::class, 'otkImport'])->name('hak-akses.otk.import');
+        Route::post('hak-akses/otk/rows', [OtkPenempatanController::class, 'store'])->name('hak-akses.otk.rows.store');
+        Route::patch('hak-akses/otk/rows/{otkPenempatan}', [OtkPenempatanController::class, 'update'])->name('hak-akses.otk.rows.update');
+        Route::delete('hak-akses/otk/rows/{otkPenempatan}', [OtkPenempatanController::class, 'destroy'])->name('hak-akses.otk.rows.destroy');
+        Route::post('hak-akses/otk/rows/{otkPenempatan}/move', [OtkPenempatanController::class, 'move'])->name('hak-akses.otk.rows.move');
+        Route::post('hak-akses/otk/reorder', [OtkPenempatanController::class, 'reorder'])->name('hak-akses.otk.reorder');
+        Route::post('hak-akses/otk/sync-relations', [OtkPenempatanController::class, 'syncRelations'])->name('hak-akses.otk.sync-relations');
+        Route::post('hak-akses/otk/reset', [OtkPenempatanController::class, 'reset'])->name('hak-akses.otk.reset');
+        Route::patch('hak-akses/otk/title', [OtkPenempatanController::class, 'updateTitle'])->name('hak-akses.otk.title.update');
         Route::resource('hak-akses', HakAksesController::class)->except(['show']);
         Route::post('hak-akses/plotting', [HakAksesController::class, 'storePlotting'])->name('hak-akses.plotting.store');
         Route::delete('hak-akses/plotting/{userRole}', [HakAksesController::class, 'destroyPlotting'])->name('hak-akses.plotting.destroy');

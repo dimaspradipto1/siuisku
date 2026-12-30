@@ -7,12 +7,14 @@ use App\Http\Requests\HakAksesRequest;
 use App\Models\ActivityLog;
 use App\Models\JenisJabatanStruktural;
 use App\Models\Modul;
+use App\Models\OtkSetting;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\UnitKerja;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Services\OtkExcelImportService;
+use App\Services\OtkPenempatanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,8 +22,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HakAksesController extends Controller
 {
-    public function index(RoleDataTable $dataTable)
+    public function index(RoleDataTable $dataTable, OtkPenempatanService $otkService)
     {
+        $otkService->ensureInitialized();
+        $otkMatrix = $otkService->buildMatrixData();
+        $otkSetting = OtkSetting::current();
+        $otkPresets = $otkService->sectionPresets();
+
         $users = User::orderBy('name')->get();
         $modules = Modul::orderBy('urutan')->orderBy('id')->get();
         $roles = Role::orderedByLevel()->get();
@@ -39,6 +46,9 @@ class HakAksesController extends Controller
             'unitKerjas',
             'jabatans',
             'userRoles',
+            'otkMatrix',
+            'otkSetting',
+            'otkPresets',
         ));
     }
 
