@@ -116,7 +116,7 @@
             </div>
           </form>
 
-          <div class="table-responsive pinj-datatable-wrap">
+          <div class="pinj-datatable-wrap">
             <table id="pengajuan-pinjaman-table" class="table table-striped table-hover align-middle w-100" style="font-size: 11.5px;">
               <thead>
                 <tr>

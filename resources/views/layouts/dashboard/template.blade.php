@@ -304,19 +304,46 @@
             margin: 0 !important;
         }
 
-        /* Isolate DataTables horizontal scroll to ONLY the table (search & pagination stay fixed) */
+        /* Isolate DataTables horizontal scroll to ONLY the table (strictly inside card bounds; search & pagination stay fixed) */
         .table-responsive:has(.dt-container) {
             overflow-x: visible !important;
+            max-width: 100% !important;
         }
+        .dt-container {
+            width: 100% !important;
+            max-width: 100% !important;
+            overflow: hidden !important;
+        }
+        .dt-container .row.dt-layout-table,
         .dt-container .dt-layout-row.dt-layout-table {
             display: block !important;
             width: 100% !important;
+            max-width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
             overflow-x: auto !important;
             -webkit-overflow-scrolling: touch;
         }
-        .dt-container .dt-layout-row.dt-layout-table > .dt-layout-cell {
+        .dt-container .dt-layout-table > .dt-layout-cell,
+        .dt-container .dt-layout-table > .col-12,
+        .dt-container .dt-layout-full {
             display: block !important;
             width: 100% !important;
+            max-width: 100% !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+        .dt-container .row:not(.dt-layout-table) {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+        .dt-container .row:not(.dt-layout-table) > * {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
         }
 
         /* Responsive Mobile Polish: Full-width action buttons, filters & neat DataTables controls */
