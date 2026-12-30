@@ -89,10 +89,19 @@
                   <th>Alasan / Keperluan</th>
                   <th>Dokumen PDF</th>
                   <th>Status</th>
+                  <th class="text-center" style="width: 96px;">Aksi</th>
                 </tr>
               </thead>
               <tbody>
+                @php($workflowService = app(\App\Services\ApprovalWorkflowService::class))
                 @forelse ($items as $item)
+                  @php(
+                      $itemMilestones = $workflowService->buildMilestoneTimeline(
+                          $item,
+                          $tipe === 'cuti' ? \App\Services\ApprovalWorkflowService::KODE_CUTI : \App\Services\ApprovalWorkflowService::KODE_IZIN,
+                          $pegawai?->nama,
+                      )
+                  )
                   <tr>
                     <td class="fw-semibold">{{ $tipe === 'cuti' ? ($item->jenisCuti?->nama ?: '-') : ($item->jenisIzin?->nama ?: '-') }}</td>
                     <td>{{ $item->tanggal_mulai?->format('d/m/Y') }} – {{ $item->tanggal_selesai?->format('d/m/Y') }}</td>
@@ -114,9 +123,21 @@
                       @endif
                     </td>
                     <td><span class="badge {{ $item->statusBadgeClass() }}">{{ $item->statusLabel() }}</span></td>
+                    <td class="text-center text-nowrap">
+                      <button type="button"
+                              class="btn btn-outline-primary btn-sm btn-portal-milestone"
+                              data-jenis="{{ $tipe === 'cuti' ? ($item->jenisCuti?->nama ?: '-') : ($item->jenisIzin?->nama ?: '-') }}"
+                              data-tanggal="{{ $item->tanggal_mulai?->locale('id')->translatedFormat('d F Y') }} s.d. {{ $item->tanggal_selesai?->locale('id')->translatedFormat('d F Y') }}"
+                              data-durasi="{{ $tipe === 'cuti' ? ((int) ($item->lama_cuti ?? 0).' Hari Kerja') : ((int) ($item->lama_izin ?? 0).' Hari Kalender') }}"
+                              data-alasan="{{ $tipe === 'cuti' ? ($item->keperluan ?: '-') : ($item->keterangan ?: '-') }}"
+                              data-status="{{ $item->statusLabel() }}"
+                              data-milestones='@json($itemMilestones)'>
+                        <i class="bi bi-eye me-1"></i>Detail
+                      </button>
+                    </td>
                   </tr>
                 @empty
-                  <tr><td colspan="{{ $tipe === 'cuti' ? 6 : 5 }}" class="text-center text-muted py-4">Belum ada pengajuan {{ $tipe }}.</td></tr>
+                  <tr><td colspan="{{ $tipe === 'cuti' ? 7 : 6 }}" class="text-center text-muted py-4">Belum ada pengajuan {{ $tipe }}.</td></tr>
                 @endforelse
               </tbody>
             </table>
@@ -208,6 +229,52 @@
       </div>
     </div>
   @endif
+
+  <div class="modal fade" id="portalMilestoneModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #1e3a8a;">Detail &amp; Milestone Pengajuan {{ ucfirst($tipe) }}</div>
+            <h5 class="modal-title mb-0" id="portalMsTitle">Rincian Pengajuan {{ ucfirst($tipe) }}</h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12 col-lg-6">
+              <div class="border rounded-3 p-3 h-100" style="background: #f8fafc; border-color: #e2e8f0 !important;">
+                <h6 class="small fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.04em;">Informasi Pengajuan</h6>
+                <dl class="row mb-0 small">
+                  <dt class="col-sm-4 text-muted">Jenis {{ ucfirst($tipe) }}</dt>
+                  <dd class="col-sm-8 fw-semibold" id="portalMsJenis">-</dd>
+                  <dt class="col-sm-4 text-muted">Rentang Tanggal</dt>
+                  <dd class="col-sm-8" id="portalMsTanggal">-</dd>
+                  <dt class="col-sm-4 text-muted">Durasi</dt>
+                  <dd class="col-sm-8 fw-semibold" id="portalMsDurasi">-</dd>
+                  <dt class="col-sm-4 text-muted">Status Saat Ini</dt>
+                  <dd class="col-sm-8 fw-semibold" id="portalMsStatus">-</dd>
+                  <dt class="col-sm-4 text-muted">Alasan / Keperluan</dt>
+                  <dd class="col-sm-8 text-break mb-0" id="portalMsAlasan">-</dd>
+                </dl>
+              </div>
+            </div>
+            <div class="col-12 col-lg-6">
+              <div class="border rounded-3 p-3 h-100 bg-white" style="border-color: #e2e8f0 !important;">
+                <h6 class="small fw-bold text-uppercase text-muted mb-3" style="letter-spacing: 0.04em;">
+                  <i class="bi bi-signpost-split me-1 text-primary"></i>Milestone Persetujuan
+                </h6>
+                <div id="portalMsTimeline"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="modal fade" id="previewPdfModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl">
@@ -510,6 +577,25 @@
           if (previewModalFrame) previewModalFrame.src = 'about:blank';
         });
       }
+
+      const portalMsModalEl = document.getElementById('portalMilestoneModal');
+      document.querySelectorAll('.btn-portal-milestone').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (!portalMsModalEl) return;
+          document.getElementById('portalMsJenis').textContent = this.dataset.jenis || '-';
+          document.getElementById('portalMsTanggal').textContent = this.dataset.tanggal || '-';
+          document.getElementById('portalMsDurasi').textContent = this.dataset.durasi || '-';
+          document.getElementById('portalMsStatus').textContent = this.dataset.status || '-';
+          document.getElementById('portalMsAlasan').textContent = this.dataset.alasan || '-';
+          if (typeof window.renderApprovalMilestones === 'function') {
+            window.renderApprovalMilestones(
+              document.getElementById('portalMsTimeline'),
+              this.getAttribute('data-milestones') || '[]'
+            );
+          }
+          bootstrap.Modal.getOrCreateInstance(portalMsModalEl).show();
+        });
+      });
     })();
   </script>
 @endpush

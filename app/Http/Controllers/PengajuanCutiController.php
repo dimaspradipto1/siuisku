@@ -53,7 +53,7 @@ class PengajuanCutiController extends Controller
             : $periodeCutis->first()?->id;
         $selectedStatus = is_string($requestedStatus) && array_key_exists($requestedStatus, PengajuanCuti::STATUSES)
             ? $requestedStatus
-            : PengajuanCuti::STATUS_DIAJUKAN;
+            : '';
 
         $dataTable->setReviewAccess($canReview);
 

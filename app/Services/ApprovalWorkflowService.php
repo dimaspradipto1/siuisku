@@ -51,6 +51,138 @@ class ApprovalWorkflowService
         ];
     }
 
+    /**
+     * Build complete visual milestone timeline from submission through all approval stages.
+     *
+     * @return array<int, array{order: int, title: string, state: string, status_text: string, actor: string, acted_at: string, catatan: string}>
+     */
+    public function buildMilestoneTimeline(
+        PengajuanCuti|PengajuanIzin|PinjamanPegawai $pengajuan,
+        string $kodeValidasi,
+        ?string $pemohonNama = null,
+    ): array {
+        $pemohon = $pemohonNama
+            ?: ($pengajuan->pegawai?->nama ?? 'Pegawai');
+        $submittedAt = $pengajuan->created_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '-';
+
+        $milestones = [
+            [
+                'order' => 0,
+                'title' => 'Pengajuan Diajukan',
+                'state' => 'done',
+                'status_text' => 'Diajukan',
+                'actor' => $pemohon,
+                'acted_at' => $submittedAt,
+                'catatan' => '',
+            ],
+        ];
+
+        $steps = $this->stepsFor($kodeValidasi);
+        $logs = $pengajuan->relationLoaded('approvalLogs')
+            ? $pengajuan->approvalLogs
+            : $pengajuan->approvalLogs()->with('approver:id,name')->get();
+        $logsByStep = $logs->keyBy('step_order');
+
+        if ($steps->isEmpty()) {
+            $defaultLabels = $kodeValidasi === self::KODE_CUTI
+                ? [1 => 'Validasi Atasan Unit', 2 => 'Validasi SDM', 3 => 'Persetujuan Akhir WR II']
+                : [1 => 'Validasi Atasan Unit', 2 => 'Validasi SDM'];
+            $stepDefs = collect($defaultLabels)->map(fn (string $label, int $ord) => (object) [
+                'urutan' => $ord,
+                'nama' => $label,
+            ])->values();
+        } else {
+            $stepDefs = $steps->values()->map(fn (SettingValidasiStep $s, int $i) => (object) [
+                'urutan' => $i + 1,
+                'nama' => $s->nama ?: ('Tahap '.($i + 1)),
+            ]);
+        }
+
+        $status = (string) $pengajuan->status;
+        $currentStep = (int) ($pengajuan->current_step ?: 1);
+        $isFinalApproved = $status === 'disetujui';
+        $isRejected = $status === 'ditolak';
+        $isCancelled = $status === 'dibatalkan';
+        $stopped = false;
+
+        foreach ($stepDefs as $def) {
+            $ord = (int) $def->urutan;
+            $log = $logsByStep->get($ord);
+
+            if ($log) {
+                $action = strtolower((string) $log->action);
+                if (in_array($action, ['ditolak', 'tolak', 'rejected'], true)) {
+                    $state = 'rejected';
+                    $statusText = 'Ditolak';
+                    $stopped = true;
+                } elseif (in_array($action, ['dibatalkan', 'batal', 'cancelled'], true)) {
+                    $state = 'cancelled';
+                    $statusText = 'Dibatalkan';
+                    $stopped = true;
+                } else {
+                    $state = 'done';
+                    $statusText = 'Disetujui';
+                }
+
+                $milestones[] = [
+                    'order' => $ord,
+                    'title' => (string) $def->nama,
+                    'state' => $state,
+                    'status_text' => $statusText,
+                    'actor' => $log->approver?->name ?? '-',
+                    'acted_at' => $log->acted_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '-',
+                    'catatan' => (string) ($log->catatan ?? ''),
+                ];
+
+                continue;
+            }
+
+            if ($isFinalApproved) {
+                $milestones[] = [
+                    'order' => $ord,
+                    'title' => (string) $def->nama,
+                    'state' => 'done',
+                    'status_text' => 'Disetujui',
+                    'actor' => $pengajuan->reviewer?->name ?? '-',
+                    'acted_at' => $pengajuan->reviewed_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '-',
+                    'catatan' => '',
+                ];
+            } elseif ($stopped || $isRejected || $isCancelled) {
+                $milestones[] = [
+                    'order' => $ord,
+                    'title' => (string) $def->nama,
+                    'state' => 'upcoming',
+                    'status_text' => $isCancelled ? 'Dibatalkan' : 'Tidak Dilanjutkan',
+                    'actor' => '-',
+                    'acted_at' => '-',
+                    'catatan' => '',
+                ];
+            } elseif ($ord === $currentStep) {
+                $milestones[] = [
+                    'order' => $ord,
+                    'title' => (string) $def->nama,
+                    'state' => 'current',
+                    'status_text' => 'Menunggu Persetujuan',
+                    'actor' => 'Sedang diproses',
+                    'acted_at' => '-',
+                    'catatan' => '',
+                ];
+            } else {
+                $milestones[] = [
+                    'order' => $ord,
+                    'title' => (string) $def->nama,
+                    'state' => 'upcoming',
+                    'status_text' => 'Menunggu Tahap Sebelumnya',
+                    'actor' => '-',
+                    'acted_at' => '-',
+                    'catatan' => '',
+                ];
+            }
+        }
+
+        return $milestones;
+    }
+
     public function currentStepFor(PengajuanCuti|PengajuanIzin|PinjamanPegawai $pengajuan, string $kodeValidasi): ?SettingValidasiStep
     {
         $steps = $this->stepsFor($kodeValidasi);

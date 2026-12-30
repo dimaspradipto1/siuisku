@@ -4,6 +4,7 @@ namespace App\DataTables;
 
 use App\Models\Pegawai;
 use App\Models\PengajuanIzin;
+use App\Services\ApprovalWorkflowService;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
@@ -40,14 +41,11 @@ class PengajuanIzinDataTable extends DataTable
                 return '<input type="checkbox" class="form-check-input pengajuan-izin-select" value="'.e((string) $pengajuan->id).'" aria-label="Pilih permohonan izin '.$pengajuan->id.'">';
             })
             ->addColumn('action', function (PengajuanIzin $pengajuan): string {
-                $logs = $pengajuan->approvalLogs->map(fn ($log) => [
-                    'step' => $log->step_order,
-                    'step_name' => $log->step_name,
-                    'approver' => $log->approver?->name ?? '-',
-                    'action' => ucfirst((string) $log->action),
-                    'catatan' => $log->catatan ?: '-',
-                    'acted_at' => $log->acted_at?->locale('id')->translatedFormat('d M Y H:i') ?? '-',
-                ])->values()->all();
+                $milestones = app(ApprovalWorkflowService::class)->buildMilestoneTimeline(
+                    $pengajuan,
+                    ApprovalWorkflowService::KODE_IZIN,
+                    $pengajuan->nama_pegawai,
+                );
 
                 $details = [
                     'data-nip' => $pengajuan->nip,
@@ -59,9 +57,10 @@ class PengajuanIzinDataTable extends DataTable
                     'data-lama' => $pengajuan->lama_izin.' Hari Kalender',
                     'data-keterangan' => $pengajuan->keterangan,
                     'data-status' => $pengajuan->statusLabel(),
+                    'data-status-badge' => $pengajuan->statusBadgeClass(),
                     'data-potong' => $pengajuan->potong_cuti ? 'Ya' : 'Tidak',
                     'data-dokumen-url' => $pengajuan->dokumen_path ? route('portal.izin.dokumen', $pengajuan) : '',
-                    'data-approval-logs' => json_encode($logs, JSON_UNESCAPED_UNICODE),
+                    'data-milestones' => json_encode($milestones, JSON_UNESCAPED_UNICODE),
                 ];
                 $attributes = '';
 
@@ -70,9 +69,9 @@ class PengajuanIzinDataTable extends DataTable
                 }
 
                 $buttons = '<div class="d-inline-flex align-items-center justify-content-center gap-1">';
-                $buttons .= '<button type="button" class="btn btn-sm btn-info text-white btn-action-icon" title="Lihat rincian"'
+                $buttons .= '<button type="button" class="btn btn-sm btn-outline-primary" title="Lihat Detail & Milestone"'
                     .' data-bs-toggle="modal" data-bs-target="#pengajuanIzinDetailModal"'.$attributes.'>'
-                    .'<i class="fa-solid fa-eye"></i></button>';
+                    .'<i class="bi bi-eye me-1"></i>Detail</button>';
                 if ($pengajuan->dokumen_path) {
                     $buttons .= '<a href="'.e(route('portal.izin.dokumen', $pengajuan)).'" target="_blank" class="btn btn-sm btn-outline-danger btn-action-icon" title="Lihat Dokumen PDF">'
                         .'<i class="bi bi-file-earmark-pdf"></i></a>';

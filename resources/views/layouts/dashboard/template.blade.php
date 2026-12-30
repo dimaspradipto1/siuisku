@@ -179,6 +179,94 @@
                 padding-right: 0.9rem;
             }
         }
+        /* Approval Milestone Timeline (Cuti, Izin, Portal) */
+        .ms-timeline {
+            position: relative;
+            padding-left: 0;
+            margin: 0;
+            list-style: none;
+        }
+        .ms-item {
+            position: relative;
+            padding-left: 2.25rem;
+            padding-bottom: 1.05rem;
+        }
+        .ms-item:last-child {
+            padding-bottom: 0;
+        }
+        .ms-item::before {
+            content: '';
+            position: absolute;
+            left: 11px;
+            top: 24px;
+            bottom: 0;
+            width: 2px;
+            background: #e2e8f0;
+        }
+        .ms-item:last-child::before {
+            display: none;
+        }
+        .ms-item.ms-done::before {
+            background: #10b981;
+        }
+        .ms-item.ms-rejected::before {
+            background: #ef4444;
+        }
+        .ms-dot {
+            position: absolute;
+            left: 0;
+            top: 1px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            border: 2px solid #cbd5e1;
+            background: #ffffff;
+            color: #64748b;
+            z-index: 1;
+        }
+        .ms-done .ms-dot {
+            background: #10b981;
+            border-color: #10b981;
+            color: #ffffff;
+        }
+        .ms-current .ms-dot {
+            background: #1e3a8a;
+            border-color: #1e3a8a;
+            color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.16);
+        }
+        .ms-rejected .ms-dot {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: #ffffff;
+        }
+        .ms-cancelled .ms-dot {
+            background: #d97706;
+            border-color: #d97706;
+            color: #ffffff;
+        }
+        .ms-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            padding: 0.55rem 0.75rem;
+        }
+        .ms-current .ms-card {
+            border-color: #93c5fd;
+            background: #f8fbff;
+        }
+        .ms-done .ms-card {
+            border-color: #d1fae5;
+        }
+        .ms-rejected .ms-card {
+            border-color: #fecaca;
+            background: #fef2f2;
+        }
         /* Global Uniform Action Button Sizing across ALL Tables & Menus */
         .table td .btn.btn-sm {
             height: 30px;
@@ -893,6 +981,50 @@
                 if (bodyEl) bodyEl.innerHTML = '';
             });
         })();
+
+        window.renderApprovalMilestones = function (container, rawJson) {
+            if (!container) return;
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+            let items = [];
+            try {
+                items = Array.isArray(rawJson) ? rawJson : JSON.parse(rawJson || '[]');
+            } catch (e) {
+                items = [];
+            }
+            if (!Array.isArray(items) || items.length === 0) {
+                container.innerHTML = '<div class="text-muted small">Belum ada data milestone persetujuan.</div>';
+                return;
+            }
+            const iconFor = (state, idx) => {
+                if (state === 'done') return '<i class="bi bi-check-lg"></i>';
+                if (state === 'rejected') return '<i class="bi bi-x-lg"></i>';
+                if (state === 'cancelled') return '<i class="bi bi-slash-circle"></i>';
+                if (state === 'current') return '<i class="bi bi-hourglass-split"></i>';
+                return String(idx);
+            };
+            const badgeFor = (state) => {
+                if (state === 'done') return 'bg-success-subtle text-success border border-success-subtle';
+                if (state === 'rejected') return 'bg-danger-subtle text-danger border border-danger-subtle';
+                if (state === 'cancelled') return 'bg-warning-subtle text-warning border border-warning-subtle';
+                if (state === 'current') return 'bg-primary-subtle text-primary border border-primary-subtle';
+                return 'bg-light text-muted border';
+            };
+            container.innerHTML = '<ul class="ms-timeline">' + items.map((m, idx) => {
+                const st = m.state || 'upcoming';
+                const actorLine = (m.actor && m.actor !== '-') ? '<div class="small text-muted mt-1"><i class="bi bi-person me-1"></i>' + esc(m.actor) + (m.acted_at && m.acted_at !== '-' ? ' · <span style="font-variant-numeric:tabular-nums;">' + esc(m.acted_at) + '</span>' : '') + '</div>' : '';
+                const noteLine = (m.catatan && m.catatan !== '-' && m.catatan.trim() !== '') ? '<div class="small text-dark mt-1 pt-1 border-top"><em>“' + esc(m.catatan) + '”</em></div>' : '';
+                return '<li class="ms-item ms-' + esc(st) + '">'
+                    + '<span class="ms-dot">' + iconFor(st, idx) + '</span>'
+                    + '<div class="ms-card">'
+                    + '<div class="d-flex justify-content-between align-items-center gap-2">'
+                    + '<span class="fw-semibold" style="font-size:12.5px;color:#0f172a;">' + esc(m.title) + '</span>'
+                    + '<span class="badge ' + badgeFor(st) + '" style="font-size:10.5px;">' + esc(m.status_text) + '</span>'
+                    + '</div>'
+                    + actorLine
+                    + noteLine
+                    + '</div></li>';
+            }).join('') + '</ul>';
+        };
     </script>
 
     @stack('script')

@@ -244,48 +244,65 @@
   @endif
 
   <div class="modal fade" id="pengajuanCutiDetailModal" tabindex="-1" aria-labelledby="pengajuanCutiDetailTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="pengajuanCutiDetailTitle">Rincian Pengajuan Cuti</h5>
+          <div>
+            <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #1e3a8a;">Detail &amp; Milestone Pengajuan Cuti</div>
+            <h5 class="modal-title mb-0" id="pengajuanCutiDetailTitle">Rincian Pengajuan Cuti</h5>
+          </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
         </div>
         <div class="modal-body">
-          <dl class="row mb-3">
-            <dt class="col-sm-4">NUP</dt>
-            <dd class="col-sm-8" data-detail="nip">-</dd>
-            <dt class="col-sm-4">Nama Pegawai</dt>
-            <dd class="col-sm-8" data-detail="nama">-</dd>
-            <dt class="col-sm-4">Unit Kerja</dt>
-            <dd class="col-sm-8" data-detail="unit">-</dd>
-            <dt class="col-sm-4">Jenis Cuti</dt>
-            <dd class="col-sm-8" data-detail="jenis">-</dd>
-            <dt class="col-sm-4">Periode Cuti</dt>
-            <dd class="col-sm-8" data-detail="periode">-</dd>
-            <dt class="col-sm-4">Rentang Tanggal</dt>
-            <dd class="col-sm-8"><span data-detail="mulai">-</span> s.d. <span data-detail="selesai">-</span></dd>
-            <dt class="col-sm-4">Lama Cuti</dt>
-            <dd class="col-sm-8" data-detail="lama">-</dd>
-            <dt class="col-sm-4">Status</dt>
-            <dd class="col-sm-8" data-detail="status">-</dd>
-            <dt class="col-sm-4">Keperluan</dt>
-            <dd class="col-sm-8 text-break" data-detail="keperluan">-</dd>
-          </dl>
+          <div class="row g-3">
+            <div class="col-12 col-lg-6">
+              <div class="border rounded-3 p-3 h-100" style="background: #f8fafc; border-color: #e2e8f0 !important;">
+                <h6 class="small fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.04em;">Informasi Pengajuan</h6>
+                <dl class="row mb-0 small">
+                  <dt class="col-sm-4 text-muted">NUP</dt>
+                  <dd class="col-sm-8 fw-semibold" data-detail="nip">-</dd>
+                  <dt class="col-sm-4 text-muted">Nama Pegawai</dt>
+                  <dd class="col-sm-8 fw-semibold" data-detail="nama">-</dd>
+                  <dt class="col-sm-4 text-muted">Unit Kerja</dt>
+                  <dd class="col-sm-8" data-detail="unit">-</dd>
+                  <dt class="col-sm-4 text-muted">Jenis Cuti</dt>
+                  <dd class="col-sm-8 fw-semibold" data-detail="jenis">-</dd>
+                  <dt class="col-sm-4 text-muted">Periode Cuti</dt>
+                  <dd class="col-sm-8" data-detail="periode">-</dd>
+                  <dt class="col-sm-4 text-muted">Rentang Tanggal</dt>
+                  <dd class="col-sm-8"><span data-detail="mulai">-</span> s.d. <span data-detail="selesai">-</span></dd>
+                  <dt class="col-sm-4 text-muted">Lama Cuti</dt>
+                  <dd class="col-sm-8 fw-semibold" data-detail="lama">-</dd>
+                  <dt class="col-sm-4 text-muted">Status</dt>
+                  <dd class="col-sm-8 fw-semibold" data-detail="status">-</dd>
+                  <dt class="col-sm-4 text-muted">Keperluan</dt>
+                  <dd class="col-sm-8 text-break mb-0" data-detail="keperluan">-</dd>
+                </dl>
 
-          <div id="cutiDetailDokumenWrap" class="border rounded bg-light p-2 mb-3 d-none">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <strong class="small"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Dokumen Pendukung (PDF)</strong>
-              <a id="cutiDetailDokumenLink" href="#" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
-                <i class="bi bi-box-arrow-up-right me-1"></i>Buka di Tab Baru
-              </a>
+                <div id="cutiDetailDokumenWrap" class="border rounded bg-white p-2 mt-3 d-none">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <strong class="small"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Dokumen Pendukung (PDF)</strong>
+                    <a id="cutiDetailDokumenLink" href="#" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
+                      <i class="bi bi-box-arrow-up-right me-1"></i>Tab Baru
+                    </a>
+                  </div>
+                  <iframe id="cutiDetailDokumenFrame" title="Preview Dokumen Cuti" class="w-100 border rounded bg-white" style="height: 240px;"></iframe>
+                </div>
+              </div>
             </div>
-            <iframe id="cutiDetailDokumenFrame" title="Preview Dokumen Cuti" class="w-100 border rounded bg-white" style="height: 360px;"></iframe>
-          </div>
 
-          <div class="border-top pt-2">
-            <h6 class="small fw-bold text-uppercase text-muted mb-2">Riwayat Persetujuan Berjenjang</h6>
-            <div id="cutiDetailApprovalLogs" class="small text-muted">Belum ada riwayat persetujuan.</div>
+            <div class="col-12 col-lg-6">
+              <div class="border rounded-3 p-3 h-100 bg-white" style="border-color: #e2e8f0 !important;">
+                <h6 class="small fw-bold text-uppercase text-muted mb-3" style="letter-spacing: 0.04em;">
+                  <i class="bi bi-signpost-split me-1 text-primary"></i>Milestone Persetujuan
+                </h6>
+                <div id="cutiDetailApprovalLogs"></div>
+              </div>
+            </div>
           </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
         </div>
       </div>
     </div>
@@ -439,22 +456,8 @@
       }
 
       const logsWrap = document.getElementById('cutiDetailApprovalLogs');
-      if (logsWrap) {
-        try {
-          const logs = JSON.parse(button.getAttribute('data-approval-logs') || '[]');
-          if (!Array.isArray(logs) || logs.length === 0) {
-            logsWrap.innerHTML = '<span class="text-muted">Belum ada riwayat persetujuan.</span>';
-          } else {
-            logsWrap.innerHTML = '<ul class="list-group list-group-flush">' + logs.map(function (l) {
-              return '<li class="list-group-item px-0 py-1 d-flex justify-content-between align-items-start gap-2">'
-                + '<div><strong>Tahap ' + l.step + ': ' + l.step_name + '</strong><br><span class="text-muted">' + l.approver + ' • ' + l.catatan + '</span></div>'
-                + '<div class="text-end text-nowrap"><span class="badge bg-info-subtle text-info">' + l.action + '</span><br><small class="text-muted">' + l.acted_at + '</small></div>'
-                + '</li>';
-            }).join('') + '</ul>';
-          }
-        } catch (e) {
-          logsWrap.innerHTML = '<span class="text-muted">Belum ada riwayat persetujuan.</span>';
-        }
+      if (logsWrap && typeof window.renderApprovalMilestones === 'function') {
+        window.renderApprovalMilestones(logsWrap, button.getAttribute('data-milestones') || '[]');
       }
     });
 

@@ -51,11 +51,9 @@ class PengajuanIzinController extends Controller
 
         $selectedUnitId = $unitKerjas->contains('id', $requestedUnitId) ? $requestedUnitId : null;
         $selectedJenisId = $jenisIzins->contains('id', $requestedJenisId) ? $requestedJenisId : null;
-        $selectedStatus = array_key_exists('status', request()->query())
-            ? (is_string($requestedStatus) && ($requestedStatus === '' || array_key_exists($requestedStatus, PengajuanIzin::STATUSES))
-                ? $requestedStatus
-                : PengajuanIzin::STATUS_DIAJUKAN)
-            : PengajuanIzin::STATUS_DIAJUKAN;
+        $selectedStatus = is_string($requestedStatus) && array_key_exists($requestedStatus, PengajuanIzin::STATUSES)
+            ? $requestedStatus
+            : '';
 
         $dataTable->setAccess($canReview, $canCreate && $pegawai !== null);
 
