@@ -22,7 +22,7 @@ class PegawaiRequest extends FormRequest
 
         return [
             'nip' => [
-                'required',
+                'nullable',
                 'string',
                 'max:30',
                 Rule::unique('pegawais', 'nip')->ignore($pegawai instanceof Pegawai ? $pegawai->id : null),
@@ -46,7 +46,7 @@ class PegawaiRequest extends FormRequest
             'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
             'agama_id' => ['required', 'integer', 'exists:agamas,id'],
             'tempat_lahir' => ['nullable', 'string', 'max:100'],
-            'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
+            'tanggal_lahir' => ['nullable', 'date', 'before_or_equal:today'],
             'status_pernikahan_id' => ['nullable', 'integer', 'exists:status_pernikahans,id'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],
 

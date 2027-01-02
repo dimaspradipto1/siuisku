@@ -149,9 +149,7 @@
                 @endif
                 <div class="row g-2">
                   <div class="col-12"><strong class="text-primary border-bottom d-block pb-1 mb-1">Biodata Utama</strong></div>
-                  <div class="col-md-4"><label class="form-label mb-0">Nama Lengkap <span class="text-danger">*</span></label><input name="nama" class="form-control form-control-sm" value="{{ old('nama', $pegawai?->nama ?? auth()->user()->name) }}" required></div>
-                  <div class="col-md-4"><label class="form-label mb-0">Gelar Depan</label><input name="gelar_depan" class="form-control form-control-sm" value="{{ old('gelar_depan', $pegawai?->gelar_depan) }}"></div>
-                  <div class="col-md-4"><label class="form-label mb-0">Gelar Belakang</label><input name="gelar_belakang" class="form-control form-control-sm" value="{{ old('gelar_belakang', $pegawai?->gelar_belakang) }}"></div>
+                  <div class="col-md-6"><label class="form-label mb-0">Nama Lengkap <span class="text-danger">*</span></label><input name="nama" class="form-control form-control-sm" value="{{ old('nama', $pegawai?->nama ?? auth()->user()->name) }}" required></div>
                   <div class="col-md-3">
                     <label class="form-label mb-0">Jenis Kelamin</label>
                     <select name="jenis_kelamin" class="form-select form-select-sm">
@@ -297,8 +295,6 @@
                       @endif
                       <dt class="col-sm-5 text-primary">NUPTK</dt><dd class="col-sm-7">{{ $pegawai->nuptk ?: '-' }}</dd>
                       <dt class="col-sm-5 text-primary">Nama Lengkap</dt><dd class="col-sm-7">{{ $pegawai->nama ?: '-' }}</dd>
-                      <dt class="col-sm-5 text-primary">Gelar Depan</dt><dd class="col-sm-7">{{ $pegawai->gelar_depan ?: '-' }}</dd>
-                      <dt class="col-sm-5 text-primary">Gelar Belakang</dt><dd class="col-sm-7">{{ $pegawai->gelar_belakang ?: '-' }}</dd>
                     </dl>
                   </div>
                   <div class="col-12 col-md-6">

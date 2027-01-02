@@ -50,8 +50,8 @@
             <h4 class="text-success border-bottom border-success pb-2 mb-3">Biodata</h4>
             <div class="row g-3">
               <div class="col-12 col-lg-6">
-                <label for="pegawaiNip" class="form-label fw-semibold text-primary">NUP <span class="text-danger">*</span></label>
-                <input id="pegawaiNip" name="nip" class="form-control @error('nip') is-invalid @enderror" value="{{ old('nip', $pegawai->nip) }}" maxlength="30" required>
+                <label for="pegawaiNip" class="form-label fw-semibold text-primary">NUP</label>
+                <input id="pegawaiNip" name="nip" class="form-control @error('nip') is-invalid @enderror" value="{{ old('nip', $pegawai->nip) }}" maxlength="30">
                 @error('nip')<div class="invalid-feedback">{{ $message }}</div>@enderror
               </div>
               <div class="col-12 col-lg-6">
@@ -68,16 +68,6 @@
                 <label for="pegawaiNama" class="form-label fw-semibold text-primary">Nama Lengkap <span class="text-danger">*</span></label>
                 <input id="pegawaiNama" name="nama" class="form-control @error('nama') is-invalid @enderror" value="{{ old('nama', $pegawai->nama) }}" maxlength="150" required>
                 @error('nama')<div class="invalid-feedback">{{ $message }}</div>@enderror
-              </div>
-              <div class="col-12 col-lg-6">
-                <label for="gelarDepan" class="form-label fw-semibold text-primary">Gelar Depan</label>
-                <input id="gelarDepan" name="gelar_depan" class="form-control @error('gelar_depan') is-invalid @enderror" value="{{ old('gelar_depan', $pegawai->gelar_depan) }}" maxlength="80">
-                @error('gelar_depan')<div class="invalid-feedback">{{ $message }}</div>@enderror
-              </div>
-              <div class="col-12 col-lg-6">
-                <label for="gelarBelakang" class="form-label fw-semibold text-primary">Gelar Belakang</label>
-                <input id="gelarBelakang" name="gelar_belakang" class="form-control @error('gelar_belakang') is-invalid @enderror" value="{{ old('gelar_belakang', $pegawai->gelar_belakang) }}" maxlength="150">
-                @error('gelar_belakang')<div class="invalid-feedback">{{ $message }}</div>@enderror
               </div>
               <div class="col-12 col-lg-6">
                 <label for="jenisKelamin" class="form-label fw-semibold text-primary">Jenis Kelamin <span class="text-danger">*</span></label>
@@ -104,8 +94,8 @@
                 @error('tempat_lahir')<div class="invalid-feedback">{{ $message }}</div>@enderror
               </div>
               <div class="col-12 col-lg-6">
-                <label for="tanggalLahir" class="form-label fw-semibold text-primary">Tanggal Lahir <span class="text-danger">*</span></label>
-                <input id="tanggalLahir" type="date" name="tanggal_lahir" class="form-control @error('tanggal_lahir') is-invalid @enderror" value="{{ old('tanggal_lahir', $pegawai->tanggal_lahir?->format('Y-m-d')) }}" required>
+                <label for="tanggalLahir" class="form-label fw-semibold text-primary">Tanggal Lahir</label>
+                <input id="tanggalLahir" type="date" name="tanggal_lahir" class="form-control @error('tanggal_lahir') is-invalid @enderror" value="{{ old('tanggal_lahir', $pegawai->tanggal_lahir?->format('Y-m-d')) }}">
                 @error('tanggal_lahir')<div class="invalid-feedback">{{ $message }}</div>@enderror
               </div>
               <div class="col-12 col-lg-6">
