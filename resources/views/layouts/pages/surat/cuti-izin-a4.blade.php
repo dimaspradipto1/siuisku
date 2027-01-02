@@ -213,7 +213,7 @@
     }
 
     .sig-table td {
-      border: 0.75px solid #000000;
+      border: 0.5pt solid #333333;
       vertical-align: top;
       padding: 10px 8px 9px;
       text-align: center;
