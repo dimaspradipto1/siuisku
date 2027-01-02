@@ -331,11 +331,56 @@
       <strong>{{ $judulFormulir }}</strong>
       <span style="color:#64748b;">• Status: {{ $record->statusLabel() }}</span>
     </div>
-    <div style="display:flex; gap:8px;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      @if (! empty($canEditSigners))
+        <button type="button" class="btn btn-secondary-print" id="btnToggleSignerPanel">Ubah Penandatangan</button>
+      @endif
       <button type="button" class="btn btn-primary-print" onclick="window.print()">Cetak / Simpan PDF</button>
       <button type="button" class="btn btn-secondary-print" onclick="window.close(); history.back();">Kembali</button>
     </div>
   </div>
+
+  @if (! empty($canEditSigners))
+    <div id="signerEditorPanel" class="print-toolbar" style="display:none; flex-direction:column; align-items:stretch; gap:10px;">
+      <form action="{{ $updateSignersUrl }}" method="POST" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; align-items:end;">
+        @csrf
+        @method('PATCH')
+        <div>
+          <label style="display:block; font-size:11.5px; font-weight:600; margin-bottom:4px; color:#334155;">Pejabat Kotak Tengah (Atasan)</label>
+          <select name="atasan_user_id" id="editSuratAtasanSelect" style="width:100%; height:34px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12px;">
+            <option value="">-- Otomatis dari OTK --</option>
+            @foreach (($signerOptions ?? collect()) as $opt)
+              <option value="{{ $opt['user_id'] }}" data-jabatan="{{ $opt['jabatan'] }}" @selected((string) ($selectedAtasanUserId ?? '') === (string) $opt['user_id'])>
+                {{ $opt['nama'] }} — {{ $opt['jabatan'] }}
+              </option>
+            @endforeach
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:11.5px; font-weight:600; margin-bottom:4px; color:#334155;">Judul Jabatan Kotak Tengah</label>
+          <input type="text" name="atasan_jabatan_label" id="editSuratAtasanJabatan" value="{{ $atasanJabatan }}" style="width:100%; height:34px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12px;" placeholder="Contoh: Kepala LPTI / Plt. Kepala LPTI">
+        </div>
+        <div>
+          <label style="display:block; font-size:11.5px; font-weight:600; margin-bottom:4px; color:#334155;">Pejabat Kotak Kanan (WR II / Pimpinan)</label>
+          <select name="wr2_user_id" id="editSuratWr2Select" style="width:100%; height:34px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12px;">
+            <option value="">-- Otomatis Wakil Rektor II --</option>
+            @foreach (($signerOptions ?? collect()) as $opt)
+              <option value="{{ $opt['user_id'] }}" data-jabatan="{{ $opt['jabatan'] }}" @selected((string) ($selectedWr2UserId ?? '') === (string) $opt['user_id'])>
+                {{ $opt['nama'] }} — {{ $opt['jabatan'] }}
+              </option>
+            @endforeach
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:11.5px; font-weight:600; margin-bottom:4px; color:#334155;">Judul Jabatan Kotak Kanan</label>
+          <input type="text" name="wr2_jabatan_label" id="editSuratWr2Jabatan" value="{{ $wr2Jabatan }}" style="width:100%; height:34px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12px;" placeholder="Contoh: Wakil Rektor II / Rektor">
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="submit" class="btn btn-primary-print" style="height:34px;">Simpan Penandatangan</button>
+        </div>
+      </form>
+    </div>
+  @endif
 
   <div class="a4-scroll-wrap">
   <div class="a4-sheet">
@@ -473,7 +518,7 @@
           <div class="sig-id">{{ $atasanIdLabel }}</div>
         </td>
         <td>
-          <div class="sig-role">Wakil Rektor II</div>
+          <div class="sig-role">{{ $wr2Jabatan ?? 'Wakil Rektor II' }}</div>
           <div class="sig-canvas-box">
             @if ($ttdWr2)
               <img src="{{ $ttdWr2 }}" alt="TTD Wakil Rektor II" class="sig-img">
@@ -501,6 +546,23 @@
   </div>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
+      const toggleBtn = document.getElementById('btnToggleSignerPanel');
+      const panel = document.getElementById('signerEditorPanel');
+      toggleBtn?.addEventListener('click', function () {
+        if (!panel) return;
+        panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+      });
+      document.getElementById('editSuratAtasanSelect')?.addEventListener('change', function () {
+        const jab = this.options[this.selectedIndex]?.getAttribute('data-jabatan') || '';
+        const inp = document.getElementById('editSuratAtasanJabatan');
+        if (jab && inp) inp.value = jab;
+      });
+      document.getElementById('editSuratWr2Select')?.addEventListener('change', function () {
+        const jab = this.options[this.selectedIndex]?.getAttribute('data-jabatan') || '';
+        const inp = document.getElementById('editSuratWr2Jabatan');
+        if (jab && inp) inp.value = jab;
+      });
+
       document.querySelectorAll('.sig-name').forEach(function (el) {
         const cell = el.closest('td');
         if (!cell) return;

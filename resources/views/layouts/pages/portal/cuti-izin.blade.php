@@ -279,6 +279,25 @@
                     </div>
                   </div>
 
+                  <div class="border rounded-3 p-3 bg-white mb-2">
+                    <div class="fw-bold text-uppercase text-muted mb-2" style="font-size: 10.5px; letter-spacing: 0.04em;">Pejabat Menyetujui (Kotak Tengah Surat)</div>
+                    <div class="mb-2">
+                      <label class="form-label small fw-semibold">Atasan / Kepala Penandatangan</label>
+                      <select id="portalAtasanSelect" name="atasan_user_id" class="form-select form-select-sm select2" data-placeholder="-- Otomatis dari OTK / Pilih pejabat --">
+                        <option value="">-- Otomatis dari OTK --</option>
+                        @foreach (($pejabatOptions ?? collect()) as $pj)
+                          <option value="{{ $pj['user_id'] }}" data-jabatan="{{ $pj['jabatan'] }}" @selected((string) old('atasan_user_id', $defaultAtasanUserId ?? '') === (string) $pj['user_id'])>
+                            {{ $pj['nama'] }} — {{ $pj['jabatan'] }}
+                          </option>
+                        @endforeach
+                      </select>
+                    </div>
+                    <div class="mb-0">
+                      <label class="form-label small fw-semibold">Judul Jabatan di Kotak Surat <small class="text-muted fw-normal">(bisa diubah, mis. Plt.)</small></label>
+                      <input type="text" id="portalAtasanJabatan" name="atasan_jabatan_label" class="form-control form-control-sm" value="{{ old('atasan_jabatan_label', $defaultAtasanJabatan ?? '') }}" placeholder="Contoh: Kepala LPTI / Plt. Kepala LPTI / Dekan FST">
+                    </div>
+                  </div>
+
                   <div class="mb-0 d-none">
                     <label class="form-label small fw-semibold">Dokumen Pendukung (PDF) <small class="text-muted fw-normal">(opsional, maks. 10 MB)</small></label>
                     <input type="file" id="dokumenPdfInput" name="dokumen" accept=".pdf,application/pdf" class="form-control form-control-sm">
@@ -821,6 +840,20 @@
         window.jQuery(penggantiSel).on('change select2:select', syncPenggantiJabatan);
       }
       syncPenggantiJabatan();
+
+      // Auto-isi Judul Jabatan Atasan saat pejabat dipilih (tetap bisa diedit manual untuk Plt./Plh.)
+      const atasanSel = document.getElementById('portalAtasanSelect');
+      const atasanJabInput = document.getElementById('portalAtasanJabatan');
+      function syncAtasanJabatan() {
+        if (!atasanSel || !atasanJabInput) return;
+        const opt = atasanSel.options[atasanSel.selectedIndex];
+        const jab = opt ? (opt.getAttribute('data-jabatan') || '') : '';
+        if (jab) atasanJabInput.value = jab;
+      }
+      atasanSel?.addEventListener('change', syncAtasanJabatan);
+      if (window.jQuery && atasanSel) {
+        window.jQuery(atasanSel).on('change select2:select', syncAtasanJabatan);
+      }
 
       // TinyMCE untuk Keperluan & Alamat Tujuan + validasi Signature Pad saat submit
       if (addModalEl) {

@@ -123,6 +123,8 @@ class PengajuanIzinService
                 'no_hp_selama' => isset($attributes['no_hp_selama']) ? (trim((string) $attributes['no_hp_selama']) ?: null) : null,
                 'pengganti_pegawai_id' => ! empty($attributes['pengganti_pegawai_id']) ? (int) $attributes['pengganti_pegawai_id'] : null,
                 'pengganti_jabatan' => isset($attributes['pengganti_jabatan']) ? (trim((string) $attributes['pengganti_jabatan']) ?: null) : null,
+                'atasan_user_id' => ! empty($attributes['atasan_user_id']) ? (int) $attributes['atasan_user_id'] : null,
+                'atasan_jabatan_label' => isset($attributes['atasan_jabatan_label']) ? (trim((string) $attributes['atasan_jabatan_label']) ?: null) : null,
                 'ttd_pemohon' => $ttdPemohon,
                 'ttd_pemohon_at' => $ttdPemohon !== null ? now() : null,
                 'dokumen_path' => $attributes['dokumen_path'] ?? null,

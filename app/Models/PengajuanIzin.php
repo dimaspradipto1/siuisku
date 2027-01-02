@@ -22,6 +22,10 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'no_hp_selama',
     'pengganti_pegawai_id',
     'pengganti_jabatan',
+    'atasan_user_id',
+    'atasan_jabatan_label',
+    'wr2_user_id',
+    'wr2_jabatan_label',
     'ttd_pemohon',
     'ttd_pemohon_at',
     'ttd_atasan',
@@ -89,6 +93,16 @@ class PengajuanIzin extends Model
     public function penggantiPegawai(): BelongsTo
     {
         return $this->belongsTo(Pegawai::class, 'pengganti_pegawai_id');
+    }
+
+    public function customAtasanUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'atasan_user_id');
+    }
+
+    public function customWr2User(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'wr2_user_id');
     }
 
     public function ttdAtasanUser(): BelongsTo
