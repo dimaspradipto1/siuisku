@@ -89,8 +89,8 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.4;
 
             if (prevData) {
               const img = new Image();
@@ -105,15 +105,45 @@
           }
 
           function exportCompactBase64() {
-            const targetW = 420;
-            const targetH = Math.max(100, Math.round((canvas.height / Math.max(canvas.width, 1)) * targetW));
+            const w = canvas.width;
+            const h = canvas.height;
+            if (!w || !h) return '';
+
+            // Auto-crop area transparan di sekitar goresan agar TTD/paraf tampil besar & rapat
+            const imgData = ctx.getImageData(0, 0, w, h).data;
+            let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+            for (let y = 0; y < h; y++) {
+              const rowOff = y * w * 4;
+              for (let x = 0; x < w; x++) {
+                if (imgData[rowOff + x * 4 + 3] > 10) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                  found = true;
+                }
+              }
+            }
+
+            if (!found) return '';
+
+            const pad = 10;
+            const sx = Math.max(0, minX - pad);
+            const sy = Math.max(0, minY - pad);
+            const sw = Math.min(w - sx, (maxX - minX) + pad * 2);
+            const sh = Math.min(h - sy, (maxY - minY) + pad * 2);
+
+            const maxW = 420;
+            const scale = Math.min(1, maxW / Math.max(sw, 1));
+            const targetW = Math.max(20, Math.round(sw * scale));
+            const targetH = Math.max(20, Math.round(sh * scale));
+
             const off = document.createElement('canvas');
             off.width = targetW;
             off.height = targetH;
             const octx = off.getContext('2d');
-            octx.drawImage(canvas, 0, 0, targetW, targetH);
-            const dataUrl = off.toDataURL('image/png');
-            return dataUrl.replace(/^data:image\/png;base64,/, '');
+            octx.drawImage(canvas, sx, sy, sw, sh, 0, 0, targetW, targetH);
+            return off.toDataURL('image/png').replace(/^data:image\/png;base64,/, '');
           }
 
           function markSigned() {

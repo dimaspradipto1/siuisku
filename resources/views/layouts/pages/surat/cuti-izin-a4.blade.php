@@ -179,27 +179,30 @@
     .mengetahui-row {
       display: flex;
       align-items: flex-end;
-      gap: 10px;
-      min-height: 36px;
-      margin-bottom: 4px;
+      gap: 4px;
+      min-height: 44px;
+      margin-bottom: 3px;
     }
 
     .mengetahui-sig-wrap {
       display: inline-flex;
       align-items: flex-end;
-      gap: 6px;
+      gap: 4px;
     }
 
     .mengetahui-sig-img {
-      height: 34px;
-      max-width: 90px;
+      height: 42px;
+      max-width: 115px;
       object-fit: contain;
+      filter: contrast(1.6) brightness(0.75) drop-shadow(0 0 0.35px #000);
     }
 
     .mengetahui-date {
-      font-size: 9pt;
-      font-style: italic;
-      color: #1e293b;
+      font-size: 9.5pt;
+      font-weight: 700;
+      font-style: normal;
+      color: #000000;
+      line-height: 1.1;
     }
 
     .sig-table {
@@ -238,6 +241,7 @@
       max-height: 76px;
       max-width: 100%;
       object-fit: contain;
+      filter: contrast(1.5) brightness(0.8) drop-shadow(0 0 0.35px #000);
     }
 
     .sig-placeholder {
@@ -506,6 +510,51 @@
           size -= 0.4;
           el.style.fontSize = size.toFixed(1) + 'px';
         }
+      });
+
+      // Auto-crop whitespace transparan pada gambar TTD/paraf lama agar tampil besar, tebal, dan rapat
+      document.querySelectorAll('.mengetahui-sig-img, .sig-img').forEach(function (imgEl) {
+        if (!imgEl.src || !imgEl.src.startsWith('data:image/')) return;
+        const processImg = function () {
+          try {
+            const w = imgEl.naturalWidth;
+            const h = imgEl.naturalHeight;
+            if (!w || !h) return;
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const cx = c.getContext('2d');
+            cx.drawImage(imgEl, 0, 0);
+            const data = cx.getImageData(0, 0, w, h).data;
+            let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+            for (let y = 0; y < h; y++) {
+              const rowOff = y * w * 4;
+              for (let x = 0; x < w; x++) {
+                if (data[rowOff + x * 4 + 3] > 10) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                  found = true;
+                }
+              }
+            }
+            if (!found) return;
+            const pad = 6;
+            const sx = Math.max(0, minX - pad);
+            const sy = Math.max(0, minY - pad);
+            const sw = Math.min(w - sx, (maxX - minX) + pad * 2);
+            const sh = Math.min(h - sy, (maxY - minY) + pad * 2);
+            if (sw >= w * 0.9 && sh >= h * 0.9) return;
+            const out = document.createElement('canvas');
+            out.width = sw;
+            out.height = sh;
+            out.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, sw, sh);
+            imgEl.src = out.toDataURL('image/png');
+          } catch (_) {}
+        };
+        if (imgEl.complete) processImg();
+        else imgEl.addEventListener('load', processImg, { once: true });
       });
     });
   </script>
