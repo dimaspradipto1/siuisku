@@ -69,6 +69,8 @@ class PengajuanIzinDataTable extends DataTable
                 }
 
                 $buttons = '<div class="d-inline-flex align-items-center justify-content-center gap-1">';
+                $buttons .= '<a href="'.e(route('surat.izin.show', $pengajuan)).'" target="_blank" class="btn btn-sm btn-outline-success btn-action-icon" title="Lihat / Cetak Surat Resmi A4">'
+                    .'<i class="bi bi-printer"></i></a>';
                 $buttons .= '<button type="button" class="btn btn-sm btn-outline-primary" title="Lihat Detail & Milestone"'
                     .' data-bs-toggle="modal" data-bs-target="#pengajuanIzinDetailModal"'.$attributes.'>'
                     .'<i class="bi bi-eye me-1"></i>Detail</button>';

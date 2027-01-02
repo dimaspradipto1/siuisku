@@ -106,6 +106,52 @@
           <input type="hidden" name="status_filter" value="{{ $selectedStatus }}">
           <div id="bulkPengajuanIzinIds"></div>
         </form>
+
+        @if ($canReview)
+          <div class="modal fade" id="approveSignatureIzinModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content">
+                <form id="approveSignatureIzinForm" action="{{ route('pengajuan-izin.review') }}" method="POST">
+                  @csrf
+                  <input type="hidden" name="action" value="disetujui">
+                  <input type="hidden" name="unit_kerja_id" value="{{ $selectedUnitId }}">
+                  <input type="hidden" name="jenis_izin_id" value="{{ $selectedJenisId }}">
+                  <input type="hidden" name="status_filter" value="{{ $selectedStatus }}">
+                  <div id="approveSignatureIzinIds"></div>
+                  <div class="modal-header py-3">
+                    <div>
+                      <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #15803d;">Persetujuan &amp; Tanda Tangan Digital</div>
+                      <h5 class="modal-title mb-0 fw-bold">Setujui Permohonan Izin (<span id="approveSigIzinCount">0</span> data)</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <x-signature-pad
+                        id="approverIzinSig"
+                        name="signature_data"
+                        label="Tanda Tangan / Paraf Digital Anda (Atasan / HRD Mengetahui / WR II)"
+                        :required="true"
+                        :saved-signature="Auth::user()?->digital_signature"
+                        :height="135"
+                      />
+                    </div>
+                    <div class="mb-0">
+                      <label class="form-label small fw-semibold">Catatan Persetujuan <small class="text-muted fw-normal">(opsional)</small></label>
+                      <input type="text" name="catatan_validasi" class="form-control form-control-sm" maxlength="500" placeholder="Catatan singkat untuk pemohon / arsip...">
+                    </div>
+                  </div>
+                  <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-success btn-sm px-3">
+                      <i class="bi bi-check2-circle me-1"></i>Setujui &amp; Bubuhkan TTD
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        @endif
       @endif
     </div>
   </main>
@@ -369,6 +415,26 @@
           form.submit();
         };
 
+        if (button.dataset.action === 'disetujui') {
+          const modalEl = document.getElementById('approveSignatureIzinModal');
+          const idsWrap = document.getElementById('approveSignatureIzinIds');
+          const countEl = document.getElementById('approveSigIzinCount');
+          if (modalEl && idsWrap) {
+            idsWrap.replaceChildren();
+            selected.forEach(function (checkbox) {
+              const input = document.createElement('input');
+              input.type = 'hidden';
+              input.name = 'selected_ids[]';
+              input.value = checkbox.value;
+              idsWrap.appendChild(input);
+            });
+            if (countEl) countEl.textContent = String(selected.length);
+            if (typeof window.initSignaturePads === 'function') window.initSignaturePads(modalEl);
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            return;
+          }
+        }
+
         const msg = `Yakin ingin ${labels[button.dataset.action]} ${selected.length} permohonan izin terpilih?`;
         if (typeof Swal !== 'undefined') {
           Swal.fire({
@@ -385,6 +451,13 @@
           submitIzin();
         }
       });
+    });
+
+    document.getElementById('approveSignatureIzinForm')?.addEventListener('submit', function (e) {
+      const sigRoot = this.querySelector('[data-sigpad-root="approverIzinSig"]');
+      if (sigRoot && typeof sigRoot._sigpadValidate === 'function' && !sigRoot._sigpadValidate()) {
+        e.preventDefault();
+      }
     });
 
     document.getElementById('pengajuanIzinDetailModal')?.addEventListener('show.bs.modal', function (event) {

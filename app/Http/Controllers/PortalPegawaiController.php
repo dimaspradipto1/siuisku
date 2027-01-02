@@ -714,13 +714,15 @@ class PortalPegawaiController extends Controller
             $cutiSummary = $pengajuanCutiService->annualUsageSummary($pegawai->id, (int) now('Asia/Jakarta')->year);
         }
 
-        return view('layouts.pages.portal.cuti-izin', [
+        $digitalCtx = $this->buildDigitalCutiIzinContext($request, $pegawai);
+
+        return view('layouts.pages.portal.cuti-izin', array_merge([
             'pegawai' => $pegawai,
             'tipe' => 'cuti',
             'items' => $items,
             'jenisOptions' => $jenisCutis,
             'cutiSummary' => $cutiSummary,
-        ]);
+        ], $digitalCtx));
     }
 
     public function cutiStore(Request $request, PengajuanCutiService $pengajuanCutiService): RedirectResponse
@@ -732,12 +734,25 @@ class PortalPegawaiController extends Controller
             'jenis_cuti_id' => ['required', 'exists:jenis_cutis,id'],
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
-            'alasan' => ['required', 'string', 'max:500'],
+            'alasan' => ['required', 'string', 'max:2000'],
+            'alamat_tujuan' => ['required', 'string', 'max:1000'],
+            'no_hp_selama' => ['required', 'string', 'max:30'],
+            'pengganti_pegawai_id' => ['nullable', 'integer', 'exists:pegawais,id'],
+            'pengganti_jabatan' => ['nullable', 'string', 'max:200'],
+            'ttd_pemohon' => ['required', 'string', 'max:500000'],
+            'save_signature' => ['nullable', 'boolean'],
             'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ], [
+            'ttd_pemohon.required' => 'Tanda tangan digital pemohon wajib diisi pada kotak tanda tangan.',
+            'alamat_tujuan.required' => 'Alamat tujuan selama cuti wajib diisi.',
+            'no_hp_selama.required' => 'Nomor HP selama cuti wajib diisi.',
             'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
             'dokumen.max' => 'Ukuran dokumen PDF maksimal 10 MB.',
         ]);
+
+        if (! empty($validated['save_signature']) && str_starts_with((string) $validated['ttd_pemohon'], 'data:image/png;base64,')) {
+            $request->user()->forceFill(['digital_signature' => $validated['ttd_pemohon']])->save();
+        }
 
         $periodeCutiId = PeriodeCuti::query()
             ->whereDate('tanggal_mulai', '<=', $validated['tanggal_mulai'])
@@ -787,6 +802,11 @@ class PortalPegawaiController extends Controller
                 'tanggal_mulai' => $validated['tanggal_mulai'],
                 'tanggal_selesai' => $validated['tanggal_selesai'],
                 'keperluan' => $validated['alasan'],
+                'alamat_tujuan' => $validated['alamat_tujuan'],
+                'no_hp_selama' => $validated['no_hp_selama'],
+                'pengganti_pegawai_id' => $validated['pengganti_pegawai_id'] ?? null,
+                'pengganti_jabatan' => $validated['pengganti_jabatan'] ?? null,
+                'ttd_pemohon' => $validated['ttd_pemohon'],
                 'dokumen_path' => $dokumenPath,
             ]);
         } catch (ValidationException $e) {
@@ -832,12 +852,14 @@ class PortalPegawaiController extends Controller
                 ->get();
         }
 
-        return view('layouts.pages.portal.cuti-izin', [
+        $digitalCtx = $this->buildDigitalCutiIzinContext($request, $pegawai);
+
+        return view('layouts.pages.portal.cuti-izin', array_merge([
             'pegawai' => $pegawai,
             'tipe' => 'izin',
             'items' => $items,
             'jenisOptions' => $jenisIzins,
-        ]);
+        ], $digitalCtx));
     }
 
     public function izinStore(Request $request, PengajuanIzinService $pengajuanIzinService): RedirectResponse
@@ -849,12 +871,25 @@ class PortalPegawaiController extends Controller
             'jenis_izin_id' => ['required', 'exists:jenis_izins,id'],
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
-            'alasan' => ['required', 'string', 'max:500'],
+            'alasan' => ['required', 'string', 'max:2000'],
+            'alamat_tujuan' => ['required', 'string', 'max:1000'],
+            'no_hp_selama' => ['required', 'string', 'max:30'],
+            'pengganti_pegawai_id' => ['nullable', 'integer', 'exists:pegawais,id'],
+            'pengganti_jabatan' => ['nullable', 'string', 'max:200'],
+            'ttd_pemohon' => ['required', 'string', 'max:500000'],
+            'save_signature' => ['nullable', 'boolean'],
             'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ], [
+            'ttd_pemohon.required' => 'Tanda tangan digital pemohon wajib diisi pada kotak tanda tangan.',
+            'alamat_tujuan.required' => 'Alamat tujuan selama izin wajib diisi.',
+            'no_hp_selama.required' => 'Nomor HP selama izin wajib diisi.',
             'dokumen.mimes' => 'Dokumen pendukung harus berupa file PDF.',
             'dokumen.max' => 'Ukuran dokumen PDF maksimal 10 MB.',
         ]);
+
+        if (! empty($validated['save_signature']) && str_starts_with((string) $validated['ttd_pemohon'], 'data:image/png;base64,')) {
+            $request->user()->forceFill(['digital_signature' => $validated['ttd_pemohon']])->save();
+        }
 
         $dokumenPath = $request->hasFile('dokumen')
             ? Storage::disk('local')->putFile("izin/{$pegawai->id}", $request->file('dokumen'))
@@ -866,6 +901,11 @@ class PortalPegawaiController extends Controller
                 'tanggal_mulai' => $validated['tanggal_mulai'],
                 'tanggal_selesai' => $validated['tanggal_selesai'],
                 'keterangan' => $validated['alasan'],
+                'alamat_tujuan' => $validated['alamat_tujuan'],
+                'no_hp_selama' => $validated['no_hp_selama'],
+                'pengganti_pegawai_id' => $validated['pengganti_pegawai_id'] ?? null,
+                'pengganti_jabatan' => $validated['pengganti_jabatan'] ?? null,
+                'ttd_pemohon' => $validated['ttd_pemohon'],
                 'dokumen_path' => $dokumenPath,
             ]);
         } catch (ValidationException $e) {
@@ -876,6 +916,58 @@ class PortalPegawaiController extends Controller
         }
 
         return redirect()->route('portal.izin')->with('success', 'Pengajuan izin berhasil dikirim dan menunggu persetujuan.');
+    }
+
+    /**
+     * @return array{pemohonJabatan: string, penggantiOptions: \Illuminate\Support\Collection<int, array<string, mixed>>, savedSignature: ?string, holidayDates: array<int, string>}
+     */
+    private function buildDigitalCutiIzinContext(Request $request, ?Pegawai $pegawai): array
+    {
+        $otkByUser = Schema::hasTable('otk_penempatans')
+            ? \App\Models\OtkPenempatan::query()->whereNotNull('user_id')->pluck('jabatan_label', 'user_id')->all()
+            : [];
+
+        $pemohonJabatan = ($pegawai?->user_id && isset($otkByUser[$pegawai->user_id]))
+            ? (string) $otkByUser[$pegawai->user_id]
+            : ($pegawai?->jabatanStruktural?->nama ?: 'Staff');
+
+        $penggantiOptions = Pegawai::query()
+            ->with('jabatanStruktural:id,nama')
+            ->when($pegawai, fn ($q) => $q->where('id', '!=', $pegawai->id))
+            ->orderBy('nama')
+            ->get(['id', 'user_id', 'nip', 'nama', 'jabatan_struktural_id'])
+            ->map(fn (Pegawai $p): array => [
+                'id' => $p->id,
+                'nip' => $p->nip,
+                'nama' => $p->nama,
+                'jabatan' => ($p->user_id && isset($otkByUser[$p->user_id]))
+                    ? (string) $otkByUser[$p->user_id]
+                    : ($p->jabatanStruktural?->nama ?: 'Staff'),
+            ]);
+
+        $holidayDates = [];
+        if (Schema::hasTable('hari_liburs')) {
+            $year = (int) now('Asia/Jakarta')->year;
+            $liburs = \App\Models\HariLibur::query()
+                ->whereYear('tanggal_mulai', '>=', $year)
+                ->whereYear('tanggal_mulai', '<=', $year + 1)
+                ->get(['tanggal_mulai', 'tanggal_selesai']);
+            foreach ($liburs as $l) {
+                $cur = $l->tanggal_mulai->copy();
+                $end = ($l->tanggal_selesai ?? $l->tanggal_mulai)->copy();
+                while ($cur->lte($end)) {
+                    $holidayDates[] = $cur->toDateString();
+                    $cur->addDay();
+                }
+            }
+        }
+
+        return [
+            'pemohonJabatan' => $pemohonJabatan,
+            'penggantiOptions' => $penggantiOptions,
+            'savedSignature' => $request->user()?->digital_signature,
+            'holidayDates' => array_values(array_unique($holidayDates)),
+        ];
     }
 
     public function izinDokumen(Request $request, PengajuanIzin $pengajuanIzin): BinaryFileResponse

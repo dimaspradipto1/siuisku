@@ -159,6 +159,11 @@ class PengajuanCutiService
             }
 
             $stepMeta = $this->workflow->initialStepMeta(ApprovalWorkflowService::KODE_CUTI);
+            $cleanKeperluan = trim(html_entity_decode(strip_tags((string) $attributes['keperluan']), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $cleanAlamat = isset($attributes['alamat_tujuan'])
+                ? trim(html_entity_decode(strip_tags((string) $attributes['alamat_tujuan']), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+                : null;
+            $ttdPemohon = $this->sanitizeSignature($attributes['ttd_pemohon'] ?? null);
 
             return PengajuanCuti::create([
                 'pegawai_id' => $pegawai->id,
@@ -167,7 +172,13 @@ class PengajuanCutiService
                 'tanggal_mulai' => $tanggalMulai->toDateString(),
                 'tanggal_selesai' => $tanggalSelesai->toDateString(),
                 'lama_cuti' => $lamaCuti,
-                'keperluan' => trim($attributes['keperluan']),
+                'keperluan' => $cleanKeperluan,
+                'alamat_tujuan' => $cleanAlamat !== '' ? $cleanAlamat : null,
+                'no_hp_selama' => isset($attributes['no_hp_selama']) ? (trim((string) $attributes['no_hp_selama']) ?: null) : null,
+                'pengganti_pegawai_id' => ! empty($attributes['pengganti_pegawai_id']) ? (int) $attributes['pengganti_pegawai_id'] : null,
+                'pengganti_jabatan' => isset($attributes['pengganti_jabatan']) ? (trim((string) $attributes['pengganti_jabatan']) ?: null) : null,
+                'ttd_pemohon' => $ttdPemohon,
+                'ttd_pemohon_at' => $ttdPemohon !== null ? now() : null,
                 'dokumen_path' => $attributes['dokumen_path'] ?? null,
                 'status' => PengajuanCuti::STATUS_DIAJUKAN,
                 'current_step' => $stepMeta['current_step'],
@@ -179,9 +190,15 @@ class PengajuanCutiService
     /**
      * @param  array<int, int>  $selectedIds
      */
-    public function review(array $selectedIds, string $action, ?string $note, User $validator): int
-    {
-        return DB::transaction(function () use ($selectedIds, $action, $note, $validator): int {
+    public function review(
+        array $selectedIds,
+        string $action,
+        ?string $note,
+        User $validator,
+        ?string $signatureData = null,
+        bool $saveSignature = false,
+    ): int {
+        return DB::transaction(function () use ($selectedIds, $action, $note, $validator, $signatureData, $saveSignature): int {
             $pengajuans = PengajuanCuti::query()
                 ->with(['pegawai', 'jenisCuti', 'periodeCuti'])
                 ->whereIn('id', $selectedIds)
@@ -207,7 +224,13 @@ class PengajuanCutiService
                 }
             }
 
+            $cleanSig = $this->sanitizeSignature($signatureData);
+            if ($cleanSig !== null && $saveSignature) {
+                $validator->forceFill(['digital_signature' => $cleanSig])->save();
+            }
+
             foreach ($pengajuans as $pengajuan) {
+                $stepBefore = (int) ($pengajuan->current_step ?: 1);
                 $this->workflow->processDecision(
                     $pengajuan,
                     ApprovalWorkflowService::KODE_CUTI,
@@ -215,10 +238,32 @@ class PengajuanCutiService
                     $note,
                     $validator,
                 );
+
+                if ($action === PengajuanCuti::STATUS_DISETUJUI && $cleanSig !== null) {
+                    $sigUpdate = match ($stepBefore) {
+                        1 => ['ttd_atasan' => $cleanSig, 'ttd_atasan_by' => $validator->id, 'ttd_atasan_at' => now()],
+                        2 => ['ttd_sdm' => $cleanSig, 'ttd_sdm_by' => $validator->id, 'ttd_sdm_at' => now()],
+                        default => ['ttd_wr2' => $cleanSig, 'ttd_wr2_by' => $validator->id, 'ttd_wr2_at' => now()],
+                    };
+                    $pengajuan->update($sigUpdate);
+                }
             }
 
             return $pengajuans->count();
         }, 3);
+    }
+
+    private function sanitizeSignature(?string $data): ?string
+    {
+        if (! is_string($data)) {
+            return null;
+        }
+        $trimmed = trim($data);
+        if ($trimmed === '' || ! str_starts_with($trimmed, 'data:image/png;base64,')) {
+            return null;
+        }
+
+        return strlen($trimmed) <= 500000 ? $trimmed : null;
     }
 
     private function ensureAllowanceCanBeApproved(PengajuanCuti $pengajuan): void

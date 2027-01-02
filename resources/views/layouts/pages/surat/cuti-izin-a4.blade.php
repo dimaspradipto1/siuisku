@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ $judulFormulir }} — {{ $pemohonNama }}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 18mm 22mm 18mm 22mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: #e2e8f0;
+      font-family: "Times New Roman", Times, Georgia, serif;
+      color: #000000;
+      font-size: 11.5pt;
+      line-height: 1.42;
+    }
+
+    .print-toolbar {
+      max-width: 210mm;
+      margin: 0 auto 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+    }
+
+    .print-toolbar .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary-print {
+      background: #1e3a8a;
+      color: #ffffff;
+    }
+
+    .btn-secondary-print {
+      background: #f8fafc;
+      color: #334155;
+      border-color: #cbd5e1 !important;
+    }
+
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 18mm 22mm 18mm 22mm;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
+      position: relative;
+    }
+
+    /* Kop Surat Resmi Yayasan Pendidikan Ibnu Sina Batam */
+    .kop-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 4px;
+    }
+
+    .kop-logo-cell {
+      width: 78px;
+      vertical-align: middle;
+      text-align: center;
+      padding-right: 10px;
+    }
+
+    .kop-logo {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+    }
+
+    .kop-text-cell {
+      text-align: center;
+      vertical-align: middle;
+      color: #14532d;
+      line-height: 1.25;
+    }
+
+    .kop-yayasan {
+      font-size: 15.5pt;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .kop-english {
+      font-size: 11.5pt;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .kop-address {
+      font-size: 9.5pt;
+      color: #14532d;
+      margin-top: 2px;
+    }
+
+    .kop-divider {
+      border-top: 2.5px solid #15803d;
+      border-bottom: 1px solid #15803d;
+      height: 4px;
+      margin: 4px 0 12px;
+    }
+
+    .doc-title {
+      text-align: center;
+      font-size: 12.5pt;
+      font-weight: 700;
+      text-decoration: underline;
+      margin: 0 0 16px;
+    }
+
+    .section-lead {
+      margin: 8px 0 4px;
+    }
+
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+    }
+
+    .info-table td {
+      vertical-align: top;
+      padding: 2.5px 0;
+    }
+
+    .info-label {
+      width: 170px;
+      padding-right: 6px;
+    }
+
+    .info-colon {
+      width: 14px;
+      text-align: center;
+    }
+
+    .info-value {
+      white-space: pre-line;
+    }
+
+    .closing-paragraph {
+      margin: 12px 0 18px;
+      text-align: justify;
+    }
+
+    .date-row {
+      text-align: right;
+      margin-bottom: 6px;
+    }
+
+    .mengetahui-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      min-height: 36px;
+      margin-bottom: 4px;
+    }
+
+    .mengetahui-sig-wrap {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .mengetahui-sig-img {
+      height: 34px;
+      max-width: 90px;
+      object-fit: contain;
+    }
+
+    .mengetahui-date {
+      font-size: 9.5pt;
+      font-style: italic;
+      color: #1e293b;
+    }
+
+    .sig-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin-top: 2px;
+    }
+
+    .sig-table td {
+      border: 1px solid #000000;
+      vertical-align: top;
+      padding: 8px 8px 7px;
+      text-align: center;
+      width: 33.3333%;
+    }
+
+    .sig-role {
+      font-weight: 700;
+      font-size: 10.5pt;
+      min-height: 28px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .sig-canvas-box {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    .sig-img {
+      max-height: 58px;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    .sig-placeholder {
+      font-size: 8.5pt;
+      color: #64748b;
+      font-style: italic;
+    }
+
+    .sig-name {
+      font-weight: 700;
+      font-size: 10pt;
+      text-decoration: underline;
+      line-height: 1.25;
+      text-align: left;
+      margin-top: 2px;
+    }
+
+    .sig-id {
+      font-weight: 700;
+      font-size: 9.5pt;
+      text-align: left;
+      line-height: 1.25;
+    }
+
+    .tembusan-block {
+      margin-top: 18px;
+      font-size: 9.5pt;
+      line-height: 1.35;
+    }
+
+    .tembusan-block ol {
+      margin: 2px 0 0 18px;
+      padding: 0;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .print-toolbar {
+        display: none !important;
+      }
+      .a4-sheet {
+        width: auto;
+        min-height: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-toolbar">
+    <div>
+      <strong>{{ $judulFormulir }}</strong>
+      <span style="color:#64748b;">• Status: {{ $record->statusLabel() }}</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn btn-primary-print" onclick="window.print()">Cetak / Simpan PDF (A4)</button>
+      <button type="button" class="btn btn-secondary-print" onclick="window.close(); history.back();">Kembali</button>
+    </div>
+  </div>
+
+  <div class="a4-sheet">
+    <!-- Kop Surat Resmi -->
+    <table class="kop-table">
+      <tr>
+        <td class="kop-logo-cell">
+          @if (file_exists(public_path('assets/images/logo-yayasan-uis.jpg')))
+            <img src="{{ asset('assets/images/logo-yayasan-uis.jpg') }}" alt="Logo Yayasan Pendidikan Ibnu Sina Batam" class="kop-logo">
+          @endif
+        </td>
+        <td class="kop-text-cell">
+          <div class="kop-yayasan">YAYASAN PENDIDIKAN IBNU SINA BATAM</div>
+          <div class="kop-english">AVICENNA EDUCATIONAL FOUNDATION</div>
+          <div class="kop-address">
+            Jalan Teuku Umar, Kec. Lubuk Baja, Kota Batam Telp. (0778) 4881714,<br>
+            Email : yapista.ibnusina@gmail.com, Sekretariat Email : yapista@ibnusinabatam.com<br>
+            KOTA BATAM – INDONESIA
+          </div>
+        </td>
+      </tr>
+    </table>
+    <div class="kop-divider"></div>
+
+    <h1 class="doc-title">{{ $judulFormulir }}</h1>
+
+    <div class="section-lead">Yang Bertanda Tangan di bawah ini :</div>
+    <table class="info-table">
+      <tr>
+        <td class="info-label">Nama</td>
+        <td class="info-colon">:</td>
+        <td class="info-value">{{ $pemohonNama }}</td>
+      </tr>
+      <tr>
+        <td class="info-label">Jabatan</td>
+        <td class="info-colon">:</td>
+        <td class="info-value">{{ $pemohonJabatan }}</td>
+      </tr>
+      <tr>
+        <td class="info-label">Alamat</td>
+        <td class="info-colon">:</td>
+        <td class="info-value">{{ $pemohonAlamat }}</td>
+      </tr>
+    </table>
+
+    <div class="section-lead">Mengambil {{ $tipe === 'cuti' ? 'Cuti' : 'Izin' }} Terhitung</div>
+    <table class="info-table">
+      <tr>
+        <td class="info-label">Mulai Tanggal</td>
+        <td class="info-colon">:</td>
+        <td class="info-value">{{ $rentangTanggal }}</td>
+      </tr>
+      <tr>
+        <td class="info-label">Selama</td>
+        <td class="info-colon">:</td>
+        <td class="info-value">({{ $lamaHari }}) Hari Kerja</td>
+      </tr>
+      <tr>
+        <td class="info-label">Keperluan {{ $tipe === 'cuti' ? 'Cuti' : 'Izin' }}</td>
+        <td class="info-colon">:</td>
+        <td class="info-value">{{ $keperluan }}</td>
+      </tr>
+      <tr>
+        <td class="info-label">Alamat Tujuan</td>
+        <td class="info-colon">:</td>
+        <td class="info-value">{{ $alamatTujuan }}</td>
+      </tr>
+      <tr>
+        <td class="info-label">No. HP selama {{ $tipe === 'cuti' ? 'cuti' : 'izin' }}</td>
+        <td class="info-colon">:</td>
+        <td class="info-value">{{ $noHpSelama }}</td>
+      </tr>
+    </table>
+
+    <div class="section-lead">Selama {{ $tipe === 'cuti' ? 'Cuti' : 'Izin' }} tugas diserahkan kepada :</div>
+    <table class="info-table">
+      <tr>
+        <td class="info-label">Nama</td>
+        <td class="info-colon">:</td>
+        <td class="info-value">{{ $penggantiNama }}</td>
+      </tr>
+      <tr>
+        <td class="info-label">Jabatan</td>
+        <td class="info-colon">:</td>
+        <td class="info-value">{{ $penggantiJabatan }}</td>
+      </tr>
+    </table>
+
+    <p class="closing-paragraph">
+      Demikianlah permohonan {{ $tipe === 'cuti' ? 'cuti' : 'izin' }} ini saya ajukan, atas perhatiannya saya ucapkan terima kasih.
+    </p>
+
+    <div class="date-row">Batam, {{ $tanggalSurat }}</div>
+
+    <!-- Mengetahui (Paraf / TTD Digital HRD/SDM + Tanggal) -->
+    <div class="mengetahui-row">
+      <span>Mengetahui,</span>
+      @if ($ttdSdm)
+        <span class="mengetahui-sig-wrap">
+          <img src="{{ $ttdSdm }}" alt="Paraf SDM / HRD" class="mengetahui-sig-img">
+          @if ($sdmTanggal)
+            <span class="mengetahui-date">{{ $sdmTanggal }}</span>
+          @endif
+        </span>
+      @elseif ($sdmTanggal)
+        <span class="mengetahui-date">(Diverifikasi SDM — {{ $sdmTanggal }})</span>
+      @endif
+    </div>
+
+    <!-- Tabel 3 Kolom Tanda Tangan Digital -->
+    <table class="sig-table">
+      <tr>
+        <td>
+          <div class="sig-role">Hormat Saya</div>
+          <div class="sig-canvas-box">
+            @if ($ttdPemohon)
+              <img src="{{ $ttdPemohon }}" alt="TTD Pemohon" class="sig-img">
+            @else
+              <span class="sig-placeholder">(Belum ditandatangani)</span>
+            @endif
+          </div>
+          <div class="sig-name">{{ $pemohonNama }}</div>
+          <div class="sig-id">{{ $pemohonIdLabel }}</div>
+        </td>
+        <td>
+          <div class="sig-role">{{ $atasanJabatan }}</div>
+          <div class="sig-canvas-box">
+            @if ($ttdAtasan)
+              <img src="{{ $ttdAtasan }}" alt="TTD Atasan" class="sig-img">
+            @else
+              <span class="sig-placeholder">(Menunggu ACC Atasan)</span>
+            @endif
+          </div>
+          <div class="sig-name">{{ $atasanNama }}</div>
+          <div class="sig-id">{{ $atasanIdLabel }}</div>
+        </td>
+        <td>
+          <div class="sig-role">Wakil Rektor II</div>
+          <div class="sig-canvas-box">
+            @if ($ttdWr2)
+              <img src="{{ $ttdWr2 }}" alt="TTD Wakil Rektor II" class="sig-img">
+            @else
+              <span class="sig-placeholder">(Menunggu ACC WR II)</span>
+            @endif
+          </div>
+          <div class="sig-name">{{ $wr2Nama }}</div>
+          <div class="sig-id">{{ $wr2IdLabel }}</div>
+        </td>
+      </tr>
+    </table>
+
+    <div class="tembusan-block">
+      <div>Tembusan :</div>
+      <ol>
+        <li>Yayasan Pendidikan Ibnu Sina Batam</li>
+        <li>Rektor Universitas Ibnu Sina</li>
+        <li>Dekan Universitas Ibnu Sina</li>
+        <li>SDM / Kepegawaian UIS</li>
+        <li>Arsip</li>
+      </ol>
+    </div>
+  </div>
+</body>
+</html>

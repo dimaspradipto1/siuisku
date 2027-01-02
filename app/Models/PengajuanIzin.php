@@ -18,6 +18,21 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'tanggal_selesai',
     'lama_izin',
     'keterangan',
+    'alamat_tujuan',
+    'no_hp_selama',
+    'pengganti_pegawai_id',
+    'pengganti_jabatan',
+    'ttd_pemohon',
+    'ttd_pemohon_at',
+    'ttd_atasan',
+    'ttd_atasan_by',
+    'ttd_atasan_at',
+    'ttd_sdm',
+    'ttd_sdm_by',
+    'ttd_sdm_at',
+    'ttd_wr2',
+    'ttd_wr2_by',
+    'ttd_wr2_at',
     'dokumen_path',
     'potong_cuti',
     'status',
@@ -64,7 +79,31 @@ class PengajuanIzin extends Model
             'total_steps' => 'integer',
             'potong_cuti' => 'boolean',
             'validated_at' => 'datetime',
+            'ttd_pemohon_at' => 'datetime',
+            'ttd_atasan_at' => 'datetime',
+            'ttd_sdm_at' => 'datetime',
+            'ttd_wr2_at' => 'datetime',
         ];
+    }
+
+    public function penggantiPegawai(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class, 'pengganti_pegawai_id');
+    }
+
+    public function ttdAtasanUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ttd_atasan_by');
+    }
+
+    public function ttdSdmUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ttd_sdm_by');
+    }
+
+    public function ttdWr2User(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ttd_wr2_by');
     }
 
     public function pegawai(): BelongsTo

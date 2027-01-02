@@ -98,12 +98,16 @@ class MultiStageApprovalAndRoleScopeTest extends TestCase
 
         // 1. Staff A submits cuti via Portal with PDF (Mon 14 Dec to Wed 16 Dec 2026 = 3 working days)
         $pdf = UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf');
+        $fakeSig = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
         $this->actingAs($staffUser)
             ->post(route('portal.cuti.store'), [
                 'jenis_cuti_id' => $jenisCuti->id,
                 'tanggal_mulai' => '2026-12-14',
                 'tanggal_selesai' => '2026-12-16',
                 'alasan' => 'Cuti bersalin',
+                'alamat_tujuan' => 'Batam Center',
+                'no_hp_selama' => '081234567890',
+                'ttd_pemohon' => $fakeSig,
                 'dokumen' => $pdf,
             ])
             ->assertRedirect(route('portal.cuti'));
@@ -123,6 +127,9 @@ class MultiStageApprovalAndRoleScopeTest extends TestCase
                 'tanggal_mulai' => '2026-12-15',
                 'tanggal_selesai' => '2026-12-17',
                 'alasan' => 'Tumpang tindih',
+                'alamat_tujuan' => 'Batam Center',
+                'no_hp_selama' => '081234567890',
+                'ttd_pemohon' => $fakeSig,
                 'dokumen' => $pdfDup,
             ])
             ->assertSessionHasErrors('tanggal_mulai');

@@ -121,6 +121,8 @@ class PengajuanCutiController extends Controller
             $validated['action'],
             $note ?: null,
             $request->user(),
+            $validated['signature_data'] ?? null,
+            (bool) ($validated['save_signature'] ?? false),
         );
         $statusLabel = PengajuanCuti::STATUSES[$validated['action']];
         $actionLabel = match ($validated['action']) {

@@ -20,6 +20,7 @@ use App\Http\Controllers\GelarAkademikController;
 use App\Http\Controllers\GolonganDarahController;
 use App\Http\Controllers\HakAksesController;
 use App\Http\Controllers\OtkPenempatanController;
+use App\Http\Controllers\SuratCutiIzinController;
 use App\Http\Controllers\HariLiburController;
 use App\Http\Controllers\HubunganKerjaController;
 use App\Http\Controllers\InputPresensiController;
@@ -573,6 +574,9 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::delete('{pinjamanPegawai}', 'destroy')->name('destroy');
         Route::get('export', 'exportReport')->name('export');
     });
+
+    Route::get('surat/cuti/{pengajuanCuti}', [SuratCutiIzinController::class, 'showCuti'])->name('surat.cuti.show');
+    Route::get('surat/izin/{pengajuanIzin}', [SuratCutiIzinController::class, 'showIzin'])->name('surat.izin.show');
 
     Route::get('validasi/preview-file/{type}/{id}', [ValidasiFilePreviewController::class, 'show'])
         ->middleware('permission:validasi.view')

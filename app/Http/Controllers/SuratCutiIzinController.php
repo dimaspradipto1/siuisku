@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\OtkPenempatan;
+use App\Models\Pegawai;
+use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\View\View;
+
+class SuratCutiIzinController extends Controller
+{
+    public function showCuti(Request $request, PengajuanCuti $pengajuanCuti): View
+    {
+        $pengajuanCuti->load([
+            'pegawai.unitKerja',
+            'pegawai.jabatanStruktural',
+            'pegawai.user',
+            'jenisCuti',
+            'penggantiPegawai.jabatanStruktural',
+            'penggantiPegawai.user',
+            'ttdAtasanUser',
+            'ttdSdmUser',
+            'ttdWr2User',
+            'approvalLogs.approver',
+        ]);
+
+        $this->authorizeView($request, $pengajuanCuti->pegawai);
+
+        return view('layouts.pages.surat.cuti-izin-a4', $this->buildViewData('cuti', $pengajuanCuti));
+    }
+
+    public function showIzin(Request $request, PengajuanIzin $pengajuanIzin): View
+    {
+        $pengajuanIzin->load([
+            'pegawai.unitKerja',
+            'pegawai.jabatanStruktural',
+            'pegawai.user',
+            'jenisIzin',
+            'penggantiPegawai.jabatanStruktural',
+            'penggantiPegawai.user',
+            'ttdAtasanUser',
+            'ttdSdmUser',
+            'ttdWr2User',
+            'approvalLogs.approver',
+        ]);
+
+        $this->authorizeView($request, $pengajuanIzin->pegawai);
+
+        return view('layouts.pages.surat.cuti-izin-a4', $this->buildViewData('izin', $pengajuanIzin));
+    }
+
+    private function authorizeView(Request $request, ?Pegawai $pegawai): void
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 403);
+
+        if ($user->isSuperAdmin()) {
+            return;
+        }
+
+        $isOwner = $pegawai !== null && (int) $pegawai->user_id === (int) $user->id;
+        if ($isOwner) {
+            return;
+        }
+
+        $canViewAsApprover = $user->hasPermission('cuti.view') || $user->hasPermission('cuti.approve');
+        if ($canViewAsApprover && $pegawai !== null) {
+            $scopedUnits = $user->scopedUnitKerjaIds();
+            if (is_array($scopedUnits)) {
+                $canViewAsApprover = (bool) $pegawai->belongsToAnyUnitKerja($scopedUnits);
+            }
+        }
+
+        abort_unless($canViewAsApprover, 403, 'Anda tidak memiliki akses untuk melihat dokumen ini.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildViewData(string $tipe, PengajuanCuti|PengajuanIzin $record): array
+    {
+        $pegawai = $record->pegawai;
+        $pemohonOtk = ($pegawai?->user_id && Schema::hasTable('otk_penempatans'))
+            ? OtkPenempatan::query()->with('atasan')->where('user_id', $pegawai->user_id)->first()
+            : null;
+
+        $pemohonJabatan = $pemohonOtk?->jabatan_label
+            ?: ($pegawai?->jabatanStruktural?->nama
+                ?: ($pegawai?->user?->userRoles()?->with('jenisJabatanStruktural')->whereNotNull('jenis_jabatan_struktural_id')->first()?->jenisJabatanStruktural?->nama
+                    ?: 'Staff'));
+
+        // Atasan Langsung (prioritaskan penandatangan Tahap 1, fallback OTK atasan langsung)
+        $atasanUser = $record->ttdAtasanUser
+            ?? $record->approvalLogs->firstWhere('step_order', 1)?->approver
+            ?? $pemohonOtk?->atasan;
+        $atasanOtk = ($atasanUser && Schema::hasTable('otk_penempatans'))
+            ? OtkPenempatan::query()->where('user_id', $atasanUser->id)->first()
+            : null;
+        $atasanPegawai = $atasanUser ? Pegawai::query()->with('jabatanStruktural')->where('user_id', $atasanUser->id)->first() : null;
+        $atasanJabatan = $atasanOtk?->jabatan_label ?: ($atasanPegawai?->jabatanStruktural?->nama ?: 'Atasan Langsung');
+        $atasanNama = $atasanPegawai?->nama ?: ($atasanUser?->name ?: 'Atasan Langsung');
+        $atasanIdLabel = $this->formatIdentityNumber($atasanPegawai);
+
+        // Wakil Rektor II (prioritaskan penandatangan Tahap 3, fallback OTK Wakil Rektor II)
+        $wr2Otk = Schema::hasTable('otk_penempatans')
+            ? OtkPenempatan::query()
+                ->with('user')
+                ->where(function ($q): void {
+                    $q->whereRaw('LOWER(jabatan_label) LIKE ?', ['%wakil rektor ii%'])
+                        ->whereRaw('LOWER(jabatan_label) NOT LIKE ?', ['%wakil rektor iii%']);
+                })
+                ->first()
+            : null;
+        $wr2User = $record->ttdWr2User
+            ?? $record->approvalLogs->firstWhere('step_order', 3)?->approver
+            ?? $wr2Otk?->user;
+        $wr2Pegawai = $wr2User ? Pegawai::query()->where('user_id', $wr2User->id)->first() : null;
+        $wr2Nama = $wr2Pegawai?->nama ?: ($wr2User?->name ?: 'Wakil Rektor II');
+        $wr2IdLabel = $this->formatIdentityNumber($wr2Pegawai);
+
+        // HRD / SDM (Mengetahui,)
+        $sdmDate = $record->ttd_sdm_at
+            ?? $record->approvalLogs->firstWhere('step_order', 2)?->acted_at;
+        $sdmUser = $record->ttdSdmUser ?? $record->approvalLogs->firstWhere('step_order', 2)?->approver;
+
+        // Pengganti
+        $penggantiPegawai = $record->penggantiPegawai;
+        $penggantiNama = $penggantiPegawai?->nama ?: '-';
+        $penggantiJabatan = $record->pengganti_jabatan
+            ?: ($penggantiPegawai?->jabatanStruktural?->nama ?: '-');
+
+        $mulaiStr = $record->tanggal_mulai?->locale('id')->translatedFormat('d F Y') ?: '-';
+        $selesaiStr = $record->tanggal_selesai?->locale('id')->translatedFormat('d F Y') ?: '-';
+        $rentangTanggal = ($mulaiStr === $selesaiStr) ? $mulaiStr : "{$mulaiStr} – {$selesaiStr}";
+        $lamaHari = $tipe === 'cuti' ? (int) $record->lama_cuti : (int) $record->lama_izin;
+        $keperluan = $tipe === 'cuti' ? (string) $record->keperluan : (string) $record->keterangan;
+        $tanggalSurat = ($record->ttd_pemohon_at ?? $record->created_at ?? now('Asia/Jakarta'))
+            ->timezone('Asia/Jakarta')
+            ->locale('id')
+            ->translatedFormat('d F Y');
+
+        return [
+            'tipe' => $tipe,
+            'judulFormulir' => $tipe === 'cuti'
+                ? 'Formulir Pengajuan Cuti / Izin Meninggalkan Pekerjaan'
+                : 'Formulir Pengajuan Izin Meninggalkan Pekerjaan',
+            'record' => $record,
+            'pemohonNama' => $pegawai?->nama ?: '-',
+            'pemohonJabatan' => $pemohonJabatan,
+            'pemohonAlamat' => $pegawai?->alamat ?: '-',
+            'pemohonIdLabel' => $this->formatIdentityNumber($pegawai),
+            'rentangTanggal' => $rentangTanggal,
+            'lamaHari' => $lamaHari,
+            'keperluan' => $keperluan,
+            'alamatTujuan' => $record->alamat_tujuan ?: '-',
+            'noHpSelama' => $record->no_hp_selama ?: ($pegawai?->no_hp ?: '-'),
+            'penggantiNama' => $penggantiNama,
+            'penggantiJabatan' => $penggantiJabatan,
+            'tanggalSurat' => $tanggalSurat,
+            'ttdPemohon' => $record->ttd_pemohon,
+            'ttdAtasan' => $record->ttd_atasan,
+            'atasanJabatan' => $atasanJabatan,
+            'atasanNama' => $atasanNama,
+            'atasanIdLabel' => $atasanIdLabel,
+            'ttdSdm' => $record->ttd_sdm,
+            'sdmNama' => $sdmUser?->name,
+            'sdmTanggal' => $sdmDate?->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d/m/Y'),
+            'ttdWr2' => $record->ttd_wr2,
+            'wr2Nama' => $wr2Nama,
+            'wr2IdLabel' => $wr2IdLabel,
+        ];
+    }
+
+    private function formatIdentityNumber(?Pegawai $pegawai): string
+    {
+        if (! $pegawai) {
+            return 'NUP. -';
+        }
+        if (! empty($pegawai->nuptk)) {
+            return 'NUPTK. '.$pegawai->nuptk;
+        }
+        if (! empty($pegawai->nip)) {
+            return 'NUP. '.$pegawai->nip;
+        }
+
+        return 'NUP. -';
+    }
+}

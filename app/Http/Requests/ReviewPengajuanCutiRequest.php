@@ -27,6 +27,8 @@ class ReviewPengajuanCutiRequest extends FormRequest
             'selected_ids' => ['required', 'array', 'min:1', 'max:100'],
             'selected_ids.*' => ['required', 'integer', 'distinct', 'exists:pengajuan_cutis,id'],
             'catatan_validasi' => ['nullable', 'string', 'max:500'],
+            'signature_data' => ['nullable', 'string', 'max:500000'],
+            'save_signature' => ['nullable', 'boolean'],
             'unit_kerja_id' => ['nullable', 'integer', 'exists:unit_kerjas,id'],
             'periode_cuti_id' => ['nullable', 'integer', 'exists:periode_cutis,id'],
             'status_filter' => ['nullable', Rule::in(array_keys(PengajuanCuti::STATUSES))],

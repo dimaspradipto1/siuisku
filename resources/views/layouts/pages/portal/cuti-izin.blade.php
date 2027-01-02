@@ -124,16 +124,24 @@
                     </td>
                     <td><span class="badge {{ $item->statusBadgeClass() }}">{{ $item->statusLabel() }}</span></td>
                     <td class="text-center text-nowrap">
-                      <button type="button"
-                              class="btn btn-outline-primary btn-sm btn-portal-milestone"
-                              data-jenis="{{ $tipe === 'cuti' ? ($item->jenisCuti?->nama ?: '-') : ($item->jenisIzin?->nama ?: '-') }}"
-                              data-tanggal="{{ $item->tanggal_mulai?->locale('id')->translatedFormat('d F Y') }} s.d. {{ $item->tanggal_selesai?->locale('id')->translatedFormat('d F Y') }}"
-                              data-durasi="{{ $tipe === 'cuti' ? ((int) ($item->lama_cuti ?? 0).' Hari Kerja') : ((int) ($item->lama_izin ?? 0).' Hari Kalender') }}"
-                              data-alasan="{{ $tipe === 'cuti' ? ($item->keperluan ?: '-') : ($item->keterangan ?: '-') }}"
-                              data-status="{{ $item->statusLabel() }}"
-                              data-milestones='@json($itemMilestones)'>
-                        <i class="bi bi-eye me-1"></i>Detail
-                      </button>
+                      <div class="d-inline-flex align-items-center gap-1">
+                        <a href="{{ $tipe === 'cuti' ? route('surat.cuti.show', $item) : route('surat.izin.show', $item) }}"
+                           target="_blank"
+                           class="btn btn-outline-success btn-sm btn-action-icon"
+                           title="Lihat / Cetak Surat Resmi A4">
+                          <i class="bi bi-printer"></i>
+                        </a>
+                        <button type="button"
+                                class="btn btn-outline-primary btn-sm btn-portal-milestone"
+                                data-jenis="{{ $tipe === 'cuti' ? ($item->jenisCuti?->nama ?: '-') : ($item->jenisIzin?->nama ?: '-') }}"
+                                data-tanggal="{{ $item->tanggal_mulai?->locale('id')->translatedFormat('d F Y') }} s.d. {{ $item->tanggal_selesai?->locale('id')->translatedFormat('d F Y') }}"
+                                data-durasi="{{ $tipe === 'cuti' ? ((int) ($item->lama_cuti ?? 0).' Hari Kerja') : ((int) ($item->lama_izin ?? 0).' Hari Kalender') }}"
+                                data-alasan="{{ $tipe === 'cuti' ? ($item->keperluan ?: '-') : ($item->keterangan ?: '-') }}"
+                                data-status="{{ $item->statusLabel() }}"
+                                data-milestones='@json($itemMilestones)'>
+                          <i class="bi bi-eye me-1"></i>Detail
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 @empty
@@ -149,80 +157,159 @@
 
   @if ($pegawai)
     <div class="modal fade" id="addPengajuanModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered" id="addPengajuanModalDialog">
+      <div class="modal-dialog modal-dialog-centered modal-xl" id="addPengajuanModalDialog">
         <div class="modal-content">
-          <form action="{{ $tipe === 'cuti' ? route('portal.cuti.store') : route('portal.izin.store') }}" method="POST" enctype="multipart/form-data">
+          <form id="portalDigitalPengajuanForm" action="{{ $tipe === 'cuti' ? route('portal.cuti.store') : route('portal.izin.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
-            <div class="modal-header"><h5 class="modal-title">Ajukan {{ ucfirst($tipe) }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header py-3">
+              <div>
+                <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #14532d;">Formulir Digital Resmi (A4)</div>
+                <h5 class="modal-title mb-0 fw-bold">Ajukan {{ ucfirst($tipe) }} — {{ $pegawai->nama }}</h5>
+              </div>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
             <div class="modal-body">
-              <div class="mb-2">
-                <label class="form-label">Jenis {{ ucfirst($tipe) }}</label>
-                <select id="portalJenisPengajuanSelect" name="{{ $tipe === 'cuti' ? 'jenis_cuti_id' : 'jenis_izin_id' }}" class="form-select form-select-sm" required>
-                  <option value="" selected disabled>-- Pilih Jenis {{ ucfirst($tipe) }} --</option>
-                  @foreach ($jenisOptions as $opt)
-                    <option value="{{ $opt->id }}" @if ($tipe === 'izin') data-maks-hari="{{ $opt->maksimal_hari ?? '' }}" @endif>
-                      {{ $opt->nama }}@if ($tipe === 'izin' && $opt->maksimal_hari) (Maks. {{ $opt->maksimal_hari }} hari)@endif
-                    </option>
-                  @endforeach
-                </select>
-              </div>
-              <div class="row g-2 mb-2">
-                <div class="col-6"><label class="form-label">Tanggal Mulai</label><input type="date" id="cutiTanggalMulai" name="tanggal_mulai" class="form-control form-control-sm" required></div>
-                <div class="col-6"><label class="form-label">Tanggal Selesai</label><input type="date" id="cutiTanggalSelesai" name="tanggal_selesai" class="form-control form-control-sm" required></div>
-              </div>
-              @if ($tipe === 'cuti' && ! empty($cutiSummary))
-                <div id="cutiLiveQuotaBox" class="p-2 px-3 rounded-3 border bg-light mb-2 d-none" style="font-size: 12px;">
-                  <div class="d-flex justify-content-between align-items-center">
-                    <span class="text-muted">Durasi Pengajuan (Hari Kerja):</span>
-                    <strong class="text-primary" id="cutiLiveDurasi">0 hari</strong>
+              <div class="row g-3">
+                {{-- Sisi Kiri: Data Otomatis, Tanggal, Pengganti & Lampiran --}}
+                <div class="col-12 col-lg-6">
+                  <div class="border rounded-3 p-3 bg-light mb-3 small">
+                    <div class="fw-bold text-uppercase text-muted mb-2" style="font-size: 10.5px; letter-spacing: 0.04em;">Data Pemohon (Terisi Otomatis)</div>
+                    <div class="row g-1">
+                      <div class="col-4 text-muted">Nama</div>
+                      <div class="col-8 fw-semibold">{{ $pegawai->nama }}</div>
+                      <div class="col-4 text-muted">Jabatan</div>
+                      <div class="col-8 fw-semibold">{{ $pemohonJabatan ?? 'Staff' }}</div>
+                      <div class="col-4 text-muted">Alamat</div>
+                      <div class="col-8">{{ $pegawai->alamat ?: '-' }}</div>
+                    </div>
                   </div>
-                  <div class="d-flex justify-content-between align-items-center mt-1">
-                    <span class="text-muted">Sisa Cuti Setelah Pengajuan:</span>
-                    <strong id="cutiLiveSisa">{{ $cutiSummary['sisa'] }} hari</strong>
+
+                  <div class="mb-2">
+                    <label class="form-label small fw-semibold">Jenis {{ ucfirst($tipe) }} <span class="text-danger">*</span></label>
+                    <select id="portalJenisPengajuanSelect" name="{{ $tipe === 'cuti' ? 'jenis_cuti_id' : 'jenis_izin_id' }}" class="form-select form-select-sm" required>
+                      <option value="" selected disabled>-- Pilih Jenis {{ ucfirst($tipe) }} --</option>
+                      @foreach ($jenisOptions as $opt)
+                        <option value="{{ $opt->id }}" @if ($tipe === 'izin') data-maks-hari="{{ $opt->maksimal_hari ?? '' }}" @endif>
+                          {{ $opt->nama }}@if ($tipe === 'izin' && $opt->maksimal_hari) (Maks. {{ $opt->maksimal_hari }} hari)@endif
+                        </option>
+                      @endforeach
+                    </select>
                   </div>
-                  <div id="cutiLiveWarning" class="text-danger fw-semibold mt-1 d-none" style="font-size: 11.5px;"></div>
+
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Mulai Tanggal <span class="text-danger">*</span></label>
+                      <input type="date" id="cutiTanggalMulai" name="tanggal_mulai" class="form-control form-control-sm" value="{{ old('tanggal_mulai') }}" required>
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold">Sampai Tanggal <span class="text-danger">*</span></label>
+                      <input type="date" id="cutiTanggalSelesai" name="tanggal_selesai" class="form-control form-control-sm" value="{{ old('tanggal_selesai') }}" required>
+                    </div>
+                  </div>
+
+                  @if ($tipe === 'cuti' && ! empty($cutiSummary))
+                    <div id="cutiLiveQuotaBox" class="p-2 px-3 rounded-3 border bg-light mb-2 d-none" style="font-size: 12px;">
+                      <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Selama (Otomatis Hari Kerja):</span>
+                        <strong class="text-primary" id="cutiLiveDurasi">0 hari</strong>
+                      </div>
+                      <div class="d-flex justify-content-between align-items-center mt-1">
+                        <span class="text-muted">Sisa Cuti Setelah Pengajuan:</span>
+                        <strong id="cutiLiveSisa">{{ $cutiSummary['sisa'] }} hari</strong>
+                      </div>
+                      <div id="cutiLiveWarning" class="text-danger fw-semibold mt-1 d-none" style="font-size: 11.5px;"></div>
+                    </div>
+                  @elseif ($tipe === 'izin')
+                    <div id="izinLiveQuotaBox" class="p-2 px-3 rounded-3 border bg-light mb-2 d-none" style="font-size: 12px;">
+                      <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Selama (Otomatis):</span>
+                        <strong class="text-primary" id="izinLiveDurasi">0 hari</strong>
+                      </div>
+                      <div class="d-flex justify-content-between align-items-center mt-1">
+                        <span class="text-muted">Batas Maksimal Jenis Izin:</span>
+                        <strong id="izinLiveBatas">Tanpa batas</strong>
+                      </div>
+                      <div id="izinLiveWarning" class="text-danger fw-semibold mt-1 d-none" style="font-size: 11.5px;"></div>
+                    </div>
+                  @endif
+
+                  <div class="mb-2">
+                    <label class="form-label small fw-semibold">No. HP Selama {{ ucfirst($tipe) }} <span class="text-danger">*</span></label>
+                    <input type="text" name="no_hp_selama" class="form-control form-control-sm" value="{{ old('no_hp_selama', $pegawai->no_hp) }}" placeholder="Contoh: 082283736481" required>
+                  </div>
+
+                  <div class="border rounded-3 p-3 bg-white mb-2">
+                    <div class="fw-bold text-uppercase text-muted mb-2" style="font-size: 10.5px; letter-spacing: 0.04em;">Selama {{ ucfirst($tipe) }} Tugas Diserahkan Kepada</div>
+                    <div class="mb-2">
+                      <label class="form-label small fw-semibold">Nama Staff Pengganti</label>
+                      <select id="portalPenggantiSelect" name="pengganti_pegawai_id" class="form-select form-select-sm select2" data-placeholder="-- Cari &amp; pilih staff pengganti --">
+                        <option value="">-- Pilih Staff Pengganti --</option>
+                        @foreach (($penggantiOptions ?? collect()) as $opt)
+                          <option value="{{ $opt['id'] }}" data-jabatan="{{ $opt['jabatan'] }}" @selected((string) old('pengganti_pegawai_id') === (string) $opt['id'])>
+                            {{ $opt['nama'] }} ({{ $opt['nip'] }})
+                          </option>
+                        @endforeach
+                      </select>
+                    </div>
+                    <div class="mb-0">
+                      <label class="form-label small fw-semibold">Jabatan Pengganti <small class="text-muted fw-normal">(terisi otomatis)</small></label>
+                      <input type="text" id="portalPenggantiJabatan" name="pengganti_jabatan" class="form-control form-control-sm bg-light" value="{{ old('pengganti_jabatan') }}" placeholder="Otomatis terisi saat staff dipilih" readonly>
+                    </div>
+                  </div>
+
+                  <div class="mb-0">
+                    <label class="form-label small fw-semibold">Dokumen Pendukung (PDF) <small class="text-muted fw-normal">(opsional, maks. 10 MB)</small></label>
+                    <input type="file" id="dokumenPdfInput" name="dokumen" accept=".pdf,application/pdf" class="form-control form-control-sm">
+                    <div id="dokumenPdfError" class="text-danger small mt-1 d-none"></div>
+                  </div>
+                  <div id="dokumenPdfPreviewWrap" class="border rounded bg-light p-2 mt-2 d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                      <div class="small text-truncate">
+                        <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>
+                        <strong id="dokumenPdfFileName"></strong>
+                        <span id="dokumenPdfFileSize" class="text-muted ms-1"></span>
+                      </div>
+                      <div class="d-inline-flex gap-1 flex-shrink-0">
+                        <a id="dokumenPdfOpenTab" href="#" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
+                          <i class="bi bi-box-arrow-up-right me-1"></i>Tab Baru
+                        </a>
+                        <button type="button" id="dokumenPdfClearBtn" class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size: 11px;">
+                          <i class="bi bi-x-lg me-1"></i>Hapus
+                        </button>
+                      </div>
+                    </div>
+                    <iframe id="dokumenPdfPreviewFrame" title="Preview Dokumen PDF" class="w-100 border rounded bg-white" style="height: 220px;"></iframe>
+                  </div>
                 </div>
-              @elseif ($tipe === 'izin')
-                <div id="izinLiveQuotaBox" class="p-2 px-3 rounded-3 border bg-light mb-2 d-none" style="font-size: 12px;">
-                  <div class="d-flex justify-content-between align-items-center">
-                    <span class="text-muted">Durasi Pengajuan Izin:</span>
-                    <strong class="text-primary" id="izinLiveDurasi">0 hari</strong>
+
+                {{-- Sisi Kanan: Keperluan (TinyMCE), Alamat Tujuan (TinyMCE), TTD Digital Canvas --}}
+                <div class="col-12 col-lg-6">
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">Keperluan {{ ucfirst($tipe) }} <span class="text-danger">*</span></label>
+                    <textarea id="portalKeperluanTiny" name="alasan" class="form-control form-control-sm js-portal-cuti-tiny" rows="3" placeholder="Tuliskan keperluan {{ $tipe }}...">{{ old('alasan') }}</textarea>
                   </div>
-                  <div class="d-flex justify-content-between align-items-center mt-1">
-                    <span class="text-muted">Batas Maksimal Jenis Izin:</span>
-                    <strong id="izinLiveBatas">Tanpa batas</strong>
+
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">Alamat Tujuan Selama {{ ucfirst($tipe) }} <span class="text-danger">*</span></label>
+                    <textarea id="portalAlamatTujuanTiny" name="alamat_tujuan" class="form-control form-control-sm js-portal-cuti-tiny" rows="3" placeholder="Tuliskan alamat tujuan lengkap...">{{ old('alamat_tujuan') }}</textarea>
                   </div>
-                  <div id="izinLiveWarning" class="text-danger fw-semibold mt-1 d-none" style="font-size: 11.5px;"></div>
+
+                  <x-signature-pad
+                    id="portalPemohonSig"
+                    name="ttd_pemohon"
+                    label="Tanda Tangan Digital Pemohon"
+                    :required="true"
+                    :saved-signature="$savedSignature ?? null"
+                    :height="135"
+                  />
                 </div>
-              @endif
-              <div class="mb-2"><label class="form-label">Alasan</label><textarea name="alasan" class="form-control form-control-sm" rows="3" required></textarea></div>
-              <div class="mb-2">
-                <label class="form-label">Dokumen Pendukung (PDF) <small class="text-muted">(opsional, maks. 10 MB)</small></label>
-                <input type="file" id="dokumenPdfInput" name="dokumen" accept=".pdf,application/pdf" class="form-control form-control-sm">
-                <div id="dokumenPdfError" class="text-danger small mt-1 d-none"></div>
-              </div>
-              <div id="dokumenPdfPreviewWrap" class="border rounded bg-light p-2 mt-2 d-none">
-                <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-                  <div class="small text-truncate">
-                    <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>
-                    <strong id="dokumenPdfFileName"></strong>
-                    <span id="dokumenPdfFileSize" class="text-muted ms-1"></span>
-                  </div>
-                  <div class="d-inline-flex gap-1 flex-shrink-0">
-                    <a id="dokumenPdfOpenTab" href="#" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
-                      <i class="bi bi-box-arrow-up-right me-1"></i>Tab Baru
-                    </a>
-                    <button type="button" id="dokumenPdfClearBtn" class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size: 11px;">
-                      <i class="bi bi-x-lg me-1"></i>Hapus
-                    </button>
-                  </div>
-                </div>
-                <iframe id="dokumenPdfPreviewFrame" title="Preview Dokumen PDF" class="w-100 border rounded bg-white" style="height: 360px;"></iframe>
               </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer py-2">
               <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
-              <button type="submit" id="cutiSubmitBtn" class="btn btn-success btn-sm">Kirim Pengajuan</button>
+              <button type="submit" id="cutiSubmitBtn" class="btn btn-success btn-sm px-3">
+                <i class="bi bi-send me-1"></i>Kirim Pengajuan Digital
+              </button>
             </div>
           </form>
         </div>
@@ -595,6 +682,61 @@
           }
           bootstrap.Modal.getOrCreateInstance(portalMsModalEl).show();
         });
+      });
+
+      // Auto-isi Jabatan Staff Pengganti saat nama pengganti dipilih
+      const penggantiSel = document.getElementById('portalPenggantiSelect');
+      const penggantiJabInput = document.getElementById('portalPenggantiJabatan');
+      function syncPenggantiJabatan() {
+        if (!penggantiSel || !penggantiJabInput) return;
+        const opt = penggantiSel.options[penggantiSel.selectedIndex];
+        penggantiJabInput.value = opt ? (opt.getAttribute('data-jabatan') || '') : '';
+      }
+      penggantiSel?.addEventListener('change', syncPenggantiJabatan);
+      if (window.jQuery && penggantiSel) {
+        window.jQuery(penggantiSel).on('change select2:select', syncPenggantiJabatan);
+      }
+      syncPenggantiJabatan();
+
+      // TinyMCE untuk Keperluan & Alamat Tujuan + validasi Signature Pad saat submit
+      if (addModalEl) {
+        addModalEl.addEventListener('shown.bs.modal', function () {
+          if (typeof window.initSignaturePads === 'function') {
+            window.initSignaturePads(addModalEl);
+          }
+          if (typeof window.tinymce !== 'undefined') {
+            addModalEl.querySelectorAll('textarea.js-portal-cuti-tiny').forEach((ta) => {
+              if (!ta.id || window.tinymce.get(ta.id)) return;
+              window.tinymce.init({
+                selector: '#' + ta.id,
+                license_key: 'gpl',
+                height: 115,
+                menubar: false,
+                statusbar: false,
+                branding: false,
+                plugins: 'lists',
+                toolbar: 'undo redo | bold italic underline | bullist numlist | removeformat',
+                content_style: 'body { font-family: inherit; font-size: 13px; margin: 8px; }',
+              });
+            });
+          }
+        });
+      }
+
+      document.getElementById('portalDigitalPengajuanForm')?.addEventListener('submit', function (e) {
+        if (typeof window.tinymce !== 'undefined') {
+          this.querySelectorAll('textarea.js-portal-cuti-tiny').forEach((ta) => {
+            const ed = ta.id ? window.tinymce.get(ta.id) : null;
+            if (ed) {
+              ta.value = ed.getContent({ format: 'text' }).trim();
+            }
+          });
+        }
+        const sigRoot = this.querySelector('[data-sigpad-root="portalPemohonSig"]');
+        if (sigRoot && typeof sigRoot._sigpadValidate === 'function' && !sigRoot._sigpadValidate()) {
+          e.preventDefault();
+          return;
+        }
       });
     })();
   </script>
