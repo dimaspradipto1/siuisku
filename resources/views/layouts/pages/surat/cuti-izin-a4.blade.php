@@ -7,7 +7,7 @@
   <style>
     @page {
       size: A4 portrait;
-      margin: 20mm 25mm 20mm 25mm;
+      margin: 15mm 15mm 15mm 15mm;
     }
 
     * {
@@ -69,7 +69,7 @@
       min-height: 297mm;
       margin: 0 auto;
       background: #ffffff;
-      padding: 20mm 25mm 20mm 25mm;
+      padding: 15mm 15mm 15mm 15mm;
       box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
       position: relative;
     }
@@ -78,19 +78,19 @@
     .kop-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 4px;
+      margin-bottom: 5px;
     }
 
     .kop-logo-cell {
-      width: 82px;
+      width: 96px;
       vertical-align: middle;
       text-align: left;
       padding-right: 10px;
     }
 
     .kop-logo {
-      width: 76px;
-      height: 76px;
+      width: 90px;
+      height: 90px;
       object-fit: contain;
     }
 
@@ -98,28 +98,28 @@
       text-align: center;
       vertical-align: middle;
       color: #14532d;
-      line-height: 1.28;
+      line-height: 1.25;
     }
 
     .kop-yayasan {
-      font-size: 14pt;
+      font-size: 17.5pt;
       font-weight: 700;
       letter-spacing: 0.25px;
       text-transform: uppercase;
     }
 
     .kop-english {
-      font-size: 10.5pt;
+      font-size: 12.5pt;
       font-weight: 700;
       letter-spacing: 0.2px;
       text-transform: uppercase;
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     .kop-address {
-      font-size: 8.5pt;
+      font-size: 9.5pt;
       color: #14532d;
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     .kop-divider {
@@ -212,54 +212,54 @@
     .sig-table td {
       border: 1px solid #000000;
       vertical-align: top;
-      padding: 8px 6px 7px;
+      padding: 10px 8px 9px;
       text-align: center;
       width: 33.3333%;
     }
 
     .sig-role {
       font-weight: 700;
-      font-size: 9.5pt;
-      min-height: 24px;
+      font-size: 10.5pt;
+      min-height: 26px;
       display: flex;
       align-items: flex-start;
       justify-content: center;
     }
 
     .sig-canvas-box {
-      height: 68px;
+      height: 82px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 4px 0;
+      margin: 6px 0;
     }
 
     .sig-img {
-      max-height: 62px;
+      max-height: 76px;
       max-width: 100%;
       object-fit: contain;
     }
 
     .sig-placeholder {
-      font-size: 8pt;
+      font-size: 8.5pt;
       color: #64748b;
       font-style: italic;
     }
 
     .sig-name {
       font-weight: 700;
-      font-size: 8pt;
+      font-size: 9.5pt;
       text-decoration: underline;
       line-height: 1.3;
       text-align: left;
-      margin-top: 2px;
+      margin-top: 4px;
       white-space: nowrap;
-      letter-spacing: -0.15px;
+      letter-spacing: -0.1px;
     }
 
     .sig-id {
       font-weight: 700;
-      font-size: 8pt;
+      font-size: 9.5pt;
       text-align: left;
       line-height: 1.3;
       white-space: nowrap;
