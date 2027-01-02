@@ -40,6 +40,72 @@
         </div>
       @endif
 
+      @php
+        $totalOverdueSla = ($overdueCutiCount ?? 0) + ($overdueIzinCount ?? 0) + ($overduePinjamanCount ?? 0);
+      @endphp
+      <div class="row g-3 mb-4">
+        <div class="col-xl-3 col-sm-6">
+          <div class="card border shadow-sm h-100" style="border-radius: 12px;">
+            <div class="card-body p-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <span class="text-muted small fw-semibold">Akun Password Default</span>
+                <i class="bi bi-key {{ ($defaultPasswordUsersCount ?? 0) > 0 ? 'text-warning' : 'text-success' }}"></i>
+              </div>
+              <div class="fs-4 fw-bold {{ ($defaultPasswordUsersCount ?? 0) > 0 ? 'text-warning-emphasis' : 'text-success' }}">
+                {{ $defaultPasswordUsersCount ?? 0 }}
+              </div>
+              <div class="small text-muted">Wajib ganti saat login berikutnya</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-sm-6">
+          <div class="card border shadow-sm h-100" style="border-radius: 12px;">
+            <div class="card-body p-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <span class="text-muted small fw-semibold">Status Storage Symlink</span>
+                <i class="bi bi-hdd-network {{ ($storageSymlinkOk ?? false) ? 'text-success' : 'text-danger' }}"></i>
+              </div>
+              <div class="fs-5 fw-bold {{ ($storageSymlinkOk ?? false) ? 'text-success' : 'text-danger' }}">
+                {{ ($storageSymlinkOk ?? false) ? 'Terhubung (OK)' : 'Belum Terhubung' }}
+              </div>
+              <div class="small text-muted">{{ $storageFileCount }} berkas ({{ $storageSizeFormatted }})</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-sm-6">
+          <div class="card border shadow-sm h-100" style="border-radius: 12px;">
+            <div class="card-body p-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <span class="text-muted small fw-semibold">Antrean SLA &gt; 3 Hari</span>
+                <i class="bi bi-hourglass-split {{ $totalOverdueSla > 0 ? 'text-danger' : 'text-success' }}"></i>
+              </div>
+              <div class="fs-4 fw-bold {{ $totalOverdueSla > 0 ? 'text-danger' : 'text-success' }}">
+                {{ $totalOverdueSla }}
+              </div>
+              <div class="small text-muted">
+                Cuti: {{ $overdueCutiCount ?? 0 }} &middot; Izin: {{ $overdueIzinCount ?? 0 }} &middot; Pinjaman: {{ $overduePinjamanCount ?? 0 }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-sm-6">
+          <div class="card border shadow-sm h-100" style="border-radius: 12px;">
+            <div class="card-body p-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <span class="text-muted small fw-semibold">Alert Keamanan (24 Jam)</span>
+                <i class="bi bi-shield-exclamation {{ ($securityAlerts24h ?? 0) > 0 ? 'text-danger' : 'text-success' }}"></i>
+              </div>
+              <div class="fs-4 fw-bold {{ ($securityAlerts24h ?? 0) > 0 ? 'text-danger' : 'text-success' }}">
+                {{ $securityAlerts24h ?? 0 }}
+              </div>
+              <div class="small">
+                <a href="{{ route('activity.index', ['scope' => 'all', 'category' => 'security']) }}" class="text-decoration-none">Lihat Audit Keamanan &rarr;</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="row g-4">
         <!-- Card 1: Ekspor & Impor Database -->
         <div class="col-xl-6">

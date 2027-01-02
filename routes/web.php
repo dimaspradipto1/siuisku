@@ -452,6 +452,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     Route::prefix('activity')->name('activity.')->controller(ActivityLogController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('export', 'export')->name('export');
+        Route::post('revoke-other-sessions', 'revokeOtherSessions')->name('revoke-other-sessions');
     });
 
     Route::prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {

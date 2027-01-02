@@ -4,9 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\BackupRequest;
 use App\Models\ActivityLog;
+use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
+use App\Models\PinjamanPegawai;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
@@ -26,12 +31,37 @@ class BackupController extends Controller
         [$storageFileCount, $storageTotalBytes] = $this->inspectDirectory($storagePath);
         $storageSizeFormatted = $this->formatBytes($storageTotalBytes);
 
+        // System Health & Security Diagnostics
+        $defaultPasswordUsersCount = Schema::hasColumn('users', 'must_change_password')
+            ? User::query()->where('must_change_password', true)->count()
+            : 0;
+        $storageSymlinkOk = is_link(public_path('storage')) || is_dir(public_path('storage'));
+        $slaCutoff = now()->subDays(3);
+        $overdueCutiCount = Schema::hasTable('pengajuan_cutis')
+            ? PengajuanCuti::query()->where('status', PengajuanCuti::STATUS_DIAJUKAN)->where('updated_at', '<=', $slaCutoff)->count()
+            : 0;
+        $overdueIzinCount = Schema::hasTable('pengajuan_izins')
+            ? PengajuanIzin::query()->where('status', PengajuanIzin::STATUS_DIAJUKAN)->where('updated_at', '<=', $slaCutoff)->count()
+            : 0;
+        $overduePinjamanCount = Schema::hasTable('pinjaman_pegawais')
+            ? PinjamanPegawai::query()->where('status', PinjamanPegawai::STATUS_DIAJUKAN)->where('updated_at', '<=', $slaCutoff)->count()
+            : 0;
+        $securityAlerts24h = Schema::hasTable('activity_logs')
+            ? ActivityLog::query()->where('category', 'security')->where('type', 'danger')->where('created_at', '>=', now()->subHours(24))->count()
+            : 0;
+
         return view('layouts.pages.pengaturan.backup.index', compact(
             'driver',
             'databaseName',
             'tableCount',
             'storageFileCount',
             'storageSizeFormatted',
+            'defaultPasswordUsersCount',
+            'storageSymlinkOk',
+            'overdueCutiCount',
+            'overdueIzinCount',
+            'overduePinjamanCount',
+            'securityAlerts24h',
         ));
     }
 

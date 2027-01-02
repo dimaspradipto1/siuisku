@@ -185,13 +185,23 @@ class HeaderNotificationService
         $ver = self::cacheVersion();
         $roleKey = (string) (session('active_role_id') ?? 'default');
         $readHash = md5((string) (session('notifications_read_at') ?? ''));
-        $cacheKey = "notif:header:v{$ver}:u{$user->id}:r{$roleKey}:l{$limit}:rd{$readHash}";
+        $cacheKey = "notif:header_arr:v{$ver}:u{$user->id}:r{$roleKey}:l{$limit}:rd{$readHash}";
 
-        return Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, fn (): array => $this->computeForUser($user, $limit));
+        $cached = Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, fn (): array => $this->computeForUser($user, $limit));
+
+        if (! is_array($cached) || ! is_array($cached['items'] ?? null)) {
+            $cached = $this->computeForUser($user, $limit);
+            Cache::put($cacheKey, $cached, self::CACHE_TTL_SECONDS);
+        }
+
+        return [
+            'items' => collect($cached['items']),
+            'unread_count' => (int) ($cached['unread_count'] ?? 0),
+        ];
     }
 
     /**
-     * @return array{items: Collection<int, array<string, mixed>>, unread_count: int}
+     * @return array{items: array<int, array<string, mixed>>, unread_count: int}
      */
     private function computeForUser(User $user, int $limit): array
     {
@@ -652,8 +662,28 @@ class HeaderNotificationService
 
         $unreadCount = $sorted->where('unread', true)->count();
 
+        // Simpan sebagai array primitif murni agar aman terhadap unserialize allowed_classes=false di Laravel 13
+        $plainItems = $sorted
+            ->take($limit)
+            ->map(static function (array $item): array {
+                return [
+                    'type' => (string) ($item['type'] ?? 'info'),
+                    'icon' => (string) ($item['icon'] ?? 'bi-bell'),
+                    'title' => (string) ($item['title'] ?? ''),
+                    'text' => (string) ($item['text'] ?? ''),
+                    'url' => (string) ($item['url'] ?? '#'),
+                    'time' => (string) ($item['time'] ?? ''),
+                    'timestamp_unix' => isset($item['timestamp']) && method_exists($item['timestamp'], 'getTimestamp')
+                        ? (int) $item['timestamp']->getTimestamp()
+                        : 0,
+                    'unread' => (bool) ($item['unread'] ?? false),
+                ];
+            })
+            ->values()
+            ->all();
+
         return [
-            'items' => $sorted->take($limit)->values(),
+            'items' => $plainItems,
             'unread_count' => $unreadCount,
         ];
     }

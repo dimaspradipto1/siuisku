@@ -149,4 +149,26 @@ class Tahap1SecurityAndVerificationTest extends TestCase
 
         $this->assertSame($before + 1, $after);
     }
+
+    public function test_header_notification_cache_hit_returns_valid_arrays_under_file_cache(): void
+    {
+        config(['cache.default' => 'file']);
+
+        $user = User::factory()->create([
+            'username' => 'test_notif_cache_'.uniqid(),
+            'roles' => 'staff',
+        ]);
+
+        $service = app(HeaderNotificationService::class);
+        $first = $service->forUser($user, 8);
+        $second = $service->forUser($user, 8);
+
+        $this->assertIsInt($first['unread_count']);
+        $this->assertIsInt($second['unread_count']);
+        foreach ($second['items'] as $notif) {
+            $this->assertIsArray($notif);
+            $this->assertArrayHasKey('url', $notif);
+            $this->assertArrayHasKey('unread', $notif);
+        }
+    }
 }

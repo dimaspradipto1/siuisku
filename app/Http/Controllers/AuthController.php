@@ -7,6 +7,8 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -21,9 +23,33 @@ class AuthController extends Controller
 
     public function loginproses(AuthRequest $request)
     {
+        $login = $request->string('login')->toString();
+        $throttleKey = Str::transliterate(Str::lower($login).'|'.$request->ip());
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+            $lockedUser = User::where($field, $login)->first();
+
+            if ($lockedUser) {
+                ActivityLog::record(
+                    $lockedUser,
+                    'security',
+                    'Login diblokir sementara (Rate Limit)',
+                    "Terlalu banyak percobaan login gagal dari IP {$request->ip()}. Diblokir {$seconds} detik.",
+                    'danger',
+                );
+            }
+
+            return back()
+                ->withErrors(['login' => "Terlalu banyak percobaan login gagal. Silakan coba lagi dalam {$seconds} detik."])
+                ->onlyInput('login');
+        }
+
         $credentials = $request->credentials();
 
         if (Auth::attempt($credentials)) {
+            RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
 
             $device = ActivityLog::parseUserAgent($request->userAgent())['label'];
@@ -38,7 +64,8 @@ class AuthController extends Controller
             return redirect()->intended(route('modul'));
         }
 
-        $login = $request->string('login')->toString();
+        RateLimiter::hit($throttleKey, 60);
+
         $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
         $existingUser = User::where($field, $login)->first();
 

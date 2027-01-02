@@ -9,9 +9,21 @@
             <h1 class="page-title">Activity &amp; Sessions</h1>
             <p class="settings-page-subtitle">Pantau riwayat aktivitas akun, login, perubahan profil, dan sesi aktif Anda.</p>
           </div>
-          <div class="page-header-actions d-flex gap-2">
-            <a href="{{ route('activity.export') }}" class="btn btn-outline-secondary btn-sm">
-              <i class="bi bi-download me-1"></i> Export Log
+          <div class="page-header-actions d-flex flex-wrap gap-2">
+            @if ($isSuperAdmin ?? false)
+              <div class="btn-group btn-group-sm" role="group" aria-label="Scope Audit">
+                <a
+                  href="{{ route('activity.index', array_filter(['category' => $selectedCategory, 'q' => $search ?? null])) }}"
+                  class="btn {{ ($scope ?? 'mine') === 'mine' ? 'btn-dark' : 'btn-outline-secondary' }}"
+                >Log Saya</a>
+                <a
+                  href="{{ route('activity.index', array_filter(['scope' => 'all', 'category' => $selectedCategory, 'q' => $search ?? null])) }}"
+                  class="btn {{ ($scope ?? 'mine') === 'all' ? 'btn-dark' : 'btn-outline-secondary' }}"
+                ><i class="bi bi-shield-lock me-1"></i>Audit Semua Pengguna</a>
+              </div>
+            @endif
+            <a href="{{ route('activity.export', array_filter(['scope' => ($scope ?? 'mine') === 'all' ? 'all' : null, 'category' => $selectedCategory])) }}" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-download me-1"></i> Export CSV
             </a>
             <a href="{{ route('profile.index') }}" class="btn btn-primary btn-sm">
               <i class="bi bi-person me-1"></i> My Profile
@@ -91,6 +103,14 @@
                     </div>
                   @endforeach
                 </div>
+                @if ($sessions->count() > 1)
+                  <form action="{{ route('activity.revoke-other-sessions') }}" method="POST" class="mt-3 pt-2 border-top">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100" onclick="return confirm('Putus semua sesi login di perangkat lain?')">
+                      <i class="bi bi-box-arrow-right me-1"></i> Putus Semua Sesi Lain
+                    </button>
+                  </form>
+                @endif
               </div>
             </div>
           </div>
@@ -98,13 +118,26 @@
           <div class="col-xl-9 col-lg-8 settings-main">
             <div class="card act-stream-card">
               <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <h5 class="card-title mb-0">Recent Activity Timeline</h5>
-                <div class="d-flex flex-wrap gap-2">
-                  <a href="{{ route('activity.index') }}" class="btn btn-sm {{ blank($selectedCategory) ? 'btn-primary' : 'btn-outline-secondary' }}">All</a>
-                  <a href="{{ route('activity.index', ['category' => 'auth']) }}" class="btn btn-sm {{ $selectedCategory === 'auth' ? 'btn-primary' : 'btn-outline-secondary' }}">Login</a>
-                  <a href="{{ route('activity.index', ['category' => 'security']) }}" class="btn btn-sm {{ $selectedCategory === 'security' ? 'btn-primary' : 'btn-outline-secondary' }}">Security</a>
-                  <a href="{{ route('activity.index', ['category' => 'profile']) }}" class="btn btn-sm {{ $selectedCategory === 'profile' ? 'btn-primary' : 'btn-outline-secondary' }}">Profile</a>
-                  <a href="{{ route('activity.index', ['category' => 'system']) }}" class="btn btn-sm {{ $selectedCategory === 'system' ? 'btn-primary' : 'btn-outline-secondary' }}">System</a>
+                <h5 class="card-title mb-0">
+                  {{ ($scope ?? 'mine') === 'all' ? 'Global Security Audit Trail' : 'Recent Activity Timeline' }}
+                </h5>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <form method="GET" action="{{ route('activity.index') }}" class="d-flex gap-1">
+                    @if (($scope ?? 'mine') === 'all')
+                      <input type="hidden" name="scope" value="all">
+                    @endif
+                    @if (filled($selectedCategory))
+                      <input type="hidden" name="category" value="{{ $selectedCategory }}">
+                    @endif
+                    <input type="text" name="q" value="{{ $search ?? '' }}" class="form-control form-control-sm" style="width: 185px;" placeholder="Cari aktivitas / IP / user...">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Cari"><i class="bi bi-search"></i></button>
+                  </form>
+                  @php $baseParams = array_filter(['scope' => ($scope ?? 'mine') === 'all' ? 'all' : null, 'q' => $search ?? null]); @endphp
+                  <a href="{{ route('activity.index', $baseParams) }}" class="btn btn-sm {{ blank($selectedCategory) ? 'btn-primary' : 'btn-outline-secondary' }}">All</a>
+                  <a href="{{ route('activity.index', array_merge($baseParams, ['category' => 'auth'])) }}" class="btn btn-sm {{ $selectedCategory === 'auth' ? 'btn-primary' : 'btn-outline-secondary' }}">Login</a>
+                  <a href="{{ route('activity.index', array_merge($baseParams, ['category' => 'security'])) }}" class="btn btn-sm {{ $selectedCategory === 'security' ? 'btn-primary' : 'btn-outline-secondary' }}">Security</a>
+                  <a href="{{ route('activity.index', array_merge($baseParams, ['category' => 'profile'])) }}" class="btn btn-sm {{ $selectedCategory === 'profile' ? 'btn-primary' : 'btn-outline-secondary' }}">Profile</a>
+                  <a href="{{ route('activity.index', array_merge($baseParams, ['category' => 'system'])) }}" class="btn btn-sm {{ $selectedCategory === 'system' ? 'btn-primary' : 'btn-outline-secondary' }}">System</a>
                 </div>
               </div>
               <div class="card-body p-0">
@@ -115,7 +148,12 @@
                       <div class="act-stream-item">
                         <span class="act-stream-dot {{ $log->type }}"></span>
                         <div class="act-stream-content">
-                          <div class="act-stream-title">{{ $log->title }}</div>
+                          <div class="act-stream-title">
+                            {{ $log->title }}
+                            @if (($scope ?? 'mine') === 'all' && $log->user)
+                              <span class="badge bg-light text-dark border ms-1 fw-normal">{{ $log->user->name }} ({{ $log->user->username }})</span>
+                            @endif
+                          </div>
                           <div class="act-stream-text">
                             {{ $log->description }}
                             @if ($log->ip_address)

@@ -14,13 +14,25 @@ class ActivityLogController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
+        $isSuperAdmin = $user->isSuperAdmin();
+        $scope = ($isSuperAdmin && $request->query('scope') === 'all') ? 'all' : 'mine';
         $selectedCategory = $request->query('category');
+        $search = trim((string) $request->query('q', ''));
 
         $baseQuery = ActivityLog::query()
-            ->where('user_id', $user->id)
+            ->with('user:id,name,username')
+            ->when($scope === 'mine', fn ($q) => $q->where('user_id', $user->id))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($sub) use ($search): void {
+                    $sub->where('title', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhere('ip_address', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%"));
+                });
+            })
             ->latest();
 
-        $allLogs = (clone $baseQuery)->get();
+        $allLogs = (clone $baseQuery)->limit(500)->get();
 
         $loginCount = $allLogs->where('category', 'auth')->where('type', 'accent')->count();
         $securityCount = $allLogs->where('category', 'security')->count();
@@ -31,7 +43,7 @@ class ActivityLogController extends Controller
             $baseQuery->where('category', $selectedCategory);
         }
 
-        $logs = $baseQuery->limit(100)->get();
+        $logs = $baseQuery->limit(150)->get();
 
         $groupedLogs = $logs->groupBy(function (ActivityLog $log): string {
             if ($log->created_at->isToday()) {
@@ -80,6 +92,9 @@ class ActivityLogController extends Controller
 
         return view('layouts.pages.activity.index', compact(
             'user',
+            'isSuperAdmin',
+            'scope',
+            'search',
             'groupedLogs',
             'selectedCategory',
             'loginCount',
@@ -90,28 +105,78 @@ class ActivityLogController extends Controller
         ));
     }
 
+    public function revokeOtherSessions(Request $request)
+    {
+        $user = Auth::user();
+        $currentSessionId = $request->session()->getId();
+        $revoked = 0;
+
+        if (Schema::hasTable('sessions')) {
+            $revoked = DB::table('sessions')
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $currentSessionId)
+                ->delete();
+        }
+
+        ActivityLog::record(
+            $user,
+            'security',
+            'Memutus sesi perangkat lain',
+            "Berhasil memutus {$revoked} sesi perangkat lain yang aktif.",
+            'warning',
+        );
+
+        return redirect()
+            ->route('activity.index')
+            ->with('success', $revoked > 0
+                ? "{$revoked} sesi perangkat lain berhasil diputus."
+                : 'Tidak ada sesi perangkat lain yang sedang aktif.');
+    }
+
     public function export(Request $request)
     {
         $user = Auth::user();
+        $scope = ($user->isSuperAdmin() && $request->query('scope') === 'all') ? 'all' : 'mine';
+        $selectedCategory = $request->query('category');
+
         $logs = ActivityLog::query()
-            ->where('user_id', $user->id)
+            ->with('user:id,name,username')
+            ->when($scope === 'mine', fn ($q) => $q->where('user_id', $user->id))
+            ->when(filled($selectedCategory), fn ($q) => $q->where('category', $selectedCategory))
             ->latest()
+            ->limit(2000)
             ->get();
 
-        $filename = 'activity-log-'.$user->username.'-'.now()->format('Ymd-His').'.csv';
+        $prefix = $scope === 'all' ? 'audit-global' : 'activity-log-'.$user->username;
+        $filename = $prefix.'-'.now()->format('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($logs): void {
+        return response()->streamDownload(function () use ($logs, $scope): void {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Waktu', 'Kategori', 'Aktivitas', 'Keterangan', 'IP Address']);
+            $headers = $scope === 'all'
+                ? ['Waktu', 'Pengguna', 'Username', 'Kategori', 'Tipe', 'Aktivitas', 'Keterangan', 'IP Address']
+                : ['Waktu', 'Kategori', 'Aktivitas', 'Keterangan', 'IP Address'];
+            fputcsv($handle, $headers);
 
             foreach ($logs as $log) {
-                fputcsv($handle, [
-                    $log->created_at?->format('Y-m-d H:i:s'),
-                    $log->category,
-                    $log->title,
-                    $log->description,
-                    $log->ip_address,
-                ]);
+                $row = $scope === 'all'
+                    ? [
+                        $log->created_at?->format('Y-m-d H:i:s'),
+                        $log->user?->name ?: '-',
+                        $log->user?->username ?: '-',
+                        $log->category,
+                        $log->type,
+                        $log->title,
+                        $log->description,
+                        $log->ip_address,
+                    ]
+                    : [
+                        $log->created_at?->format('Y-m-d H:i:s'),
+                        $log->category,
+                        $log->title,
+                        $log->description,
+                        $log->ip_address,
+                    ];
+                fputcsv($handle, $row);
             }
 
             fclose($handle);
