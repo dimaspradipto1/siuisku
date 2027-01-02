@@ -40,8 +40,8 @@ class DigitalCutiIzinSignatureTest extends TestCase
             'user_id' => $staffUser->id,
             'nip' => '3332409085',
             'nama' => 'Dimas Pradipto, S.Kom., M.Kom.',
-            'alamat' => 'Griya Pratma Blok B No. 34 - Batu Aji',
-            'no_hp' => '082283736481',
+            'alamat_jalan' => 'Griya Pratma Blok B No. 34 - Batu Aji',
+            'no_hp_utama' => '082283736481',
             'unit_kerja_id' => $unit->id,
         ]);
 

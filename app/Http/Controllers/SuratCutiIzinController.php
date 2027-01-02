@@ -151,13 +151,13 @@ class SuratCutiIzinController extends Controller
             'record' => $record,
             'pemohonNama' => $pegawai?->nama ?: '-',
             'pemohonJabatan' => $pemohonJabatan,
-            'pemohonAlamat' => $pegawai?->alamat ?: '-',
+            'pemohonAlamat' => $pegawai?->alamat_jalan ?: ($pegawai?->alamat_ktp ?: '-'),
             'pemohonIdLabel' => $this->formatIdentityNumber($pegawai),
             'rentangTanggal' => $rentangTanggal,
             'lamaHari' => $lamaHari,
             'keperluan' => $keperluan,
             'alamatTujuan' => $record->alamat_tujuan ?: '-',
-            'noHpSelama' => $record->no_hp_selama ?: ($pegawai?->no_hp ?: '-'),
+            'noHpSelama' => $record->no_hp_selama ?: ($pegawai?->no_hp_utama ?: ($pegawai?->no_telepon ?: '-')),
             'penggantiNama' => $penggantiNama,
             'penggantiJabatan' => $penggantiJabatan,
             'tanggalSurat' => $tanggalSurat,
@@ -187,7 +187,11 @@ class SuratCutiIzinController extends Controller
         }
 
         if (! empty($user->email)) {
-            $pegawai = Pegawai::query()->with('jabatanStruktural')->where('email_kampus', $user->email)->orWhere('email', $user->email)->first();
+            $pegawai = Pegawai::query()
+                ->with('jabatanStruktural')
+                ->where('email_perguruan_tinggi', $user->email)
+                ->orWhere('email_pribadi', $user->email)
+                ->first();
             if ($pegawai) {
                 return $pegawai;
             }

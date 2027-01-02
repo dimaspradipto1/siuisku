@@ -753,6 +753,9 @@ class PortalPegawaiController extends Controller
         if (! empty($validated['save_signature']) && str_starts_with((string) $validated['ttd_pemohon'], 'data:image/png;base64,')) {
             $request->user()->forceFill(['digital_signature' => $validated['ttd_pemohon']])->save();
         }
+        if (empty($pegawai->no_hp_utama) && ! empty($validated['no_hp_selama'])) {
+            $pegawai->update(['no_hp_utama' => trim((string) $validated['no_hp_selama'])]);
+        }
 
         $periodeCutiId = PeriodeCuti::query()
             ->whereDate('tanggal_mulai', '<=', $validated['tanggal_mulai'])
@@ -890,6 +893,9 @@ class PortalPegawaiController extends Controller
         if (! empty($validated['save_signature']) && str_starts_with((string) $validated['ttd_pemohon'], 'data:image/png;base64,')) {
             $request->user()->forceFill(['digital_signature' => $validated['ttd_pemohon']])->save();
         }
+        if (empty($pegawai->no_hp_utama) && ! empty($validated['no_hp_selama'])) {
+            $pegawai->update(['no_hp_utama' => trim((string) $validated['no_hp_selama'])]);
+        }
 
         $dokumenPath = $request->hasFile('dokumen')
             ? Storage::disk('local')->putFile("izin/{$pegawai->id}", $request->file('dokumen'))
@@ -964,6 +970,8 @@ class PortalPegawaiController extends Controller
 
         return [
             'pemohonJabatan' => $pemohonJabatan,
+            'pemohonAlamat' => trim((string) ($pegawai?->alamat_jalan ?: ($pegawai?->alamat_ktp ?: ''))),
+            'pemohonNoHp' => trim((string) ($pegawai?->no_hp_utama ?: ($pegawai?->no_telepon ?: ''))),
             'penggantiOptions' => $penggantiOptions,
             'savedSignature' => $request->user()?->digital_signature,
             'holidayDates' => array_values(array_unique($holidayDates)),

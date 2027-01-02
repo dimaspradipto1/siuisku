@@ -192,7 +192,14 @@
                       <div class="col-4 text-muted">Jabatan</div>
                       <div class="col-8 fw-semibold">{{ $pemohonJabatan ?? 'Staff' }}</div>
                       <div class="col-4 text-muted">Alamat</div>
-                      <div class="col-8">{{ $pegawai->alamat ?: '-' }}</div>
+                      <div class="col-8">
+                        @if (! empty($pemohonAlamat))
+                          {{ $pemohonAlamat }}
+                        @else
+                          <span class="text-muted fst-italic">Belum diisi</span>
+                          <a href="{{ route('portal.biodata') }}" class="ms-1 small text-decoration-none">(Lengkapi di Biodata)</a>
+                        @endif
+                      </div>
                     </div>
                   </div>
 
@@ -247,7 +254,10 @@
 
                   <div class="mb-2">
                     <label class="form-label small fw-semibold">No. HP Selama {{ ucfirst($tipe) }} <span class="text-danger">*</span></label>
-                    <input type="text" name="no_hp_selama" class="form-control form-control-sm" value="{{ old('no_hp_selama', $pegawai->no_hp) }}" placeholder="Contoh: 082283736481" required>
+                    <input type="text" name="no_hp_selama" class="form-control form-control-sm" value="{{ old('no_hp_selama', $pemohonNoHp ?? '') }}" placeholder="Contoh: 082283736481" required>
+                    @if (empty($pemohonNoHp))
+                      <div class="form-text" style="font-size: 11px;">Nomor HP ini akan otomatis tersimpan ke Biodata Anda.</div>
+                    @endif
                   </div>
 
                   <div class="border rounded-3 p-3 bg-white mb-2">
