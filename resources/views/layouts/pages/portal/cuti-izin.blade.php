@@ -66,7 +66,6 @@
                   <th>Tanggal</th>
                   @if ($tipe === 'cuti')<th class="text-center">Durasi</th>@endif
                   <th>Alasan / Keperluan</th>
-                  <th>Dokumen PDF</th>
                   <th>Status</th>
                   <th class="text-center" style="width: 120px;">Aksi</th>
                 </tr>
@@ -85,21 +84,6 @@
                     <td class="text-nowrap">{{ $item->tanggal_mulai?->format('d/m/Y') }} – {{ $item->tanggal_selesai?->format('d/m/Y') }}</td>
                     @if ($tipe === 'cuti')<td class="text-center"><span class="badge bg-light text-dark border">{{ (int) ($item->lama_cuti ?? 0) }} hari</span></td>@endif
                     <td>{{ $tipe === 'cuti' ? ($item->keperluan ?: '-') : ($item->keterangan ?: '-') }}</td>
-                    <td>
-                      @if ($item->dokumen_path)
-                        @php($docUrl = $tipe === 'cuti' ? route('portal.cuti.dokumen', $item) : route('portal.izin.dokumen', $item))
-                        <div class="d-inline-flex align-items-center gap-1">
-                          <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-preview-pdf" data-pdf-url="{{ $docUrl }}" data-pdf-title="Dokumen {{ ucfirst($tipe) }} ({{ $item->tanggal_mulai?->format('d/m/Y') }})" style="font-size: 11px;">
-                            <i class="bi bi-eye me-1"></i>Preview PDF
-                          </button>
-                          <a href="{{ $docUrl }}" target="_blank" class="btn btn-outline-secondary btn-sm btn-action-icon" title="Buka di tab baru">
-                            <i class="bi bi-box-arrow-up-right"></i>
-                          </a>
-                        </div>
-                      @else
-                        <span class="text-muted">-</span>
-                      @endif
-                    </td>
                     <td><span class="badge {{ $item->statusBadgeClass() }}">{{ $item->statusLabel() }}</span></td>
                     <td class="text-center text-nowrap">
                       <div class="d-inline-flex align-items-center gap-1">
@@ -123,7 +107,7 @@
                     </td>
                   </tr>
                 @empty
-                  <tr><td colspan="{{ $tipe === 'cuti' ? 7 : 6 }}" class="text-center text-muted py-4">Belum ada pengajuan {{ $tipe }}.</td></tr>
+                  <tr><td colspan="{{ $tipe === 'cuti' ? 6 : 5 }}" class="text-center text-muted py-4">Belum ada pengajuan {{ $tipe }}.</td></tr>
                 @endforelse
               </tbody>
             </table>
