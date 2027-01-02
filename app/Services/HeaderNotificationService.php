@@ -28,6 +28,93 @@ class HeaderNotificationService
     ) {}
 
     /**
+     * Hitung badge notifikasi sidebar untuk menu Cuti & Izin pada setiap pengguna terkait
+     * (Atasan Tahap 1, SDM Tahap 2, WR II Tahap 3, Super Admin, dan Staff pemohon).
+     *
+     * @return array{approver_cuti: int, approver_izin: int, approver_total: int, portal_cuti: int, portal_izin: int, portal_total: int}
+     */
+    public function sidebarCutiIzinCounts(?User $user): array
+    {
+        $counts = [
+            'approver_cuti' => 0,
+            'approver_izin' => 0,
+            'approver_total' => 0,
+            'portal_cuti' => 0,
+            'portal_izin' => 0,
+            'portal_total' => 0,
+        ];
+
+        if (! $user) {
+            return $counts;
+        }
+
+        $workflow = $this->workflow ?? app(ApprovalWorkflowService::class);
+        $scopedUnitIds = $user->scopedUnitKerjaIds();
+        $canReviewCutiIzin = $user->isSuperAdmin()
+            || $user->hasPermission('cuti.view')
+            || $user->hasPermission('cuti.approve');
+
+        if ($canReviewCutiIzin && Schema::hasTable('pengajuan_cutis')) {
+            $pendingCutis = PengajuanCuti::query()
+                ->with('pegawai:id,user_id,unit_kerja_id')
+                ->where('status', PengajuanCuti::STATUS_DIAJUKAN)
+                ->when(is_array($scopedUnitIds), function (Builder $q) use ($scopedUnitIds, $user): void {
+                    $q->where(function (Builder $sub) use ($scopedUnitIds, $user): void {
+                        $this->applyUnitScope($sub, $scopedUnitIds);
+                        if (Schema::hasColumn('pengajuan_cutis', 'atasan_user_id')) {
+                            $sub->orWhere('atasan_user_id', $user->id);
+                        }
+                    });
+                })
+                ->get(['id', 'pegawai_id', 'status', 'current_step', 'total_steps']);
+
+            $counts['approver_cuti'] = $pendingCutis
+                ->filter(fn (PengajuanCuti $c): bool => $workflow->canApprove($user, $c, ApprovalWorkflowService::KODE_CUTI))
+                ->count();
+        }
+
+        if ($canReviewCutiIzin && Schema::hasTable('pengajuan_izins')) {
+            $pendingIzins = PengajuanIzin::query()
+                ->with('pegawai:id,user_id,unit_kerja_id')
+                ->where('status', PengajuanIzin::STATUS_DIAJUKAN)
+                ->when(is_array($scopedUnitIds), function (Builder $q) use ($scopedUnitIds, $user): void {
+                    $q->where(function (Builder $sub) use ($scopedUnitIds, $user): void {
+                        $this->applyUnitScope($sub, $scopedUnitIds);
+                        if (Schema::hasColumn('pengajuan_izins', 'atasan_user_id')) {
+                            $sub->orWhere('atasan_user_id', $user->id);
+                        }
+                    });
+                })
+                ->get(['id', 'pegawai_id', 'status', 'current_step', 'total_steps']);
+
+            $counts['approver_izin'] = $pendingIzins
+                ->filter(fn (PengajuanIzin $i): bool => $workflow->canApprove($user, $i, ApprovalWorkflowService::KODE_IZIN))
+                ->count();
+        }
+
+        $ownPegawaiId = $user->pegawai?->id;
+        if ($ownPegawaiId) {
+            if (Schema::hasTable('pengajuan_cutis')) {
+                $counts['portal_cuti'] = PengajuanCuti::query()
+                    ->where('pegawai_id', $ownPegawaiId)
+                    ->where('status', PengajuanCuti::STATUS_DIAJUKAN)
+                    ->count();
+            }
+            if (Schema::hasTable('pengajuan_izins')) {
+                $counts['portal_izin'] = PengajuanIzin::query()
+                    ->where('pegawai_id', $ownPegawaiId)
+                    ->where('status', PengajuanIzin::STATUS_DIAJUKAN)
+                    ->count();
+            }
+        }
+
+        $counts['approver_total'] = $counts['approver_cuti'] + $counts['approver_izin'];
+        $counts['portal_total'] = $counts['portal_cuti'] + $counts['portal_izin'];
+
+        return $counts;
+    }
+
+    /**
      * @return array{items: Collection<int, array<string, mixed>>, unread_count: int}
      */
     public function forUser(?User $user, int $limit = 10): array
@@ -91,7 +178,14 @@ class HeaderNotificationService
             $pendingCuti = PengajuanCuti::query()
                 ->with('pegawai:id,user_id,nama,unit_kerja_id')
                 ->where('status', PengajuanCuti::STATUS_DIAJUKAN)
-                ->when(is_array($scopedUnitIds), fn (Builder $q) => $this->applyUnitScope($q, $scopedUnitIds))
+                ->when(is_array($scopedUnitIds), function (Builder $q) use ($scopedUnitIds, $user): void {
+                    $q->where(function (Builder $sub) use ($scopedUnitIds, $user): void {
+                        $this->applyUnitScope($sub, $scopedUnitIds);
+                        if (Schema::hasColumn('pengajuan_cutis', 'atasan_user_id')) {
+                            $sub->orWhere('atasan_user_id', $user->id);
+                        }
+                    });
+                })
                 ->latest('updated_at')
                 ->limit(15)
                 ->get()
@@ -130,7 +224,14 @@ class HeaderNotificationService
             $pendingIzin = PengajuanIzin::query()
                 ->with('pegawai:id,user_id,nama,unit_kerja_id')
                 ->where('status', PengajuanIzin::STATUS_DIAJUKAN)
-                ->when(is_array($scopedUnitIds), fn (Builder $q) => $this->applyUnitScope($q, $scopedUnitIds))
+                ->when(is_array($scopedUnitIds), function (Builder $q) use ($scopedUnitIds, $user): void {
+                    $q->where(function (Builder $sub) use ($scopedUnitIds, $user): void {
+                        $this->applyUnitScope($sub, $scopedUnitIds);
+                        if (Schema::hasColumn('pengajuan_izins', 'atasan_user_id')) {
+                            $sub->orWhere('atasan_user_id', $user->id);
+                        }
+                    });
+                })
                 ->latest('updated_at')
                 ->limit(15)
                 ->get()

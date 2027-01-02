@@ -83,16 +83,36 @@
                   </a>
               </li>
 
+              @php
+                  $sbNotif = $sidebarCutiIzinNotif ?? ['approver_cuti' => 0, 'approver_izin' => 0, 'approver_total' => 0, 'portal_cuti' => 0, 'portal_izin' => 0, 'portal_total' => 0];
+              @endphp
               <li class="nav-heading"><span>Operasional</span></li>
               <li class="nav-item has-submenu {{ request()->routeIs('portal.cuti*', 'portal.izin*') ? 'active open' : '' }}">
                   <a class="nav-link {{ request()->routeIs('portal.cuti*', 'portal.izin*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('portal.cuti*', 'portal.izin*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-calendar-x"></i></span>
                       <span class="nav-text">Pengajuan</span>
+                      @if (($sbNotif['portal_total'] ?? 0) > 0)
+                        <span class="badge rounded-pill bg-danger ms-auto me-1" style="font-size: 10px;">{{ $sbNotif['portal_total'] }}</span>
+                      @endif
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('portal.cuti*', 'portal.izin*') ? 'show' : '' }}">
-                      <li><a class="nav-link {{ request()->routeIs('portal.cuti*') ? 'active' : '' }}" href="{{ route('portal.cuti') }}"><span class="nav-dot"></span>Cuti</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('portal.izin*') ? 'active' : '' }}" href="{{ route('portal.izin') }}"><span class="nav-dot"></span>Izin</a></li>
+                      <li>
+                        <a class="nav-link d-flex align-items-center {{ request()->routeIs('portal.cuti*') ? 'active' : '' }}" href="{{ route('portal.cuti') }}">
+                          <span class="nav-dot"></span><span>Cuti</span>
+                          @if (($sbNotif['portal_cuti'] ?? 0) > 0)
+                            <span class="badge rounded-pill bg-danger ms-auto" style="font-size: 10px;">{{ $sbNotif['portal_cuti'] }}</span>
+                          @endif
+                        </a>
+                      </li>
+                      <li>
+                        <a class="nav-link d-flex align-items-center {{ request()->routeIs('portal.izin*') ? 'active' : '' }}" href="{{ route('portal.izin') }}">
+                          <span class="nav-dot"></span><span>Izin</span>
+                          @if (($sbNotif['portal_izin'] ?? 0) > 0)
+                            <span class="badge rounded-pill bg-danger ms-auto" style="font-size: 10px;">{{ $sbNotif['portal_izin'] }}</span>
+                          @endif
+                        </a>
+                      </li>
                   </ul>
               </li>
 
@@ -187,17 +207,37 @@
               </li>
               @endif
 
+              @php
+                  $sbNotif = $sidebarCutiIzinNotif ?? ['approver_cuti' => 0, 'approver_izin' => 0, 'approver_total' => 0, 'portal_cuti' => 0, 'portal_izin' => 0, 'portal_total' => 0];
+              @endphp
               @if (Auth::user()?->pegawai)
               <li class="nav-item has-submenu {{ request()->routeIs('portal.*') ? 'active open' : '' }}">
                   <a class="nav-link {{ request()->routeIs('portal.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('portal.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-user-circle"></i></span>
                       <span class="nav-text">Portal Saya</span>
+                      @if (($sbNotif['portal_total'] ?? 0) > 0)
+                        <span class="badge rounded-pill bg-warning text-dark ms-auto me-1" style="font-size: 10px;">{{ $sbNotif['portal_total'] }}</span>
+                      @endif
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('portal.*') ? 'show' : '' }}">
                       <li><a class="nav-link {{ request()->routeIs('portal.biodata') ? 'active' : '' }}" href="{{ route('portal.biodata') }}"><span class="nav-dot"></span>Biodata Saya</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('portal.cuti*') ? 'active' : '' }}" href="{{ route('portal.cuti') }}"><span class="nav-dot"></span>Pengajuan Cuti Saya</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('portal.izin*') ? 'active' : '' }}" href="{{ route('portal.izin') }}"><span class="nav-dot"></span>Pengajuan Izin Saya</a></li>
+                      <li>
+                        <a class="nav-link d-flex align-items-center {{ request()->routeIs('portal.cuti*') ? 'active' : '' }}" href="{{ route('portal.cuti') }}">
+                          <span class="nav-dot"></span><span>Pengajuan Cuti Saya</span>
+                          @if (($sbNotif['portal_cuti'] ?? 0) > 0)
+                            <span class="badge rounded-pill bg-warning text-dark ms-auto" style="font-size: 10px;">{{ $sbNotif['portal_cuti'] }}</span>
+                          @endif
+                        </a>
+                      </li>
+                      <li>
+                        <a class="nav-link d-flex align-items-center {{ request()->routeIs('portal.izin*') ? 'active' : '' }}" href="{{ route('portal.izin') }}">
+                          <span class="nav-dot"></span><span>Pengajuan Izin Saya</span>
+                          @if (($sbNotif['portal_izin'] ?? 0) > 0)
+                            <span class="badge rounded-pill bg-warning text-dark ms-auto" style="font-size: 10px;">{{ $sbNotif['portal_izin'] }}</span>
+                          @endif
+                        </a>
+                      </li>
                       <li><a class="nav-link {{ request()->routeIs('portal.profil-gaji*') ? 'active' : '' }}" href="{{ route('portal.profil-gaji') }}"><span class="nav-dot"></span>Profil Gaji Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.slip-gaji*') ? 'active' : '' }}" href="{{ route('portal.slip-gaji') }}"><span class="nav-dot"></span>Slip Gaji Saya</a></li>
                       <li><a class="nav-link {{ request()->routeIs('portal.pinjaman*') ? 'active' : '' }}" href="{{ route('portal.pinjaman') }}"><span class="nav-dot"></span>Pinjaman Saya</a></li>
@@ -263,6 +303,9 @@
                   <a class="nav-link {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'true' : 'false' }}">
                       <span class="nav-icon"><i class="ph-light ph-calendar-x"></i></span>
                       <span class="nav-text">Cuti &amp; Izin</span>
+                      @if (($sbNotif['approver_total'] ?? 0) > 0)
+                        <span class="badge rounded-pill bg-danger ms-auto me-1" style="font-size: 10px;">{{ $sbNotif['approver_total'] }}</span>
+                      @endif
                       <span class="nav-arrow"><i class="bi bi-chevron-right"></i></span>
                   </a>
                   <ul class="nav-submenu {{ request()->routeIs('periode-cuti.*', 'monitoring-sisa-cuti.*', 'pengajuan-cuti.*', 'pengajuan-izin.*') ? 'show' : '' }}">
@@ -270,8 +313,22 @@
                       <li><a class="nav-link {{ request()->routeIs('periode-cuti.*') ? 'active' : '' }}" href="{{ route('periode-cuti.index') }}"><span class="nav-dot"></span>Periode Cuti</a></li>
                       @endif
                       <li><a class="nav-link {{ request()->routeIs('monitoring-sisa-cuti.*') ? 'active' : '' }}" href="{{ route('monitoring-sisa-cuti.index') }}"><span class="nav-dot"></span>Monitoring Sisa Cuti</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('pengajuan-cuti.*') ? 'active' : '' }}" href="{{ route('pengajuan-cuti.index') }}"><span class="nav-dot"></span>Permohonan Cuti</a></li>
-                      <li><a class="nav-link {{ request()->routeIs('pengajuan-izin.*') ? 'active' : '' }}" href="{{ route('pengajuan-izin.index') }}"><span class="nav-dot"></span>Permohonan Izin</a></li>
+                      <li>
+                        <a class="nav-link d-flex align-items-center {{ request()->routeIs('pengajuan-cuti.*') ? 'active' : '' }}" href="{{ route('pengajuan-cuti.index') }}">
+                          <span class="nav-dot"></span><span>Permohonan Cuti</span>
+                          @if (($sbNotif['approver_cuti'] ?? 0) > 0)
+                            <span class="badge rounded-pill bg-danger ms-auto" style="font-size: 10px;">{{ $sbNotif['approver_cuti'] }}</span>
+                          @endif
+                        </a>
+                      </li>
+                      <li>
+                        <a class="nav-link d-flex align-items-center {{ request()->routeIs('pengajuan-izin.*') ? 'active' : '' }}" href="{{ route('pengajuan-izin.index') }}">
+                          <span class="nav-dot"></span><span>Permohonan Izin</span>
+                          @if (($sbNotif['approver_izin'] ?? 0) > 0)
+                            <span class="badge rounded-pill bg-danger ms-auto" style="font-size: 10px;">{{ $sbNotif['approver_izin'] }}</span>
+                          @endif
+                        </a>
+                      </li>
                   </ul>
               </li>
               @endif

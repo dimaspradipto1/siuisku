@@ -47,5 +47,10 @@ class AppServiceProvider extends ServiceProvider
             $view->with('headerNotifications', $notificationData['items']);
             $view->with('headerUnreadNotificationCount', $notificationData['unread_count']);
         });
+
+        View::composer('layouts.dashboard.sidebar', function ($view): void {
+            $sidebarCutiIzinNotif = app(HeaderNotificationService::class)->sidebarCutiIzinCounts(Auth::user());
+            $view->with('sidebarCutiIzinNotif', $sidebarCutiIzinNotif);
+        });
     }
 }
