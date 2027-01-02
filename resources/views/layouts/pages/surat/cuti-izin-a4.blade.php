@@ -179,20 +179,20 @@
     .mengetahui-row {
       display: flex;
       align-items: flex-end;
-      gap: 4px;
-      min-height: 44px;
+      gap: 5px;
+      min-height: 30px;
       margin-bottom: 3px;
     }
 
     .mengetahui-sig-wrap {
       display: inline-flex;
       align-items: flex-end;
-      gap: 4px;
+      gap: 5px;
     }
 
     .mengetahui-sig-img {
-      height: 42px;
-      max-width: 115px;
+      height: 26px;
+      max-width: 75px;
       object-fit: contain;
       filter: contrast(1.6) brightness(0.75) drop-shadow(0 0 0.35px #000);
     }
