@@ -100,7 +100,7 @@ class SuratCutiIzinController extends Controller
         $atasanOtk = ($atasanUser && Schema::hasTable('otk_penempatans'))
             ? OtkPenempatan::query()->where('user_id', $atasanUser->id)->first()
             : null;
-        $atasanPegawai = $atasanUser ? Pegawai::query()->with('jabatanStruktural')->where('user_id', $atasanUser->id)->first() : null;
+        $atasanPegawai = $this->findPegawaiForUser($atasanUser);
         $atasanJabatan = $atasanOtk?->jabatan_label ?: ($atasanPegawai?->jabatanStruktural?->nama ?: 'Atasan Langsung');
         $atasanNama = $atasanPegawai?->nama ?: ($atasanUser?->name ?: 'Atasan Langsung');
         $atasanIdLabel = $this->formatIdentityNumber($atasanPegawai);
@@ -118,7 +118,7 @@ class SuratCutiIzinController extends Controller
         $wr2User = $record->ttdWr2User
             ?? $record->approvalLogs->firstWhere('step_order', 3)?->approver
             ?? $wr2Otk?->user;
-        $wr2Pegawai = $wr2User ? Pegawai::query()->where('user_id', $wr2User->id)->first() : null;
+        $wr2Pegawai = $this->findPegawaiForUser($wr2User);
         $wr2Nama = $wr2Pegawai?->nama ?: ($wr2User?->name ?: 'Wakil Rektor II');
         $wr2IdLabel = $this->formatIdentityNumber($wr2Pegawai);
 
@@ -173,6 +173,32 @@ class SuratCutiIzinController extends Controller
             'wr2Nama' => $wr2Nama,
             'wr2IdLabel' => $wr2IdLabel,
         ];
+    }
+
+    private function findPegawaiForUser(?User $user): ?Pegawai
+    {
+        if (! $user) {
+            return null;
+        }
+
+        $pegawai = Pegawai::query()->with('jabatanStruktural')->where('user_id', $user->id)->first();
+        if ($pegawai) {
+            return $pegawai;
+        }
+
+        if (! empty($user->email)) {
+            $pegawai = Pegawai::query()->with('jabatanStruktural')->where('email_kampus', $user->email)->orWhere('email', $user->email)->first();
+            if ($pegawai) {
+                return $pegawai;
+            }
+        }
+
+        $baseName = trim((string) preg_replace('/^(Prof\.|Dr\.|Drs\.|Dra\.|Ir\.|H\.|Hj\.|dr\.|drg\.|Ns\.|Apt\.|Assoc\.)\s*/i', '', explode(',', (string) $user->name)[0]));
+        if ($baseName !== '') {
+            return Pegawai::query()->with('jabatanStruktural')->where('nama', 'like', '%'.$baseName.'%')->first();
+        }
+
+        return null;
     }
 
     private function formatIdentityNumber(?Pegawai $pegawai): string

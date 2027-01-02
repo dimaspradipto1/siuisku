@@ -212,15 +212,15 @@
     .sig-table td {
       border: 1px solid #000000;
       vertical-align: top;
-      padding: 8px 8px 7px;
+      padding: 7px 5px 6px;
       text-align: center;
       width: 33.3333%;
     }
 
     .sig-role {
       font-weight: 700;
-      font-size: 10.5pt;
-      min-height: 28px;
+      font-size: 10pt;
+      min-height: 26px;
       display: flex;
       align-items: flex-start;
       justify-content: center;
@@ -248,18 +248,21 @@
 
     .sig-name {
       font-weight: 700;
-      font-size: 10pt;
+      font-size: 8.5pt;
       text-decoration: underline;
       line-height: 1.25;
       text-align: left;
       margin-top: 2px;
+      white-space: nowrap;
+      letter-spacing: -0.15px;
     }
 
     .sig-id {
       font-weight: 700;
-      font-size: 9.5pt;
+      font-size: 8.5pt;
       text-align: left;
       line-height: 1.25;
+      white-space: nowrap;
     }
 
     .tembusan-block {
@@ -487,5 +490,19 @@
     </div>
   </div>
   </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      document.querySelectorAll('.sig-name').forEach(function (el) {
+        const cell = el.closest('td');
+        if (!cell) return;
+        const maxW = cell.clientWidth - 12;
+        let size = parseFloat(window.getComputedStyle(el).fontSize) || 11.5;
+        while (el.scrollWidth > maxW && size > 8) {
+          size -= 0.4;
+          el.style.fontSize = size.toFixed(1) + 'px';
+        }
+      });
+    });
+  </script>
 </body>
 </html>
