@@ -108,13 +108,13 @@ class DigitalCutiIzinSignatureTest extends TestCase
             ->assertSee('Hormat Saya')
             ->assertSee('Wakil Rektor II');
 
-        // Admin/SDM mengubah pejabat penandatangan kotak tengah & kanan secara fleksibel
+        // Admin dapat mengubah penandatangan & judul jabatan kotak surat
         $this->actingAs($admin)
-            ->patch(route('surat.cuti.signers', $cuti), [
+            ->patch(route('surat.cuti-izin.update-signers', ['tipe' => 'cuti', 'id' => $cuti->id]), [
                 'atasan_user_id' => $admin->id,
                 'atasan_jabatan_label' => 'Plt. Kepala LPTI',
                 'wr2_user_id' => $admin->id,
-                'wr2_jabatan_label' => 'Rektor Universitas Ibnu Sina',
+                'wr2_jabatan_label' => 'Rektor',
             ])
             ->assertRedirect(route('surat.cuti.show', $cuti));
 
@@ -122,6 +122,6 @@ class DigitalCutiIzinSignatureTest extends TestCase
             ->get(route('surat.cuti.show', $cuti))
             ->assertOk()
             ->assertSee('Plt. Kepala LPTI')
-            ->assertSee('Rektor Universitas Ibnu Sina');
+            ->assertSee('Rektor');
     }
 }

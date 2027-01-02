@@ -577,9 +577,8 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     });
 
     Route::get('surat/cuti/{pengajuanCuti}', [SuratCutiIzinController::class, 'showCuti'])->name('surat.cuti.show');
-    Route::patch('surat/cuti/{pengajuanCuti}/signers', [SuratCutiIzinController::class, 'updateCutiSigners'])->name('surat.cuti.signers');
     Route::get('surat/izin/{pengajuanIzin}', [SuratCutiIzinController::class, 'showIzin'])->name('surat.izin.show');
-    Route::patch('surat/izin/{pengajuanIzin}/signers', [SuratCutiIzinController::class, 'updateIzinSigners'])->name('surat.izin.signers');
+    Route::patch('surat/{tipe}/{id}/signers', [SuratCutiIzinController::class, 'updateSigners'])->name('surat.cuti-izin.update-signers');
 
     Route::get('validasi/preview-file/{type}/{id}', [ValidasiFilePreviewController::class, 'show'])
         ->middleware('permission:validasi.view')

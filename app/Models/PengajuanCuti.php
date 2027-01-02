@@ -93,12 +93,12 @@ class PengajuanCuti extends Model
         return $this->belongsTo(Pegawai::class, 'pengganti_pegawai_id');
     }
 
-    public function customAtasanUser(): BelongsTo
+    public function atasanUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'atasan_user_id');
     }
 
-    public function customWr2User(): BelongsTo
+    public function wr2User(): BelongsTo
     {
         return $this->belongsTo(User::class, 'wr2_user_id');
     }

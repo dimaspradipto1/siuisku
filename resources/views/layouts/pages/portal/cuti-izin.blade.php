@@ -280,21 +280,21 @@
                   </div>
 
                   <div class="border rounded-3 p-3 bg-white mb-2">
-                    <div class="fw-bold text-uppercase text-muted mb-2" style="font-size: 10.5px; letter-spacing: 0.04em;">Pejabat Menyetujui (Kotak Tengah Surat)</div>
+                    <div class="fw-bold text-uppercase text-muted mb-2" style="font-size: 10.5px; letter-spacing: 0.04em;">Atasan / Pejabat Menyetujui (Kotak Tengah Surat)</div>
                     <div class="mb-2">
-                      <label class="form-label small fw-semibold">Atasan / Kepala Penandatangan</label>
-                      <select id="portalAtasanSelect" name="atasan_user_id" class="form-select form-select-sm select2" data-placeholder="-- Otomatis dari OTK / Pilih pejabat --">
-                        <option value="">-- Otomatis dari OTK --</option>
+                      <label class="form-label small fw-semibold">Pejabat Penandatangan <small class="text-muted fw-normal">(otomatis dari OTK, bisa diubah)</small></label>
+                      <select id="portalAtasanSelect" name="atasan_user_id" class="form-select form-select-sm select2" data-placeholder="-- Pilih pejabat atasan --">
+                        <option value="">-- Otomatis sesuai OTK --</option>
                         @foreach (($pejabatOptions ?? collect()) as $pj)
-                          <option value="{{ $pj['user_id'] }}" data-jabatan="{{ $pj['jabatan'] }}" @selected((string) old('atasan_user_id', $defaultAtasanUserId ?? '') === (string) $pj['user_id'])>
+                          <option value="{{ $pj['id'] }}" data-jabatan="{{ $pj['jabatan'] }}" @selected((string) old('atasan_user_id', $defaultAtasanUserId ?? '') === (string) $pj['id'])>
                             {{ $pj['nama'] }} — {{ $pj['jabatan'] }}
                           </option>
                         @endforeach
                       </select>
                     </div>
                     <div class="mb-0">
-                      <label class="form-label small fw-semibold">Judul Jabatan di Kotak Surat <small class="text-muted fw-normal">(bisa diubah, mis. Plt.)</small></label>
-                      <input type="text" id="portalAtasanJabatan" name="atasan_jabatan_label" class="form-control form-control-sm" value="{{ old('atasan_jabatan_label', $defaultAtasanJabatan ?? '') }}" placeholder="Contoh: Kepala LPTI / Plt. Kepala LPTI / Dekan FST">
+                      <label class="form-label small fw-semibold">Judul Jabatan di Kotak Surat <small class="text-muted fw-normal">(bisa custom, mis. Plt. Kepala ...)</small></label>
+                      <input type="text" id="portalAtasanJabatan" name="atasan_jabatan_label" class="form-control form-control-sm" value="{{ old('atasan_jabatan_label', $defaultAtasanJabatan ?? '') }}" placeholder="Contoh: Kepala LPTI / Wakil Rektor II / Dekan FST">
                     </div>
                   </div>
 
@@ -841,19 +841,22 @@
       }
       syncPenggantiJabatan();
 
-      // Auto-isi Judul Jabatan Atasan saat pejabat dipilih (tetap bisa diedit manual untuk Plt./Plh.)
+      // Auto-isi Judul Jabatan Atasan saat pejabat diganti (tetap bisa diedit manual)
       const atasanSel = document.getElementById('portalAtasanSelect');
       const atasanJabInput = document.getElementById('portalAtasanJabatan');
-      function syncAtasanJabatan() {
+      function syncAtasanJabatan(forceOverwrite = false) {
         if (!atasanSel || !atasanJabInput) return;
         const opt = atasanSel.options[atasanSel.selectedIndex];
         const jab = opt ? (opt.getAttribute('data-jabatan') || '') : '';
-        if (jab) atasanJabInput.value = jab;
+        if (forceOverwrite || !atasanJabInput.value.trim()) {
+          atasanJabInput.value = jab;
+        }
       }
-      atasanSel?.addEventListener('change', syncAtasanJabatan);
+      atasanSel?.addEventListener('change', () => syncAtasanJabatan(true));
       if (window.jQuery && atasanSel) {
-        window.jQuery(atasanSel).on('change select2:select', syncAtasanJabatan);
+        window.jQuery(atasanSel).on('change select2:select', () => syncAtasanJabatan(true));
       }
+      syncAtasanJabatan(false);
 
       // TinyMCE untuk Keperluan & Alamat Tujuan + validasi Signature Pad saat submit
       if (addModalEl) {

@@ -7,7 +7,6 @@ use App\Models\Pegawai;
 use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
@@ -23,8 +22,8 @@ class SuratCutiIzinController extends Controller
             'jenisCuti',
             'penggantiPegawai.jabatanStruktural',
             'penggantiPegawai.user',
-            'customAtasanUser',
-            'customWr2User',
+            'atasanUser',
+            'wr2User',
             'ttdAtasanUser',
             'ttdSdmUser',
             'ttdWr2User',
@@ -36,11 +35,6 @@ class SuratCutiIzinController extends Controller
         return view('layouts.pages.surat.cuti-izin-a4', $this->buildViewData($request, 'cuti', $pengajuanCuti));
     }
 
-    public function updateCutiSigners(Request $request, PengajuanCuti $pengajuanCuti): RedirectResponse
-    {
-        return $this->persistCustomSigners($request, $pengajuanCuti, 'surat.cuti.show');
-    }
-
     public function showIzin(Request $request, PengajuanIzin $pengajuanIzin): View
     {
         $pengajuanIzin->load([
@@ -50,8 +44,8 @@ class SuratCutiIzinController extends Controller
             'jenisIzin',
             'penggantiPegawai.jabatanStruktural',
             'penggantiPegawai.user',
-            'customAtasanUser',
-            'customWr2User',
+            'atasanUser',
+            'wr2User',
             'ttdAtasanUser',
             'ttdSdmUser',
             'ttdWr2User',
@@ -63,21 +57,21 @@ class SuratCutiIzinController extends Controller
         return view('layouts.pages.surat.cuti-izin-a4', $this->buildViewData($request, 'izin', $pengajuanIzin));
     }
 
-    public function updateIzinSigners(Request $request, PengajuanIzin $pengajuanIzin): RedirectResponse
-    {
-        return $this->persistCustomSigners($request, $pengajuanIzin, 'surat.izin.show');
-    }
-
-    private function persistCustomSigners(Request $request, PengajuanCuti|PengajuanIzin $record, string $redirectRoute): RedirectResponse
+    public function updateSigners(Request $request, string $tipe, int $id): \Illuminate\Http\RedirectResponse
     {
         $user = $request->user();
         abort_unless($user && ($user->isSuperAdmin() || $user->hasPermission('cuti.approve')), 403);
+        abort_unless(in_array($tipe, ['cuti', 'izin'], true), 404);
+
+        $record = $tipe === 'cuti'
+            ? PengajuanCuti::query()->findOrFail($id)
+            : PengajuanIzin::query()->findOrFail($id);
 
         $validated = $request->validate([
             'atasan_user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'atasan_jabatan_label' => ['nullable', 'string', 'max:180'],
+            'atasan_jabatan_label' => ['nullable', 'string', 'max:200'],
             'wr2_user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'wr2_jabatan_label' => ['nullable', 'string', 'max:180'],
+            'wr2_jabatan_label' => ['nullable', 'string', 'max:200'],
         ]);
 
         $record->update([
@@ -87,7 +81,9 @@ class SuratCutiIzinController extends Controller
             'wr2_jabatan_label' => isset($validated['wr2_jabatan_label']) ? (trim((string) $validated['wr2_jabatan_label']) ?: null) : null,
         ]);
 
-        return redirect()->route($redirectRoute, $record)->with('success', 'Pejabat penandatangan surat berhasil diperbarui.');
+        return redirect()
+            ->route($tipe === 'cuti' ? 'surat.cuti.show' : 'surat.izin.show', $record)
+            ->with('success', 'Penandatangan surat berhasil diperbarui.');
     }
 
     private function authorizeView(Request $request, ?Pegawai $pegawai): void
@@ -121,9 +117,11 @@ class SuratCutiIzinController extends Controller
     private function buildViewData(Request $request, string $tipe, PengajuanCuti|PengajuanIzin $record): array
     {
         $pegawai = $record->pegawai;
-        $pemohonUserId = $pegawai?->user_id ? (int) $pegawai->user_id : null;
-        $pemohonOtk = ($pemohonUserId && Schema::hasTable('otk_penempatans'))
-            ? OtkPenempatan::query()->with('atasan')->where('user_id', $pemohonUserId)->first()
+        $otkByUser = Schema::hasTable('otk_penempatans')
+            ? OtkPenempatan::query()->whereNotNull('user_id')->pluck('jabatan_label', 'user_id')->all()
+            : [];
+        $pemohonOtk = ($pegawai?->user_id && Schema::hasTable('otk_penempatans'))
+            ? OtkPenempatan::query()->with('atasan')->where('user_id', $pegawai->user_id)->first()
             : null;
 
         $pemohonJabatan = $pemohonOtk?->jabatan_label
@@ -131,32 +129,22 @@ class SuratCutiIzinController extends Controller
                 ?: ($pegawai?->user?->userRoles()?->with('jenisJabatanStruktural')->whereNotNull('jenis_jabatan_struktural_id')->first()?->jenisJabatanStruktural?->nama
                     ?: 'Staff'));
 
-        // Atasan Langsung / Kolom Tengah (prioritaskan custom, lalu penandatangan Tahap 1, lalu OTK atasan; hindari diri sendiri)
-        $atasanCandidates = [
-            $record->customAtasanUser,
-            $record->ttdAtasanUser,
-            $record->approvalLogs->firstWhere('step_order', 1)?->approver,
-            $pemohonOtk?->atasan,
-        ];
-        $atasanUser = null;
-        foreach ($atasanCandidates as $cand) {
-            if ($cand && ($pemohonUserId === null || (int) $cand->id !== $pemohonUserId)) {
-                $atasanUser = $cand;
-                break;
-            }
+        // Atasan Langsung (prioritas: custom atasanUser -> penandatangan Tahap 1 -> OTK atasan, tidak menunjuk diri sendiri)
+        $fallbackAtasan = $record->ttdAtasanUser ?? $record->approvalLogs->firstWhere('step_order', 1)?->approver;
+        if ($fallbackAtasan && $pegawai?->user_id && (int) $fallbackAtasan->id === (int) $pegawai->user_id) {
+            $fallbackAtasan = null;
         }
-        $atasanUser ??= $record->customAtasanUser ?? $record->ttdAtasanUser ?? $pemohonOtk?->atasan;
-
-        $atasanOtk = ($atasanUser && Schema::hasTable('otk_penempatans'))
-            ? OtkPenempatan::query()->where('user_id', $atasanUser->id)->first()
+        $otkAtasan = ($pemohonOtk?->atasan && (int) $pemohonOtk->atasan->id !== (int) $pegawai?->user_id)
+            ? $pemohonOtk->atasan
             : null;
+        $atasanUser = $record->atasanUser ?? $fallbackAtasan ?? $otkAtasan;
         $atasanPegawai = $this->findPegawaiForUser($atasanUser);
         $atasanJabatan = $record->atasan_jabatan_label
-            ?: ($atasanOtk?->jabatan_label ?: ($atasanPegawai?->jabatanStruktural?->nama ?: 'Atasan Langsung'));
+            ?: (($atasanUser && isset($otkByUser[$atasanUser->id])) ? (string) $otkByUser[$atasanUser->id] : ($atasanPegawai?->jabatanStruktural?->nama ?: 'Atasan Langsung'));
         $atasanNama = $atasanPegawai?->nama ?: ($atasanUser?->name ?: 'Atasan Langsung');
         $atasanIdLabel = $this->formatIdentityNumber($atasanPegawai);
 
-        // Wakil Rektor II / Kolom Kanan (prioritaskan custom, lalu penandatangan Tahap 3, lalu OTK WR II)
+        // Wakil Rektor II / Pimpinan Akhir (prioritas: custom wr2User -> penandatangan Tahap 3 -> OTK WR II)
         $wr2Otk = Schema::hasTable('otk_penempatans')
             ? OtkPenempatan::query()
                 ->with('user')
@@ -166,43 +154,28 @@ class SuratCutiIzinController extends Controller
                 })
                 ->first()
             : null;
-        $wr2User = $record->customWr2User
+        $wr2User = $record->wr2User
             ?? $record->ttdWr2User
             ?? $record->approvalLogs->firstWhere('step_order', 3)?->approver
             ?? $wr2Otk?->user;
-        $wr2OtkResolved = ($wr2User && Schema::hasTable('otk_penempatans'))
-            ? OtkPenempatan::query()->where('user_id', $wr2User->id)->first()
-            : null;
         $wr2Pegawai = $this->findPegawaiForUser($wr2User);
-        $wr2Jabatan = $record->wr2_jabatan_label ?: ($wr2OtkResolved?->jabatan_label ?: 'Wakil Rektor II');
+        $wr2Jabatan = $record->wr2_jabatan_label
+            ?: (($record->wr2User && isset($otkByUser[$record->wr2User->id])) ? (string) $otkByUser[$record->wr2User->id] : 'Wakil Rektor II');
         $wr2Nama = $wr2Pegawai?->nama ?: ($wr2User?->name ?: 'Wakil Rektor II');
         $wr2IdLabel = $this->formatIdentityNumber($wr2Pegawai);
 
         $canEditSigners = (bool) ($request->user()?->isSuperAdmin() || $request->user()?->hasPermission('cuti.approve'));
         $signerOptions = $canEditSigners
-            ? (Schema::hasTable('otk_penempatans')
-                ? OtkPenempatan::query()
-                    ->with('user:id,name')
-                    ->whereNotNull('user_id')
-                    ->orderBy('urutan')
-                    ->get()
-                    ->filter(fn ($r) => $r->user !== null)
-                    ->unique('user_id')
-                    ->map(fn ($r): array => [
-                        'user_id' => (int) $r->user_id,
-                        'nama' => (string) $r->user->name,
-                        'jabatan' => (string) $r->jabatan_label,
-                    ])
-                    ->values()
-                : collect())
+            ? User::query()
+                ->whereNotIn('username', ['superadmin', 'admin'])
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(fn (User $u): array => [
+                    'id' => $u->id,
+                    'nama' => $u->name,
+                    'jabatan' => (string) ($otkByUser[$u->id] ?? 'Pejabat'),
+                ])
             : collect();
-        if ($canEditSigners && $signerOptions->isEmpty()) {
-            $signerOptions = User::query()->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => [
-                'user_id' => $u->id,
-                'nama' => $u->name,
-                'jabatan' => 'Pejabat',
-            ]);
-        }
 
         // HRD / SDM (Mengetahui,)
         $sdmDate = $record->ttd_sdm_at
@@ -245,6 +218,7 @@ class SuratCutiIzinController extends Controller
             'tanggalSurat' => $tanggalSurat,
             'ttdPemohon' => $record->ttd_pemohon,
             'ttdAtasan' => $record->ttd_atasan,
+            'atasanUserId' => $atasanUser?->id,
             'atasanJabatan' => $atasanJabatan,
             'atasanNama' => $atasanNama,
             'atasanIdLabel' => $atasanIdLabel,
@@ -252,16 +226,12 @@ class SuratCutiIzinController extends Controller
             'sdmNama' => $sdmUser?->name,
             'sdmTanggal' => $sdmDate?->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d/m/Y'),
             'ttdWr2' => $record->ttd_wr2,
+            'wr2UserId' => $wr2User?->id,
             'wr2Jabatan' => $wr2Jabatan,
             'wr2Nama' => $wr2Nama,
             'wr2IdLabel' => $wr2IdLabel,
-            'selectedAtasanUserId' => $record->atasan_user_id ?? $atasanUser?->id,
-            'selectedWr2UserId' => $record->wr2_user_id ?? $wr2User?->id,
             'canEditSigners' => $canEditSigners,
             'signerOptions' => $signerOptions,
-            'updateSignersUrl' => $tipe === 'cuti'
-                ? route('surat.cuti.signers', $record)
-                : route('surat.izin.signers', $record),
         ];
     }
 

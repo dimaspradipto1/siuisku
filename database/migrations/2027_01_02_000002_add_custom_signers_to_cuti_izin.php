@@ -18,13 +18,13 @@ return new class extends Migration
                     $table->foreignId('atasan_user_id')->nullable()->constrained('users')->nullOnDelete();
                 }
                 if (! Schema::hasColumn($tableName, 'atasan_jabatan_label')) {
-                    $table->string('atasan_jabatan_label', 180)->nullable();
+                    $table->string('atasan_jabatan_label', 200)->nullable();
                 }
                 if (! Schema::hasColumn($tableName, 'wr2_user_id')) {
                     $table->foreignId('wr2_user_id')->nullable()->constrained('users')->nullOnDelete();
                 }
                 if (! Schema::hasColumn($tableName, 'wr2_jabatan_label')) {
-                    $table->string('wr2_jabatan_label', 180)->nullable();
+                    $table->string('wr2_jabatan_label', 200)->nullable();
                 }
             });
         }

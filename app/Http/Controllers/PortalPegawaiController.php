@@ -740,7 +740,7 @@ class PortalPegawaiController extends Controller
             'pengganti_pegawai_id' => ['nullable', 'integer', 'exists:pegawais,id'],
             'pengganti_jabatan' => ['nullable', 'string', 'max:200'],
             'atasan_user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'atasan_jabatan_label' => ['nullable', 'string', 'max:180'],
+            'atasan_jabatan_label' => ['nullable', 'string', 'max:200'],
             'ttd_pemohon' => ['required', 'string', 'max:500000'],
             'save_signature' => ['nullable', 'boolean'],
             'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
@@ -888,7 +888,7 @@ class PortalPegawaiController extends Controller
             'pengganti_pegawai_id' => ['nullable', 'integer', 'exists:pegawais,id'],
             'pengganti_jabatan' => ['nullable', 'string', 'max:200'],
             'atasan_user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'atasan_jabatan_label' => ['nullable', 'string', 'max:180'],
+            'atasan_jabatan_label' => ['nullable', 'string', 'max:200'],
             'ttd_pemohon' => ['required', 'string', 'max:500000'],
             'save_signature' => ['nullable', 'boolean'],
             'dokumen' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
@@ -946,44 +946,31 @@ class PortalPegawaiController extends Controller
     private function buildDigitalCutiIzinContext(Request $request, ?Pegawai $pegawai): array
     {
         $otkRows = Schema::hasTable('otk_penempatans')
-            ? \App\Models\OtkPenempatan::query()->with(['user:id,name', 'atasan:id,name'])->orderBy('urutan')->get()
+            ? \App\Models\OtkPenempatan::query()->whereNotNull('user_id')->get(['user_id', 'atasan_user_id', 'jabatan_label'])
             : collect();
-        $otkByUser = $otkRows->whereNotNull('user_id')->pluck('jabatan_label', 'user_id')->all();
+        $otkByUser = $otkRows->pluck('jabatan_label', 'user_id')->all();
 
-        $pemohonOtk = $pegawai?->user_id ? $otkRows->firstWhere('user_id', $pegawai->user_id) : null;
         $pemohonJabatan = ($pegawai?->user_id && isset($otkByUser[$pegawai->user_id]))
             ? (string) $otkByUser[$pegawai->user_id]
             : ($pegawai?->jabatanStruktural?->nama ?: 'Staff');
 
-        // Auto-detect Atasan Langsung dari OTK (pastikan tidak pernah menunjuk ke diri sendiri)
-        $defaultAtasanUserId = null;
-        $defaultAtasanJabatan = '';
-        if ($pemohonOtk && $pemohonOtk->atasan_user_id && (int) $pemohonOtk->atasan_user_id !== (int) ($pegawai?->user_id)) {
-            $defaultAtasanUserId = (int) $pemohonOtk->atasan_user_id;
-            $defaultAtasanJabatan = (string) ($otkByUser[$defaultAtasanUserId] ?? 'Atasan Langsung');
-        }
+        // Auto-detect Atasan Langsung dari OTK (tidak pernah menunjuk diri sendiri)
+        $pemohonOtkRow = $pegawai?->user_id ? $otkRows->firstWhere('user_id', $pegawai->user_id) : null;
+        $defaultAtasanUserId = ($pemohonOtkRow?->atasan_user_id && (int) $pemohonOtkRow->atasan_user_id !== (int) $pegawai?->user_id)
+            ? (int) $pemohonOtkRow->atasan_user_id
+            : null;
+        $defaultAtasanJabatan = $defaultAtasanUserId ? (string) ($otkByUser[$defaultAtasanUserId] ?? '') : '';
 
-        $pejabatOptions = $otkRows
-            ->filter(fn ($r) => $r->user_id !== null && $r->user !== null && (int) $r->user_id !== (int) ($pegawai?->user_id))
-            ->unique('user_id')
-            ->map(fn ($r): array => [
-                'user_id' => (int) $r->user_id,
-                'nama' => (string) $r->user->name,
-                'jabatan' => (string) $r->jabatan_label,
-            ])
-            ->values();
-
-        if ($pejabatOptions->isEmpty()) {
-            $pejabatOptions = User::query()
-                ->when($pegawai?->user_id, fn ($q, $uid) => $q->where('id', '!=', $uid))
-                ->orderBy('name')
-                ->get(['id', 'name'])
-                ->map(fn (User $u): array => [
-                    'user_id' => $u->id,
-                    'nama' => $u->name,
-                    'jabatan' => 'Atasan Langsung',
-                ]);
-        }
+        $pejabatOptions = \App\Models\User::query()
+            ->when($pegawai?->user_id, fn ($q) => $q->where('id', '!=', $pegawai->user_id))
+            ->whereNotIn('username', ['superadmin', 'admin'])
+            ->orderBy('name')
+            ->get(['id', 'name', 'username'])
+            ->map(fn (\App\Models\User $u): array => [
+                'id' => $u->id,
+                'nama' => $u->name,
+                'jabatan' => (string) ($otkByUser[$u->id] ?? 'Pejabat / Atasan'),
+            ]);
 
         $penggantiOptions = Pegawai::query()
             ->with('jabatanStruktural:id,nama')
@@ -1020,10 +1007,10 @@ class PortalPegawaiController extends Controller
             'pemohonJabatan' => $pemohonJabatan,
             'pemohonAlamat' => trim((string) ($pegawai?->alamat_jalan ?: ($pegawai?->alamat_ktp ?: ''))),
             'pemohonNoHp' => trim((string) ($pegawai?->no_hp_utama ?: ($pegawai?->no_telepon ?: ''))),
-            'penggantiOptions' => $penggantiOptions,
-            'pejabatOptions' => $pejabatOptions,
             'defaultAtasanUserId' => $defaultAtasanUserId,
             'defaultAtasanJabatan' => $defaultAtasanJabatan,
+            'pejabatOptions' => $pejabatOptions,
+            'penggantiOptions' => $penggantiOptions,
             'savedSignature' => $request->user()?->digital_signature,
             'holidayDates' => array_values(array_unique($holidayDates)),
         ];
