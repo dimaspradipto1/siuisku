@@ -954,15 +954,21 @@ class PortalPegawaiController extends Controller
             ? (string) $otkByUser[$pegawai->user_id]
             : ($pegawai?->jabatanStruktural?->nama ?: 'Staff');
 
-        // Auto-detect Atasan Langsung dari OTK (tidak pernah menunjuk diri sendiri)
+        // Auto-detect Atasan Unit (Kepala / Kabid / Dekan) dari OTK — hindari dobel dengan WR II di Kolom 3
+        $wr2UserId = $otkRows->first(function ($row): bool {
+            $jab = mb_strtolower((string) $row->jabatan_label);
+
+            return str_contains($jab, 'wakil rektor ii') && ! str_contains($jab, 'wakil rektor iii');
+        })?->user_id;
+
         $pemohonOtkRow = $pegawai?->user_id ? $otkRows->firstWhere('user_id', $pegawai->user_id) : null;
-        $defaultAtasanUserId = ($pemohonOtkRow?->atasan_user_id && (int) $pemohonOtkRow->atasan_user_id !== (int) $pegawai?->user_id)
-            ? (int) $pemohonOtkRow->atasan_user_id
-            : null;
+        $defaultAtasanUserId = $pemohonOtkRow?->atasan_user_id ? (int) $pemohonOtkRow->atasan_user_id : null;
+        if ($defaultAtasanUserId !== null && $wr2UserId !== null && $defaultAtasanUserId === (int) $wr2UserId) {
+            $defaultAtasanUserId = $pegawai?->user_id ? (int) $pegawai->user_id : null;
+        }
         $defaultAtasanJabatan = $defaultAtasanUserId ? (string) ($otkByUser[$defaultAtasanUserId] ?? '') : '';
 
         $pejabatOptions = \App\Models\User::query()
-            ->when($pegawai?->user_id, fn ($q) => $q->where('id', '!=', $pegawai->user_id))
             ->whereNotIn('username', ['superadmin', 'admin'])
             ->orderBy('name')
             ->get(['id', 'name', 'username'])

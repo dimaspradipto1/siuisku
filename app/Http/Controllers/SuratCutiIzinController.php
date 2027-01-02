@@ -129,21 +129,6 @@ class SuratCutiIzinController extends Controller
                 ?: ($pegawai?->user?->userRoles()?->with('jenisJabatanStruktural')->whereNotNull('jenis_jabatan_struktural_id')->first()?->jenisJabatanStruktural?->nama
                     ?: 'Staff'));
 
-        // Atasan Langsung (prioritas: custom atasanUser -> penandatangan Tahap 1 -> OTK atasan, tidak menunjuk diri sendiri)
-        $fallbackAtasan = $record->ttdAtasanUser ?? $record->approvalLogs->firstWhere('step_order', 1)?->approver;
-        if ($fallbackAtasan && $pegawai?->user_id && (int) $fallbackAtasan->id === (int) $pegawai->user_id) {
-            $fallbackAtasan = null;
-        }
-        $otkAtasan = ($pemohonOtk?->atasan && (int) $pemohonOtk->atasan->id !== (int) $pegawai?->user_id)
-            ? $pemohonOtk->atasan
-            : null;
-        $atasanUser = $record->atasanUser ?? $fallbackAtasan ?? $otkAtasan;
-        $atasanPegawai = $this->findPegawaiForUser($atasanUser);
-        $atasanJabatan = $record->atasan_jabatan_label
-            ?: (($atasanUser && isset($otkByUser[$atasanUser->id])) ? (string) $otkByUser[$atasanUser->id] : ($atasanPegawai?->jabatanStruktural?->nama ?: 'Atasan Langsung'));
-        $atasanNama = $atasanPegawai?->nama ?: ($atasanUser?->name ?: 'Atasan Langsung');
-        $atasanIdLabel = $this->formatIdentityNumber($atasanPegawai);
-
         // Wakil Rektor II / Pimpinan Akhir (prioritas: custom wr2User -> penandatangan Tahap 3 -> OTK WR II)
         $wr2Otk = Schema::hasTable('otk_penempatans')
             ? OtkPenempatan::query()
@@ -163,6 +148,20 @@ class SuratCutiIzinController extends Controller
             ?: (($record->wr2User && isset($otkByUser[$record->wr2User->id])) ? (string) $otkByUser[$record->wr2User->id] : 'Wakil Rektor II');
         $wr2Nama = $wr2Pegawai?->nama ?: ($wr2User?->name ?: 'Wakil Rektor II');
         $wr2IdLabel = $this->formatIdentityNumber($wr2Pegawai);
+
+        // Kolom Tengah: Atasan Unit (Kepala / Kabid / Dekan)
+        // Prioritas: custom atasanUser -> penandatangan Tahap 1 -> OTK atasan (bila bukan WR II agar tidak dobel dengan Kolom 3) -> pimpinan unit / pemohon sendiri
+        $stage1Approver = $record->ttdAtasanUser ?? $record->approvalLogs->firstWhere('step_order', 1)?->approver;
+        $otkAtasan = $pemohonOtk?->atasan;
+        if ($otkAtasan && $wr2User && (int) $otkAtasan->id === (int) $wr2User->id) {
+            $otkAtasan = $pegawai?->user;
+        }
+        $atasanUser = $record->atasanUser ?? $stage1Approver ?? $otkAtasan;
+        $atasanPegawai = $this->findPegawaiForUser($atasanUser);
+        $atasanJabatan = $record->atasan_jabatan_label
+            ?: (($atasanUser && isset($otkByUser[$atasanUser->id])) ? (string) $otkByUser[$atasanUser->id] : ($atasanPegawai?->jabatanStruktural?->nama ?: 'Atasan Langsung'));
+        $atasanNama = $atasanPegawai?->nama ?: ($atasanUser?->name ?: 'Atasan Langsung');
+        $atasanIdLabel = $this->formatIdentityNumber($atasanPegawai);
 
         $canEditSigners = (bool) ($request->user()?->isSuperAdmin() || $request->user()?->hasPermission('cuti.approve'));
         $signerOptions = $canEditSigners
