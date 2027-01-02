@@ -143,7 +143,7 @@
               <a href="{{ $tipe === 'cuti' ? route('surat.cuti.show', $item) : route('surat.izin.show', $item) }}"
                  target="_blank"
                  class="btn btn-outline-success btn-sm flex-fill">
-                <i class="bi bi-printer me-1"></i>Surat A4
+                <i class="bi bi-printer me-1"></i>Cetak Surat
               </a>
               <button type="button"
                       class="btn btn-outline-primary btn-sm flex-fill btn-portal-milestone"
@@ -175,7 +175,7 @@
             @csrf
             <div class="modal-header py-3">
               <div>
-                <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #14532d;">Formulir Digital Resmi (A4)</div>
+                <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #14532d;">Formulir Digital Resmi</div>
                 <h5 class="modal-title mb-0 fw-bold">Ajukan {{ ucfirst($tipe) }} — {{ $pegawai->nama }}</h5>
               </div>
               <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
