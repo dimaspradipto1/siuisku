@@ -165,7 +165,7 @@ class PengajuanCutiService
                 : null;
             $ttdPemohon = $this->sanitizeSignature($attributes['ttd_pemohon'] ?? null);
 
-            return PengajuanCuti::create([
+            $created = PengajuanCuti::create([
                 'pegawai_id' => $pegawai->id,
                 'periode_cuti_id' => $periodeCuti->id,
                 'jenis_cuti_id' => $jenisCuti->id,
@@ -186,6 +186,10 @@ class PengajuanCutiService
                 'current_step' => $stepMeta['current_step'],
                 'total_steps' => $stepMeta['total_steps'],
             ]);
+
+            HeaderNotificationService::invalidateCache();
+
+            return $created;
         }, 3);
     }
 
@@ -250,6 +254,8 @@ class PengajuanCutiService
                     $pengajuan->update($sigUpdate);
                 }
             }
+
+            HeaderNotificationService::invalidateCache();
 
             return $pengajuans->count();
         }, 3);

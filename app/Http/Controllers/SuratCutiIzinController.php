@@ -197,8 +197,14 @@ class SuratCutiIzinController extends Controller
             ->locale('id')
             ->translatedFormat('d F Y');
 
+        $token = $record->ensureVerificationToken();
+        $verificationUrl = route('dokumen.verify', ['type' => $tipe, 'token' => $token]);
+        $verificationCode = strtoupper($tipe).'-'.strtoupper(substr($token, 0, 10));
+
         return [
             'tipe' => $tipe,
+            'verificationUrl' => $verificationUrl,
+            'verificationCode' => $verificationCode,
             'judulFormulir' => $tipe === 'cuti'
                 ? 'Formulir Pengajuan Cuti / Izin Meninggalkan Pekerjaan'
                 : 'Formulir Pengajuan Izin Meninggalkan Pekerjaan',

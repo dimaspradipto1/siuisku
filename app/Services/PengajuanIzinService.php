@@ -111,7 +111,7 @@ class PengajuanIzinService
                 : null;
             $ttdPemohon = $this->sanitizeSignature($attributes['ttd_pemohon'] ?? null);
 
-            return PengajuanIzin::create([
+            $created = PengajuanIzin::create([
                 'pegawai_id' => $pegawai->id,
                 'jenis_izin_id' => $jenisIzin->id,
                 'periode_cuti_id' => $periodeCuti?->id,
@@ -133,6 +133,10 @@ class PengajuanIzinService
                 'current_step' => $stepMeta['current_step'],
                 'total_steps' => $stepMeta['total_steps'],
             ]);
+
+            HeaderNotificationService::invalidateCache();
+
+            return $created;
         }, 3);
     }
 
@@ -198,6 +202,8 @@ class PengajuanIzinService
                 }
             }
 
+            HeaderNotificationService::invalidateCache();
+
             return $pengajuans->count();
         }, 3);
     }
@@ -252,6 +258,8 @@ class PengajuanIzinService
             foreach ($pengajuans as $pengajuan) {
                 $pengajuan->update(['status' => PengajuanIzin::STATUS_DIBATALKAN]);
             }
+
+            HeaderNotificationService::invalidateCache();
 
             return $pengajuans->count();
         }, 3);

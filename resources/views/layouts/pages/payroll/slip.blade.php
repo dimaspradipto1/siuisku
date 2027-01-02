@@ -284,21 +284,57 @@
       </tbody>
     </table>
 
-    {{-- TANDA TANGAN YAYASAN --}}
-    <div class="sign-block">
-      <div class="sign-inner">
-        <div>Batam, {{ $tanggalSlip }}</div>
-        @if ($jabatanPenandatangan)
-          <div>{{ $jabatanPenandatangan }}</div>
-        @endif
-        <div class="sign-space d-flex align-items-center justify-content-center">
-          @if ($ttdUrl)
-            <img src="{{ $ttdUrl }}" alt="TTD {{ $penandatangan }}" style="max-height: 60px; max-width: 180px; object-fit: contain;">
-          @endif
+    {{-- TANDA TANGAN YAYASAN & QR VERIFIKASI --}}
+    @php
+      $slipToken = $item->ensureVerificationToken();
+      $slipVerifyUrl = route('dokumen.verify', ['type' => 'slip', 'token' => $slipToken]);
+      $slipVerifyCode = 'SLIP-'.strtoupper(substr($slipToken, 0, 10));
+    @endphp
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 20px; gap: 16px;">
+      <div style="display: flex; align-items: center; gap: 8px; border: 0.5pt solid #cbd5e1; border-radius: 4px; padding: 6px 8px; max-width: 245px;">
+        <div id="slipQrBox" data-qr-url="{{ $slipVerifyUrl }}" style="width: 58px; height: 58px; flex-shrink: 0;"></div>
+        <div style="font-size: 7.5pt; line-height: 1.3; color: #334155;">
+          <div style="font-weight: 700; color: #0f172a;">Verifikasi Dokumen</div>
+          <div>Pindai QR untuk cek keaslian slip resmi SIUISKU.</div>
+          <div style="font-family: monospace; font-weight: 700; margin-top: 2px;">{{ $slipVerifyCode }}</div>
         </div>
-        <div class="fw-bold">{{ $penandatangan }}</div>
+      </div>
+
+      <div class="sign-block" style="margin-top: 0;">
+        <div class="sign-inner">
+          <div>Batam, {{ $tanggalSlip }}</div>
+          @if ($jabatanPenandatangan)
+            <div>{{ $jabatanPenandatangan }}</div>
+          @endif
+          <div class="sign-space d-flex align-items-center justify-content-center">
+            @if ($ttdUrl)
+              <img src="{{ $ttdUrl }}" alt="TTD {{ $penandatangan }}" style="max-height: 60px; max-width: 180px; object-fit: contain;">
+            @endif
+          </div>
+          <div class="fw-bold">{{ $penandatangan }}</div>
+        </div>
       </div>
     </div>
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script>
+    (function () {
+      var box = document.getElementById('slipQrBox');
+      if (!box || typeof qrcode === 'undefined') return;
+      var url = box.getAttribute('data-qr-url');
+      if (!url) return;
+      var qr = qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      box.innerHTML = qr.createSvgTag({ cellSize: 2, margin: 0, scalable: true });
+      var svg = box.querySelector('svg');
+      if (svg) {
+        svg.style.width = '58px';
+        svg.style.height = '58px';
+        svg.style.display = 'block';
+      }
+    })();
+  </script>
 </body>
 </html>

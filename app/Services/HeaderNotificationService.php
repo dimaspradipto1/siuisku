@@ -18,6 +18,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
@@ -26,6 +27,18 @@ class HeaderNotificationService
     public function __construct(
         private readonly ?ApprovalWorkflowService $workflow = null,
     ) {}
+
+    private const CACHE_TTL_SECONDS = 30;
+
+    public static function cacheVersion(): int
+    {
+        return (int) Cache::get('notif_cache_ver', 1);
+    }
+
+    public static function invalidateCache(): void
+    {
+        Cache::forever('notif_cache_ver', self::cacheVersion() + 1);
+    }
 
     /**
      * Hitung badge notifikasi sidebar untuk menu Cuti & Izin pada setiap pengguna terkait
@@ -47,6 +60,21 @@ class HeaderNotificationService
         if (! $user) {
             return $counts;
         }
+
+        $ver = self::cacheVersion();
+        $roleKey = (string) (session('active_role_id') ?? 'default');
+        $seenHash = md5((string) (session('portal_cuti_seen_at') ?? '').'|'.(string) (session('portal_izin_seen_at') ?? ''));
+        $cacheKey = "notif:sidebar:v{$ver}:u{$user->id}:r{$roleKey}:s{$seenHash}";
+
+        return Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, fn (): array => $this->computeSidebarCutiIzinCounts($user, $counts));
+    }
+
+    /**
+     * @param  array{approver_cuti: int, approver_izin: int, approver_total: int, portal_cuti: int, portal_izin: int, portal_total: int}  $counts
+     * @return array{approver_cuti: int, approver_izin: int, approver_total: int, portal_cuti: int, portal_izin: int, portal_total: int}
+     */
+    private function computeSidebarCutiIzinCounts(User $user, array $counts): array
+    {
 
         $workflow = $this->workflow ?? app(ApprovalWorkflowService::class);
         $scopedUnitIds = $user->scopedUnitKerjaIds();
@@ -138,7 +166,8 @@ class HeaderNotificationService
         }
         $now = now()->addSecond()->toIso8601String();
         session()->put("portal_{$tipe}_seen_at", $now);
-        \Illuminate\Support\Facades\Cache::forever("notif_seen:portal_{$tipe}:{$user->id}", $now);
+        Cache::forever("notif_seen:portal_{$tipe}:{$user->id}", $now);
+        self::invalidateCache();
     }
 
     /**
@@ -152,6 +181,20 @@ class HeaderNotificationService
                 'unread_count' => 0,
             ];
         }
+
+        $ver = self::cacheVersion();
+        $roleKey = (string) (session('active_role_id') ?? 'default');
+        $readHash = md5((string) (session('notifications_read_at') ?? ''));
+        $cacheKey = "notif:header:v{$ver}:u{$user->id}:r{$roleKey}:l{$limit}:rd{$readHash}";
+
+        return Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, fn (): array => $this->computeForUser($user, $limit));
+    }
+
+    /**
+     * @return array{items: Collection<int, array<string, mixed>>, unread_count: int}
+     */
+    private function computeForUser(User $user, int $limit): array
+    {
 
         $workflow = $this->workflow ?? app(ApprovalWorkflowService::class);
         $scopedUnitIds = $user->scopedUnitKerjaIds();

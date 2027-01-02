@@ -536,20 +536,50 @@
       </tr>
     </table>
 
-    <div class="tembusan-block">
-      <div class="tembusan-title">Tembusan :</div>
-      <ol>
-        <li>Yayasan Pendidikan Ibnu Sina Batam</li>
-        <li>Rektor Universitas Ibnu Sina</li>
-        <li>Dekan Universitas Ibnu Sina</li>
-        <li>SDM / Kepegawaian UIS</li>
-        <li>Arsip</li>
-      </ol>
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 16px;">
+      <div class="tembusan-block" style="margin-top: 0;">
+        <div class="tembusan-title">Tembusan :</div>
+        <ol>
+          <li>Yayasan Pendidikan Ibnu Sina Batam</li>
+          <li>Rektor Universitas Ibnu Sina</li>
+          <li>Dekan Universitas Ibnu Sina</li>
+          <li>SDM / Kepegawaian UIS</li>
+          <li>Arsip</li>
+        </ol>
+      </div>
+
+      @if (! empty($verificationUrl))
+        <div style="display: flex; align-items: center; gap: 8px; border: 0.5pt solid #cbd5e1; border-radius: 4px; padding: 5px 8px; max-width: 245px;">
+          <div id="suratQrBox" data-qr-url="{{ $verificationUrl }}" style="width: 56px; height: 56px; flex-shrink: 0;"></div>
+          <div style="font-size: 7pt; line-height: 1.3; color: #334155;">
+            <div style="font-weight: 700; color: #0f172a;">Verifikasi Digital</div>
+            <div>Pindai QR untuk validasi keaslian dokumen resmi SIUISKU.</div>
+            <div style="font-family: monospace; font-weight: 700; margin-top: 2px;">{{ $verificationCode ?? '' }}</div>
+          </div>
+        </div>
+      @endif
     </div>
   </div>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
+      const qrBox = document.getElementById('suratQrBox');
+      if (qrBox && typeof qrcode !== 'undefined') {
+        const url = qrBox.getAttribute('data-qr-url');
+        if (url) {
+          const qr = qrcode(0, 'M');
+          qr.addData(url);
+          qr.make();
+          qrBox.innerHTML = qr.createSvgTag({ cellSize: 2, margin: 0, scalable: true });
+          const svg = qrBox.querySelector('svg');
+          if (svg) {
+            svg.style.width = '56px';
+            svg.style.height = '56px';
+            svg.style.display = 'block';
+          }
+        }
+      }
       document.getElementById('btnToggleSignerPanel')?.addEventListener('click', function () {
         const panel = document.getElementById('signerEditorPanel');
         if (panel) panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';

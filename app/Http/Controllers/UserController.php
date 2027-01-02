@@ -77,13 +77,16 @@ class UserController extends Controller
         $assignments = $validated['role_assignments'] ?? [];
         $primaryRoleLabel = $this->resolvePrimaryRoleLabel($assignments, $validated['roles'] ?? 'staff');
 
+        $usingDefaultPassword = ! filled($validated['password'] ?? null);
+
         $created = User::create([
             'name' => $validated['name'],
             'username' => $validated['username'],
             'email' => $validated['email'],
             'roles' => $primaryRoleLabel,
             'photo' => $photoPath,
-            'password' => filled($validated['password'] ?? null) ? $validated['password'] : 'password',
+            'password' => $usingDefaultPassword ? 'password' : $validated['password'],
+            'must_change_password' => $usingDefaultPassword,
         ]);
 
         $this->syncUserRoles($created, $assignments);
@@ -135,6 +138,7 @@ class UserController extends Controller
                 continue;
             }
             $target->password = $newPassword;
+            $target->must_change_password = $isDefault;
             $target->save();
             $updatedNames[] = $target->username;
         }

@@ -14,8 +14,10 @@ use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BahasaController;
 use App\Http\Controllers\BankController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocumentVerificationController;
 use App\Http\Controllers\DokumenInternalController;
 use App\Http\Controllers\EselonController;
+use App\Http\Controllers\ForcePasswordController;
 use App\Http\Controllers\GelarAkademikController;
 use App\Http\Controllers\GolonganDarahController;
 use App\Http\Controllers\HakAksesController;
@@ -100,6 +102,17 @@ Route::controller(AuthController::class)->group(function () {
     Route::get('register', 'register')->name('register');
     Route::post('registerproses', 'registerproses')->name('registerproses');
     Route::get('logout', 'logout')->name('logout');
+});
+
+// Verifikasi publik keaslian dokumen resmi (QR Code Surat Cuti/Izin & Slip Gaji)
+Route::get('verifikasi-dokumen/{type}/{token}', [DocumentVerificationController::class, 'show'])
+    ->whereIn('type', ['cuti', 'izin', 'slip'])
+    ->name('dokumen.verify');
+
+// Wajib ganti password default saat pertama kali login
+Route::middleware('auth')->group(function () {
+    Route::get('keamanan/ganti-password-wajib', [ForcePasswordController::class, 'edit'])->name('password.force.edit');
+    Route::put('keamanan/ganti-password-wajib', [ForcePasswordController::class, 'update'])->name('password.force.update');
 });
 
 Route::middleware(['auth', 'checkrole'])->group(function () {

@@ -137,6 +137,8 @@ class PengajuanPinjamanController extends Controller
             $request->user(),
         );
 
+        \App\Services\HeaderNotificationService::invalidateCache();
+
         $msg = match (true) {
             $validated['action'] === 'ditolak' => "Pengajuan pinjaman {$pinjamanPegawai->pegawai?->nama} ditolak pada {$result['step_name']}.",
             $result['is_final'] => "Pengajuan pinjaman {$pinjamanPegawai->pegawai?->nama} disetujui final dan kini AKTIF (otomatis dipotong pada Slip Gaji).",
@@ -168,6 +170,8 @@ class PengajuanPinjamanController extends Controller
         $pinjamanPegawai->pembayarans()->delete();
         $pinjamanPegawai->approvalLogs()->delete();
         $pinjamanPegawai->delete();
+
+        \App\Services\HeaderNotificationService::invalidateCache();
 
         ActivityLog::record(
             Auth::user(),

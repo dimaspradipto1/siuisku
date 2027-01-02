@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'pegawai_id',
@@ -44,6 +46,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'catatan_validasi',
     'validated_by',
     'validated_at',
+    'verification_token',
 ])]
 class PengajuanCuti extends Model
 {
@@ -175,5 +178,19 @@ class PengajuanCuti extends Model
             self::STATUS_DIBATALKAN => 'bg-secondary-subtle text-secondary',
             default => 'bg-secondary-subtle text-secondary',
         };
+    }
+
+    public function ensureVerificationToken(): string
+    {
+        if (filled($this->verification_token)) {
+            return (string) $this->verification_token;
+        }
+
+        $token = Str::random(40);
+        if (Schema::hasColumn($this->getTable(), 'verification_token')) {
+            $this->forceFill(['verification_token' => $token])->saveQuietly();
+        }
+
+        return $token;
     }
 }

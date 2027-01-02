@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'periode_payroll_id',
@@ -53,6 +55,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'take_home_pay',
     'peringatan_umk',
     'catatan',
+    'verification_token',
 ])]
 class PayrollItem extends Model
 {
@@ -108,5 +111,19 @@ class PayrollItem extends Model
     public function sumberDana(): BelongsTo
     {
         return $this->belongsTo(SumberDana::class);
+    }
+
+    public function ensureVerificationToken(): string
+    {
+        if (filled($this->verification_token)) {
+            return (string) $this->verification_token;
+        }
+
+        $token = Str::random(40);
+        if (Schema::hasColumn($this->getTable(), 'verification_token')) {
+            $this->forceFill(['verification_token' => $token])->saveQuietly();
+        }
+
+        return $token;
     }
 }
