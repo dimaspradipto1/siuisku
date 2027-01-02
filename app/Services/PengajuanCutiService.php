@@ -189,6 +189,16 @@ class PengajuanCutiService
 
             HeaderNotificationService::invalidateCache();
 
+            if ($created->atasan_user_id) {
+                $atasan = User::with('pegawai')->find($created->atasan_user_id);
+                app(ExternalNotificationService::class)->notifySubmission(
+                    'Cuti',
+                    $pegawai->nama ?: 'Pegawai',
+                    "{$jenisCuti->nama} ({$lamaCuti} hari, {$tanggalMulai->format('d/m/Y')} s/d {$tanggalSelesai->format('d/m/Y')})",
+                    $atasan,
+                );
+            }
+
             return $created;
         }, 3);
     }
@@ -253,6 +263,18 @@ class PengajuanCutiService
                     };
                     $pengajuan->update($sigUpdate);
                 }
+
+                $pengajuan->refresh();
+                $pemohonUser = $pengajuan->pegawai?->user_id
+                    ? User::with('pegawai')->find($pengajuan->pegawai->user_id)
+                    : null;
+                app(ExternalNotificationService::class)->notifyDecision(
+                    'Cuti',
+                    $pengajuan->statusLabel(),
+                    $validator->name,
+                    $note,
+                    $pemohonUser,
+                );
             }
 
             HeaderNotificationService::invalidateCache();

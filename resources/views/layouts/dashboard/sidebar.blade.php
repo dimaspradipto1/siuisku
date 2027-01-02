@@ -671,6 +671,12 @@
                       <span class="nav-text">Backup Database &amp; Storage</span>
                   </a>
               </li>
+              <li class="nav-item">
+                  <a class="nav-link {{ request()->routeIs('pengaturan.notifikasi.*') ? 'active' : '' }}" href="{{ route('pengaturan.notifikasi.index') }}">
+                      <span class="nav-icon"><i class="bi bi-bell-fill"></i></span>
+                      <span class="nav-text">Notifikasi WA &amp; Email</span>
+                  </a>
+              </li>
               @endif
               @endif
               @endif

@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationSettingController;
 use App\Http\Controllers\InsentifPanitiaController;
 use App\Http\Controllers\PayrollMasterController;
 use App\Http\Controllers\PayrollProcessController;
@@ -157,6 +158,12 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('database/import', 'importDatabase')->name('database.import');
         Route::get('storage/export', 'exportStorage')->name('storage.export');
         Route::post('storage/import', 'importStorage')->name('storage.import');
+    });
+
+    Route::middleware('permission:backup.view')->prefix('pengaturan/notifikasi')->name('pengaturan.notifikasi.')->controller(NotificationSettingController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::put('/', 'update')->name('update');
+        Route::post('test', 'test')->name('test');
     });
 
     Route::get('users/{user}/avatar', [UserController::class, 'avatar'])->name('users.avatar');

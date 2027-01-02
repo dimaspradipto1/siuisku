@@ -227,6 +227,79 @@
           </div>
         </div>
       </div>
+
+      {{-- Baris Bawah: Otomasi Auto-Backup Cron & Monitoring Usia Pensiun SDM --}}
+      <div class="row g-4 mt-1">
+        <div class="col-xl-7">
+          <div class="card border shadow-sm h-100" style="border-radius: 12px;">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+              <div>
+                <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-success me-1"></i> Otomasi Backup Terjadwal (Cron Job cPanel)</h6>
+                <div class="small text-muted">Menyimpan backup SQL terkompresi (.sql.gz) dengan retensi otomatis agar disk server aman.</div>
+              </div>
+              <span class="badge bg-success-subtle text-success">{{ ($autoBackups ?? collect())->count() }} arsip</span>
+            </div>
+            <div class="card-body p-3">
+              <div class="small text-muted mb-1 fw-semibold">Perintah Cron Job (contoh harian jam 02:00 WIB, simpan 7 hari terakhir):</div>
+              <pre class="bg-light border rounded p-2 small mb-3" style="white-space: pre-wrap; word-break: break-all;">0 2 * * * /usr/local/bin/php {{ base_path('artisan') }} siuisku:backup-auto --keep=7 &gt;/dev/null 2&gt;&amp;1</pre>
+              @if (($autoBackups ?? collect())->isNotEmpty())
+                <div class="table-responsive">
+                  <table class="table table-sm table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Nama Berkas</th>
+                        <th>Ukuran</th>
+                        <th>Waktu</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @foreach ($autoBackups as $b)
+                        <tr>
+                          <td><code>{{ $b['name'] }}</code></td>
+                          <td>{{ $b['size'] }}</td>
+                          <td class="text-muted">{{ $b['modified'] }}</td>
+                        </tr>
+                      @endforeach
+                    </tbody>
+                  </table>
+                </div>
+              @else
+                <div class="small text-muted">Belum ada arsip backup otomatis. Jalankan <code>php artisan siuisku:backup-auto</code> atau pasang pada Cron Job cPanel.</div>
+              @endif
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-5">
+          <div class="card border shadow-sm h-100" style="border-radius: 12px;">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+              <div>
+                <h6 class="fw-bold mb-0"><i class="bi bi-person-exclamation text-warning me-1"></i> Monitoring Usia Pensiun (&ge; 57 Thn)</h6>
+                <div class="small text-muted">Peringatan dini SDM untuk persiapan SK Pensiun / regenerasi unit.</div>
+              </div>
+              <span class="badge bg-warning-subtle text-warning-emphasis">{{ ($nearRetirementPegawais ?? collect())->count() }} pegawai</span>
+            </div>
+            <div class="card-body p-3">
+              @if (($nearRetirementPegawais ?? collect())->isNotEmpty())
+                <div class="list-group list-group-flush small">
+                  @foreach ($nearRetirementPegawais as $p)
+                    @php $usia = $p->tanggal_lahir ? (int) \Carbon\Carbon::parse($p->tanggal_lahir)->age : 0; @endphp
+                    <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                      <div>
+                        <div class="fw-semibold">{{ $p->nama }}</div>
+                        <div class="text-muted">{{ $p->unitKerja?->nama ?: 'Unit belum diatur' }} &middot; NUP: {{ $p->nip ?: '-' }}</div>
+                      </div>
+                      <span class="badge {{ $usia >= 60 ? 'text-bg-danger' : 'text-bg-warning' }}">{{ $usia }} thn</span>
+                    </div>
+                  @endforeach
+                </div>
+              @else
+                <div class="small text-muted">Tidak ada pegawai aktif berusia &ge; 57 tahun yang tercatat saat ini.</div>
+              @endif
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </main>
 

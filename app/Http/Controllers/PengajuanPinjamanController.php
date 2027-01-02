@@ -139,6 +139,18 @@ class PengajuanPinjamanController extends Controller
 
         \App\Services\HeaderNotificationService::invalidateCache();
 
+        $pemohonUser = $pinjamanPegawai->pegawai?->user_id
+            ? \App\Models\User::with('pegawai')->find($pinjamanPegawai->pegawai->user_id)
+            : null;
+        $pinjamanPegawai->refresh();
+        app(\App\Services\ExternalNotificationService::class)->notifyDecision(
+            'Pinjaman',
+            $pinjamanPegawai->statusLabel(),
+            $request->user()->name,
+            $cleanNote !== '' ? $cleanNote : null,
+            $pemohonUser,
+        );
+
         $msg = match (true) {
             $validated['action'] === 'ditolak' => "Pengajuan pinjaman {$pinjamanPegawai->pegawai?->nama} ditolak pada {$result['step_name']}.",
             $result['is_final'] => "Pengajuan pinjaman {$pinjamanPegawai->pegawai?->nama} disetujui final dan kini AKTIF (otomatis dipotong pada Slip Gaji).",

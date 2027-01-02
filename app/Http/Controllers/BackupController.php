@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\BackupRequest;
 use App\Models\ActivityLog;
+use App\Models\Pegawai;
 use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\PinjamanPegawai;
@@ -50,6 +51,32 @@ class BackupController extends Controller
             ? ActivityLog::query()->where('category', 'security')->where('type', 'danger')->where('created_at', '>=', now()->subHours(24))->count()
             : 0;
 
+        // Daftar arsip Auto-Backup terbaru
+        $autoBackupDir = storage_path('app/private/backups/auto');
+        $autoBackups = is_dir($autoBackupDir)
+            ? collect(File::files($autoBackupDir))
+                ->filter(fn ($f) => str_starts_with($f->getFilename(), 'auto-backup-'))
+                ->sortByDesc(fn ($f) => $f->getMTime())
+                ->take(7)
+                ->map(fn ($f): array => [
+                    'name' => $f->getFilename(),
+                    'size' => $this->formatBytes($f->getSize()),
+                    'modified' => \Carbon\Carbon::createFromTimestamp($f->getMTime(), 'Asia/Jakarta')->format('d M Y, H:i').' WIB',
+                ])
+                ->values()
+            : collect();
+
+        // Pegawai mendekati usia pensiun (>= 57 tahun berdasarkan tanggal_lahir)
+        $nearRetirementPegawais = (Schema::hasTable('pegawais') && Schema::hasColumn('pegawais', 'tanggal_lahir'))
+            ? Pegawai::query()
+                ->with('unitKerja:id,nama')
+                ->whereNotNull('tanggal_lahir')
+                ->whereDate('tanggal_lahir', '<=', now()->subYears(57)->toDateString())
+                ->orderBy('tanggal_lahir')
+                ->limit(8)
+                ->get(['id', 'nip', 'nama', 'tanggal_lahir', 'unit_kerja_id'])
+            : collect();
+
         return view('layouts.pages.pengaturan.backup.index', compact(
             'driver',
             'databaseName',
@@ -62,6 +89,8 @@ class BackupController extends Controller
             'overdueIzinCount',
             'overduePinjamanCount',
             'securityAlerts24h',
+            'autoBackups',
+            'nearRetirementPegawais',
         ));
     }
 
