@@ -7,7 +7,7 @@
   <style>
     @page {
       size: A4 portrait;
-      margin: 18mm 22mm 18mm 22mm;
+      margin: 20mm 25mm 20mm 25mm;
     }
 
     * {
@@ -18,10 +18,10 @@
       margin: 0;
       padding: 24px 16px 48px;
       background: #e2e8f0;
-      font-family: "Times New Roman", Times, Georgia, serif;
+      font-family: Arial, Helvetica, sans-serif;
       color: #000000;
-      font-size: 11.5pt;
-      line-height: 1.42;
+      font-size: 10.5pt;
+      line-height: 1.48;
     }
 
     .print-toolbar {
@@ -69,7 +69,7 @@
       min-height: 297mm;
       margin: 0 auto;
       background: #ffffff;
-      padding: 18mm 22mm 18mm 22mm;
+      padding: 20mm 25mm 20mm 25mm;
       box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
       position: relative;
     }
@@ -82,15 +82,15 @@
     }
 
     .kop-logo-cell {
-      width: 78px;
+      width: 82px;
       vertical-align: middle;
-      text-align: center;
+      text-align: left;
       padding-right: 10px;
     }
 
     .kop-logo {
-      width: 72px;
-      height: 72px;
+      width: 76px;
+      height: 76px;
       object-fit: contain;
     }
 
@@ -98,26 +98,26 @@
       text-align: center;
       vertical-align: middle;
       color: #14532d;
-      line-height: 1.25;
+      line-height: 1.28;
     }
 
     .kop-yayasan {
-      font-size: 15.5pt;
+      font-size: 14pt;
       font-weight: 700;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.25px;
       text-transform: uppercase;
     }
 
     .kop-english {
-      font-size: 11.5pt;
+      font-size: 10.5pt;
       font-weight: 700;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.2px;
       text-transform: uppercase;
       margin-top: 1px;
     }
 
     .kop-address {
-      font-size: 9.5pt;
+      font-size: 8.5pt;
       color: #14532d;
       margin-top: 2px;
     }
@@ -126,19 +126,19 @@
       border-top: 2.5px solid #15803d;
       border-bottom: 1px solid #15803d;
       height: 4px;
-      margin: 4px 0 12px;
+      margin: 5px 0 14px;
     }
 
     .doc-title {
       text-align: center;
-      font-size: 12.5pt;
+      font-size: 11.5pt;
       font-weight: 700;
       text-decoration: underline;
-      margin: 0 0 16px;
+      margin: 0 0 18px;
     }
 
     .section-lead {
-      margin: 8px 0 4px;
+      margin: 12px 0 5px;
     }
 
     .info-table {
@@ -149,16 +149,16 @@
 
     .info-table td {
       vertical-align: top;
-      padding: 2.5px 0;
+      padding: 3px 0;
     }
 
     .info-label {
-      width: 170px;
+      width: 160px;
       padding-right: 6px;
     }
 
     .info-colon {
-      width: 14px;
+      width: 16px;
       text-align: center;
     }
 
@@ -167,8 +167,8 @@
     }
 
     .closing-paragraph {
-      margin: 12px 0 18px;
-      text-align: justify;
+      margin: 14px 0 24px;
+      text-align: left;
     }
 
     .date-row {
@@ -197,7 +197,7 @@
     }
 
     .mengetahui-date {
-      font-size: 9.5pt;
+      font-size: 9pt;
       font-style: italic;
       color: #1e293b;
     }
@@ -212,22 +212,22 @@
     .sig-table td {
       border: 1px solid #000000;
       vertical-align: top;
-      padding: 7px 5px 6px;
+      padding: 8px 6px 7px;
       text-align: center;
       width: 33.3333%;
     }
 
     .sig-role {
       font-weight: 700;
-      font-size: 10pt;
-      min-height: 26px;
+      font-size: 9.5pt;
+      min-height: 24px;
       display: flex;
       align-items: flex-start;
       justify-content: center;
     }
 
     .sig-canvas-box {
-      height: 62px;
+      height: 68px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -235,22 +235,22 @@
     }
 
     .sig-img {
-      max-height: 58px;
+      max-height: 62px;
       max-width: 100%;
       object-fit: contain;
     }
 
     .sig-placeholder {
-      font-size: 8.5pt;
+      font-size: 8pt;
       color: #64748b;
       font-style: italic;
     }
 
     .sig-name {
       font-weight: 700;
-      font-size: 8.5pt;
+      font-size: 8pt;
       text-decoration: underline;
-      line-height: 1.25;
+      line-height: 1.3;
       text-align: left;
       margin-top: 2px;
       white-space: nowrap;
@@ -259,16 +259,21 @@
 
     .sig-id {
       font-weight: 700;
-      font-size: 8.5pt;
+      font-size: 8pt;
       text-align: left;
-      line-height: 1.25;
+      line-height: 1.3;
       white-space: nowrap;
     }
 
     .tembusan-block {
       margin-top: 18px;
-      font-size: 9.5pt;
-      line-height: 1.35;
+      font-size: 8.5pt;
+      line-height: 1.4;
+    }
+
+    .tembusan-title {
+      text-decoration: underline;
+      margin-bottom: 2px;
     }
 
     .tembusan-block ol {
@@ -479,7 +484,7 @@
     </table>
 
     <div class="tembusan-block">
-      <div>Tembusan :</div>
+      <div class="tembusan-title">Tembusan :</div>
       <ol>
         <li>Yayasan Pendidikan Ibnu Sina Batam</li>
         <li>Rektor Universitas Ibnu Sina</li>
