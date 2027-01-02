@@ -213,7 +213,7 @@
     }
 
     .sig-table td {
-      border: 1px solid #000000;
+      border: 0.75px solid #000000;
       vertical-align: top;
       padding: 10px 8px 9px;
       text-align: center;
@@ -221,7 +221,7 @@
     }
 
     .sig-role {
-      font-weight: 700;
+      font-weight: 400;
       font-size: 10.5pt;
       min-height: 26px;
       display: flex;
@@ -251,7 +251,7 @@
     }
 
     .sig-name {
-      font-weight: 700;
+      font-weight: 400;
       font-size: 9.5pt;
       text-decoration: underline;
       line-height: 1.3;
@@ -262,7 +262,7 @@
     }
 
     .sig-id {
-      font-weight: 700;
+      font-weight: 400;
       font-size: 9.5pt;
       text-align: left;
       line-height: 1.3;
@@ -332,7 +332,7 @@
       <span style="color:#64748b;">• Status: {{ $record->statusLabel() }}</span>
     </div>
     <div style="display:flex; gap:8px;">
-      <button type="button" class="btn btn-primary-print" onclick="window.print()">Cetak / Simpan PDF (A4)</button>
+      <button type="button" class="btn btn-primary-print" onclick="window.print()">Cetak / Simpan PDF</button>
       <button type="button" class="btn btn-secondary-print" onclick="window.close(); history.back();">Kembali</button>
     </div>
   </div>
