@@ -273,6 +273,28 @@
       padding: 0;
     }
 
+    @media screen and (max-width: 820px) {
+      body {
+        padding: 12px 10px 32px;
+      }
+      .print-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .print-toolbar > div:last-child {
+        width: 100%;
+      }
+      .print-toolbar .btn {
+        flex: 1;
+        justify-content: center;
+      }
+      .a4-scroll-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+    }
+
     @media print {
       body {
         background: #ffffff;
@@ -303,6 +325,7 @@
     </div>
   </div>
 
+  <div class="a4-scroll-wrap">
   <div class="a4-sheet">
     <!-- Kop Surat Resmi -->
     <table class="kop-table">
@@ -462,6 +485,7 @@
         <li>Arsip</li>
       </ol>
     </div>
+  </div>
   </div>
 </body>
 </html>

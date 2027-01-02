@@ -3,9 +3,9 @@
 @section('content')
   <main class="main">
     <div class="main-content">
-      <div class="page-header fx-page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div>
-          <h1 class="page-title">Pengajuan {{ ucfirst($tipe) }} Saya</h1>
+      <div class="page-header fx-page-header portal-cuti-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="portal-cuti-header-text">
+          <h1 class="page-title mb-1">Pengajuan {{ ucfirst($tipe) }} Saya</h1>
           <nav class="breadcrumb mb-0">
             <a href="{{ route('dashboard') }}" class="breadcrumb-item">Beranda</a>
             <span class="breadcrumb-item">Operasional</span>
@@ -14,9 +14,11 @@
         </div>
         @if ($pegawai)
           @php($cutiExhausted = $tipe === 'cuti' && ! empty($cutiSummary['is_exhausted']))
-          <button type="button" class="btn btn-success btn-sm" @if ($cutiExhausted) disabled title="Kuota cuti tahun {{ $cutiSummary['tahun'] }} sudah habis (12/12 hari)" @else data-bs-toggle="modal" data-bs-target="#addPengajuanModal" @endif>
-            <i class="fa-solid fa-plus me-1"></i>Ajukan {{ ucfirst($tipe) }}
-          </button>
+          <div class="portal-cuti-header-cta">
+            <button type="button" class="btn btn-success btn-sm portal-cta-btn" @if ($cutiExhausted) disabled title="Kuota cuti tahun {{ $cutiSummary['tahun'] }} sudah habis (12/12 hari)" @else data-bs-toggle="modal" data-bs-target="#addPengajuanModal" @endif>
+              <i class="fa-solid fa-plus me-1"></i>Ajukan {{ ucfirst($tipe) }}
+            </button>
+          </div>
         @endif
       </div>
 
@@ -24,48 +26,22 @@
       @if ($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
 
       @if ($tipe === 'cuti' && ! empty($cutiSummary))
-        <div class="row g-3 mb-3">
-          <div class="col-md-4 col-sm-6">
-            <div class="card border-0 shadow-sm h-100">
-              <div class="card-body d-flex align-items-center justify-content-between p-3">
-                <div>
-                  <div class="text-muted text-uppercase fw-semibold" style="font-size: 11px;">Kuota Cuti Tahun {{ $cutiSummary['tahun'] }}</div>
-                  <div class="fs-5 fw-bold text-primary mt-1">{{ $cutiSummary['maksimal'] }} Hari</div>
-                  <div class="text-muted" style="font-size: 11px;">Batas maksimal terakumulasi / tahun</div>
-                </div>
-                <div class="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 42px; height: 42px; font-size: 18px;">
-                  <i class="bi bi-calendar-range"></i>
-                </div>
-              </div>
-            </div>
+        {{-- Editorial Compact Quota Strip (1 baris rapi di mobile & desktop, anti-AI) --}}
+        <div class="portal-quota-strip mb-3">
+          <div class="portal-quota-item">
+            <div class="portal-quota-label">Kuota {{ $cutiSummary['tahun'] }}</div>
+            <div class="portal-quota-value text-primary">{{ $cutiSummary['maksimal'] }} <span>Hari</span></div>
+            <div class="portal-quota-sub">Batas maks / tahun</div>
           </div>
-          <div class="col-md-4 col-sm-6">
-            <div class="card border-0 shadow-sm h-100">
-              <div class="card-body d-flex align-items-center justify-content-between p-3">
-                <div>
-                  <div class="text-muted text-uppercase fw-semibold" style="font-size: 11px;">Terakumulasi Tahun {{ $cutiSummary['tahun'] }}</div>
-                  <div class="fs-5 fw-bold text-warning mt-1">{{ $cutiSummary['terpakai'] }} Hari</div>
-                  <div class="text-muted" style="font-size: 11px;">{{ $cutiSummary['jumlah_pengajuan'] }} pengajuan (diajukan &amp; disetujui)</div>
-                </div>
-                <div class="rounded-3 d-flex align-items-center justify-content-center bg-warning-subtle text-warning" style="width: 42px; height: 42px; font-size: 18px;">
-                  <i class="bi bi-hourglass-split"></i>
-                </div>
-              </div>
-            </div>
+          <div class="portal-quota-item">
+            <div class="portal-quota-label">Terpakai</div>
+            <div class="portal-quota-value text-warning">{{ $cutiSummary['terpakai'] }} <span>Hari</span></div>
+            <div class="portal-quota-sub">{{ $cutiSummary['jumlah_pengajuan'] }} pengajuan</div>
           </div>
-          <div class="col-md-4 col-sm-12">
-            <div class="card border-0 shadow-sm h-100">
-              <div class="card-body d-flex align-items-center justify-content-between p-3">
-                <div>
-                  <div class="text-muted text-uppercase fw-semibold" style="font-size: 11px;">Sisa Kuota Tahun {{ $cutiSummary['tahun'] }}</div>
-                  <div class="fs-5 fw-bold {{ $cutiSummary['is_exhausted'] ? 'text-danger' : 'text-success' }} mt-1">{{ $cutiSummary['sisa'] }} Hari</div>
-                  <div class="text-muted" style="font-size: 11px;">{{ $cutiSummary['is_exhausted'] ? 'Menunggu tahun ' . ($cutiSummary['tahun'] + 1) : 'Masih dapat diajukan' }}</div>
-                </div>
-                <div class="rounded-3 d-flex align-items-center justify-content-center {{ $cutiSummary['is_exhausted'] ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success' }}" style="width: 42px; height: 42px; font-size: 18px;">
-                  <i class="bi {{ $cutiSummary['is_exhausted'] ? 'bi-lock-fill' : 'bi-check2-circle' }}"></i>
-                </div>
-              </div>
-            </div>
+          <div class="portal-quota-item">
+            <div class="portal-quota-label">Sisa Kuota</div>
+            <div class="portal-quota-value {{ $cutiSummary['is_exhausted'] ? 'text-danger' : 'text-success' }}">{{ $cutiSummary['sisa'] }} <span>Hari</span></div>
+            <div class="portal-quota-sub">{{ $cutiSummary['is_exhausted'] ? 'Kuota habis' : 'Tersedia' }}</div>
           </div>
         </div>
 
@@ -77,10 +53,13 @@
         @endif
       @endif
 
-      <div class="card border-top border-success">
+      @php($workflowService = app(\App\Services\ApprovalWorkflowService::class))
+
+      {{-- Tampilan Desktop: Tabel Rapi --}}
+      <div class="card border-top border-success d-none d-md-block">
         <div class="card-body">
           <div class="table-responsive">
-            <table class="table table-striped table-sm align-middle" style="font-size: 12px;">
+            <table class="table table-striped table-sm align-middle mb-0" style="font-size: 12px;">
               <thead class="table-light">
                 <tr>
                   <th>Jenis {{ ucfirst($tipe) }}</th>
@@ -89,11 +68,10 @@
                   <th>Alasan / Keperluan</th>
                   <th>Dokumen PDF</th>
                   <th>Status</th>
-                  <th class="text-center" style="width: 96px;">Aksi</th>
+                  <th class="text-center" style="width: 120px;">Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                @php($workflowService = app(\App\Services\ApprovalWorkflowService::class))
                 @forelse ($items as $item)
                   @php(
                       $itemMilestones = $workflowService->buildMilestoneTimeline(
@@ -104,7 +82,7 @@
                   )
                   <tr>
                     <td class="fw-semibold">{{ $tipe === 'cuti' ? ($item->jenisCuti?->nama ?: '-') : ($item->jenisIzin?->nama ?: '-') }}</td>
-                    <td>{{ $item->tanggal_mulai?->format('d/m/Y') }} – {{ $item->tanggal_selesai?->format('d/m/Y') }}</td>
+                    <td class="text-nowrap">{{ $item->tanggal_mulai?->format('d/m/Y') }} – {{ $item->tanggal_selesai?->format('d/m/Y') }}</td>
                     @if ($tipe === 'cuti')<td class="text-center"><span class="badge bg-light text-dark border">{{ (int) ($item->lama_cuti ?? 0) }} hari</span></td>@endif
                     <td>{{ $tipe === 'cuti' ? ($item->keperluan ?: '-') : ($item->keterangan ?: '-') }}</td>
                     <td>
@@ -152,12 +130,62 @@
           </div>
         </div>
       </div>
+
+      {{-- Tampilan Mobile: Card List Profesional (Tanpa Horizontal Scroll Terpotong) --}}
+      <div class="d-md-none portal-mobile-list">
+        @forelse ($items as $item)
+          @php(
+              $itemMilestones = $workflowService->buildMilestoneTimeline(
+                  $item,
+                  $tipe === 'cuti' ? \App\Services\ApprovalWorkflowService::KODE_CUTI : \App\Services\ApprovalWorkflowService::KODE_IZIN,
+                  $pegawai?->nama,
+              )
+          )
+          @php($durasiMob = $tipe === 'cuti' ? ((int) ($item->lama_cuti ?? 0).' Hari Kerja') : ((int) ($item->lama_izin ?? 0).' Hari'))
+          @php($alasanMob = $tipe === 'cuti' ? ($item->keperluan ?: '-') : ($item->keterangan ?: '-'))
+          <div class="portal-mobile-card">
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+              <div>
+                <div class="fw-bold text-dark" style="font-size: 13.5px;">{{ $tipe === 'cuti' ? ($item->jenisCuti?->nama ?: '-') : ($item->jenisIzin?->nama ?: '-') }}</div>
+                <div class="text-muted" style="font-size: 11.5px;">
+                  <i class="bi bi-calendar3 me-1"></i>{{ $item->tanggal_mulai?->format('d/m/Y') }} – {{ $item->tanggal_selesai?->format('d/m/Y') }}
+                  <span class="ms-1 fw-semibold text-dark">({{ $durasiMob }})</span>
+                </div>
+              </div>
+              <span class="badge {{ $item->statusBadgeClass() }} flex-shrink-0" style="font-size: 10.5px;">{{ $item->statusLabel() }}</span>
+            </div>
+            <div class="portal-mobile-reason mb-2">{{ $alasanMob }}</div>
+            <div class="d-flex gap-2 pt-2 border-top">
+              <a href="{{ $tipe === 'cuti' ? route('surat.cuti.show', $item) : route('surat.izin.show', $item) }}"
+                 target="_blank"
+                 class="btn btn-outline-success btn-sm flex-fill">
+                <i class="bi bi-printer me-1"></i>Surat A4
+              </a>
+              <button type="button"
+                      class="btn btn-outline-primary btn-sm flex-fill btn-portal-milestone"
+                      data-jenis="{{ $tipe === 'cuti' ? ($item->jenisCuti?->nama ?: '-') : ($item->jenisIzin?->nama ?: '-') }}"
+                      data-tanggal="{{ $item->tanggal_mulai?->locale('id')->translatedFormat('d F Y') }} s.d. {{ $item->tanggal_selesai?->locale('id')->translatedFormat('d F Y') }}"
+                      data-durasi="{{ $tipe === 'cuti' ? ((int) ($item->lama_cuti ?? 0).' Hari Kerja') : ((int) ($item->lama_izin ?? 0).' Hari Kalender') }}"
+                      data-alasan="{{ $alasanMob }}"
+                      data-status="{{ $item->statusLabel() }}"
+                      data-milestones='@json($itemMilestones)'>
+                <i class="bi bi-eye me-1"></i>Detail &amp; Alur
+              </button>
+            </div>
+          </div>
+        @empty
+          <div class="portal-mobile-card text-center py-4 text-muted">
+            <i class="bi bi-inbox fs-3 d-block mb-1 opacity-50"></i>
+            <div class="small">Belum ada pengajuan {{ $tipe }}.</div>
+          </div>
+        @endforelse
+      </div>
     </div>
   </main>
 
   @if ($pegawai)
     <div class="modal fade" id="addPengajuanModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered modal-xl" id="addPengajuanModalDialog">
+      <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-sm-down" id="addPengajuanModalDialog">
         <div class="modal-content">
           <form id="portalDigitalPengajuanForm" action="{{ $tipe === 'cuti' ? route('portal.cuti.store') : route('portal.izin.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
@@ -382,6 +410,108 @@
     </div>
   </div>
 @endsection
+
+@push('style')
+  <style>
+    .portal-quota-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .portal-quota-item {
+      padding: 14px 18px;
+      border-right: 1px solid #e2e8f0;
+    }
+    .portal-quota-item:last-child {
+      border-right: 0;
+    }
+    .portal-quota-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+    }
+    .portal-quota-value {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .portal-quota-value span {
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .portal-quota-sub {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .portal-mobile-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .portal-mobile-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .portal-mobile-reason {
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.45;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    @media (max-width: 767.98px) {
+      .portal-cuti-header {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        text-align: left !important;
+        gap: 10px !important;
+      }
+      .portal-cuti-header-text {
+        text-align: left !important;
+      }
+      .portal-cuti-header-text .breadcrumb {
+        justify-content: flex-start !important;
+      }
+      .portal-cuti-header-cta,
+      .portal-cta-btn {
+        width: 100% !important;
+        padding-top: 9px;
+        padding-bottom: 9px;
+        font-weight: 600;
+        border-radius: 10px;
+      }
+      .portal-quota-item {
+        padding: 10px 8px;
+        text-align: center;
+      }
+      .portal-quota-label {
+        font-size: 9.5px;
+      }
+      .portal-quota-value {
+        font-size: 17px;
+      }
+      .portal-quota-value span {
+        font-size: 10.5px;
+      }
+      .portal-quota-sub {
+        font-size: 10px;
+      }
+    }
+  </style>
+@endpush
 
 @push('scripts')
   <script>
