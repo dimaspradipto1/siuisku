@@ -78,6 +78,13 @@ class PengajuanIzinDataTable extends DataTable
                     $buttons .= '<a href="'.e(route('portal.izin.dokumen', $pengajuan)).'" target="_blank" class="btn btn-sm btn-outline-danger btn-action-icon" title="Lihat Dokumen PDF">'
                         .'<i class="bi bi-file-earmark-pdf"></i></a>';
                 }
+                if (request()->user()?->isSuperAdmin()) {
+                    $buttons .= '<form action="'.e(route('pengajuan-izin.destroy', $pengajuan)).'" method="POST" class="d-inline" onsubmit="return confirm(\'Hapus permanen data permohonan izin ini?\')">'
+                        .csrf_field()
+                        .method_field('DELETE')
+                        .'<button type="submit" class="btn btn-sm btn-danger btn-action-icon" title="Hapus Permanen (Super Admin)"><i class="bi bi-trash"></i></button>'
+                        .'</form>';
+                }
                 $buttons .= '</div>';
 
                 return $buttons;

@@ -149,4 +149,30 @@ class PengajuanCutiController extends Controller
             ->route('pengajuan-cuti.index', $filters)
             ->with('success', "{$count} pengajuan cuti berhasil diproses menjadi {$statusLabel}.");
     }
+
+    public function destroy(\Illuminate\Http\Request $request, PengajuanCuti $pengajuanCuti): RedirectResponse
+    {
+        abort_unless($request->user()?->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat menghapus data pengajuan cuti.');
+
+        $pengajuanCuti->load(['pegawai', 'jenisCuti']);
+        $nama = $pengajuanCuti->pegawai?->nama ?: 'Pegawai';
+        $jenis = $pengajuanCuti->jenisCuti?->nama ?: 'Cuti';
+
+        $pengajuanCuti->approvalLogs()->delete();
+        $pengajuanCuti->delete();
+
+        \App\Services\HeaderNotificationService::invalidateCache();
+
+        ActivityLog::record(
+            Auth::user(),
+            'security',
+            'Menghapus Pengajuan Cuti (Super Admin)',
+            "Menghapus permanen pengajuan {$jenis} milik {$nama} ({$pengajuanCuti->lama_cuti} hari).",
+            'warning',
+        );
+
+        return redirect()
+            ->back()
+            ->with('success', "Pengajuan cuti ({$jenis} — {$nama}) berhasil dihapus permanen.");
+    }
 }

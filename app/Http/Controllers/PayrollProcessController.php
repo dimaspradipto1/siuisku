@@ -733,6 +733,25 @@ class PayrollProcessController extends Controller
         }
     }
 
+    public function destroyItem(Request $request, PayrollItem $item): RedirectResponse
+    {
+        abort_unless($request->user()?->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat menghapus item slip gaji.');
+
+        $nama = $item->nama_pegawai ?: 'Pegawai';
+        $periodeNama = $item->periode?->nama ?: '-';
+        $item->delete();
+
+        \App\Models\ActivityLog::record(
+            \Illuminate\Support\Facades\Auth::user(),
+            'security',
+            'Menghapus Item Payroll (Super Admin)',
+            "Menghapus permanen slip gaji {$nama} pada periode {$periodeNama}.",
+            'warning',
+        );
+
+        return back()->with('success', "Item slip gaji {$nama} berhasil dihapus permanen.");
+    }
+
     public function finalize(PeriodePayroll $periode): RedirectResponse
     {
         $this->payrollService->finalizePeriod($periode);

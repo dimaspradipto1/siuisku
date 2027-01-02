@@ -292,6 +292,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('export', 'export')->name('export');
         Route::post('import', 'import')->middleware('permission:kehadiran.update')->name('import');
+        Route::delete('hapus', 'destroy')->name('destroy');
     });
 
     Route::middleware('permission:kehadiran.view')->prefix('input-presensi')->name('input-presensi.')->controller(InputPresensiController::class)->group(function () {
@@ -341,6 +342,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->middleware('permission:cuti.create')->name('store');
         Route::post('review', 'review')->middleware('permission:cuti.approve')->name('review');
+        Route::delete('{pengajuanCuti}', 'destroy')->name('destroy');
     });
 
     Route::middleware('permission:cuti.view')->prefix('pengajuan-izin')->name('pengajuan-izin.')->controller(PengajuanIzinController::class)->group(function () {
@@ -348,6 +350,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
         Route::post('/', 'store')->middleware('permission:cuti.create')->name('store');
         Route::post('review', 'review')->middleware('permission:cuti.approve')->name('review');
         Route::post('cancel', 'cancel')->middleware('permission:cuti.create')->name('cancel');
+        Route::delete('{pengajuanIzin}', 'destroy')->name('destroy');
     });
 
     Route::middleware('permission:kehadiran.view')->prefix('rekap-kehadiran')->name('rekap-kehadiran.')->controller(RekapKehadiranController::class)->group(function () {
@@ -582,6 +585,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
             Route::post('periode', 'storePeriode')->middleware('permission:payroll.process')->name('periode.store');
             Route::post('{periode}/generate', 'generate')->middleware('permission:payroll.process')->name('generate');
             Route::put('item/{item}', 'updateItem')->middleware('permission:payroll.process')->name('item.update');
+            Route::delete('item/{item}', 'destroyItem')->name('item.destroy');
             Route::post('{periode}/finalize', 'finalize')->middleware('permission:payroll.approve')->name('finalize');
             Route::post('{periode}/unlock', 'unlock')->middleware('permission:payroll.approve')->name('unlock');
             Route::get('slip/{item}', 'slip')->name('slip');

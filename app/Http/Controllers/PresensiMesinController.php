@@ -112,4 +112,35 @@ class PresensiMesinController extends Controller
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
         );
     }
+
+    public function destroy(\Illuminate\Http\Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat menghapus log presensi mesin.');
+
+        if ($request->boolean('delete_all')) {
+            $deleted = PresensiMesin::query()->delete();
+            $desc = "Menghapus seluruh log presensi finger ({$deleted} baris).";
+        } else {
+            $validated = $request->validate([
+                'tanggal_mulai' => ['required', 'date'],
+                'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
+            ]);
+            $deleted = PresensiMesin::query()
+                ->whereBetween('tanggal_absensi', [$validated['tanggal_mulai'], $validated['tanggal_selesai']])
+                ->delete();
+            $desc = "Menghapus {$deleted} log presensi finger periode {$validated['tanggal_mulai']} s/d {$validated['tanggal_selesai']}.";
+        }
+
+        ActivityLog::record(
+            Auth::user(),
+            'security',
+            'Menghapus Log Presensi Finger (Super Admin)',
+            $desc,
+            'warning',
+        );
+
+        return redirect()
+            ->route('presensi-mesin.index')
+            ->with('success', $desc);
+    }
 }

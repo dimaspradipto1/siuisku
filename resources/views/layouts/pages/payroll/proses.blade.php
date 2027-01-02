@@ -143,6 +143,13 @@
                           @if (! $selectedPeriode->isLocked())
                             <button type="button" class="btn btn-warning btn-sm text-white btn-action-icon" data-bs-toggle="modal" data-bs-target="#adjItem{{ $it->id }}" title="Koreksi Insentif/Potongan"><i class="fa-solid fa-pen"></i></button>
                           @endif
+                          @if (Auth::user()?->isSuperAdmin())
+                            <form action="{{ route('proses-payroll.item.destroy', $it) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus permanen slip gaji {{ e($it->nama_pegawai) }}?')">
+                              @csrf
+                              @method('DELETE')
+                              <button type="submit" class="btn btn-danger btn-sm btn-action-icon" title="Hapus Permanen (Super Admin)"><i class="bi bi-trash"></i></button>
+                            </form>
+                          @endif
                         </div>
                       </td>
                     </tr>

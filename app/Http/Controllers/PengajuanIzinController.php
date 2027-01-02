@@ -164,6 +164,32 @@ class PengajuanIzinController extends Controller
             ->with('success', "{$count} permohonan izin berhasil dibatalkan.");
     }
 
+    public function destroy(\Illuminate\Http\Request $request, PengajuanIzin $pengajuanIzin): RedirectResponse
+    {
+        abort_unless($request->user()?->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat menghapus data permohonan izin.');
+
+        $pengajuanIzin->load(['pegawai', 'jenisIzin']);
+        $nama = $pengajuanIzin->pegawai?->nama ?: 'Pegawai';
+        $jenis = $pengajuanIzin->jenisIzin?->nama ?: 'Izin';
+
+        $pengajuanIzin->approvalLogs()->delete();
+        $pengajuanIzin->delete();
+
+        \App\Services\HeaderNotificationService::invalidateCache();
+
+        ActivityLog::record(
+            Auth::user(),
+            'security',
+            'Menghapus Permohonan Izin (Super Admin)',
+            "Menghapus permanen permohonan {$jenis} milik {$nama} ({$pengajuanIzin->lama_izin} hari).",
+            'warning',
+        );
+
+        return redirect()
+            ->back()
+            ->with('success', "Permohonan izin ({$jenis} — {$nama}) berhasil dihapus permanen.");
+    }
+
     /**
      * @param  array<string, mixed>  $validated
      * @return array<string, int|string>

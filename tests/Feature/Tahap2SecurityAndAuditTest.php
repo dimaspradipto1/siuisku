@@ -3,6 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityLog;
+use App\Models\JenisCuti;
+use App\Models\JenisIzin;
+use App\Models\PayrollItem;
+use App\Models\Pegawai;
+use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
+use App\Models\PeriodeCuti;
+use App\Models\PeriodePayroll;
+use App\Models\PresensiMesin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
@@ -97,5 +106,95 @@ class Tahap2SecurityAndAuditTest extends TestCase
             ->assertSee('Akun Password Default')
             ->assertSee('Status Storage Symlink')
             ->assertSee('Alert Keamanan (24 Jam)');
+    }
+
+    public function test_super_admin_can_delete_cuti_izin_presensi_mesin_and_payroll_item_while_staff_is_forbidden(): void
+    {
+        $superAdmin = User::factory()->create([
+            'username' => 'superadmin_del_'.uniqid(),
+            'roles' => 'superadmin',
+        ]);
+        $staff = User::factory()->create([
+            'username' => 'staff_del_'.uniqid(),
+            'roles' => 'staff',
+        ]);
+        $pegawai = Pegawai::create([
+            'user_id' => $staff->id,
+            'nama' => 'Pegawai Uji Hapus',
+            'nip' => '1122334455',
+            'email' => $staff->email,
+        ]);
+
+        $periodeCuti = PeriodeCuti::create([
+            'kode' => '2027-DEL',
+            'nama' => 'Periode Cuti 2027',
+            'tanggal_mulai' => '2027-01-01',
+            'tanggal_selesai' => '2027-12-31',
+        ]);
+        $jenisCuti = JenisCuti::create(['kode' => 'TDEL', 'nama' => 'Tahunan', 'standar_cuti' => 12]);
+        $cuti = PengajuanCuti::create([
+            'pegawai_id' => $pegawai->id,
+            'periode_cuti_id' => $periodeCuti->id,
+            'jenis_cuti_id' => $jenisCuti->id,
+            'tanggal_mulai' => '2027-02-01',
+            'tanggal_selesai' => '2027-02-02',
+            'lama_cuti' => 2,
+            'keperluan' => 'Tes hapus',
+            'status' => PengajuanCuti::STATUS_DISETUJUI,
+        ]);
+
+        $jenisIzin = JenisIzin::create(['kode' => 'IDEL', 'nama' => 'Izin Khusus', 'potong_cuti' => false]);
+        $izin = PengajuanIzin::create([
+            'pegawai_id' => $pegawai->id,
+            'jenis_izin_id' => $jenisIzin->id,
+            'tanggal_mulai' => '2027-03-01',
+            'tanggal_selesai' => '2027-03-01',
+            'lama_izin' => 1,
+            'keterangan' => 'Tes hapus izin',
+            'status' => PengajuanIzin::STATUS_DISETUJUI,
+        ]);
+
+        $periodePayroll = PeriodePayroll::create([
+            'kode' => '2027-02',
+            'bulan' => 2,
+            'tahun' => 2027,
+            'nama' => 'Payroll Feb 2027',
+            'tanggal_mulai' => '2027-01-25',
+            'tanggal_selesai' => '2027-02-25',
+            'status' => 'final',
+        ]);
+        $payrollItem = PayrollItem::create([
+            'periode_payroll_id' => $periodePayroll->id,
+            'pegawai_id' => $pegawai->id,
+            'nip' => '1122334455',
+            'nama_pegawai' => 'Pegawai Uji Hapus',
+            'take_home_pay' => 5000000,
+        ]);
+
+        $mesin = PresensiMesin::create([
+            'finger_id' => '999',
+            'nama_pegawai' => 'Pegawai Uji Hapus',
+            'tanggal_absensi' => '2027-02-10',
+            'jam_absensi' => '08:00:00',
+            'source_hash' => sha1('999|2027-02-10|08:00:00'),
+        ]);
+
+        // Non-superadmin dilarang menghapus
+        $this->actingAs($staff)->delete(route('pengajuan-cuti.destroy', $cuti))->assertForbidden();
+        $this->actingAs($staff)->delete(route('pengajuan-izin.destroy', $izin))->assertForbidden();
+
+        // Super Admin dapat menghapus semua data tersebut
+        $this->actingAs($superAdmin)->delete(route('pengajuan-cuti.destroy', $cuti))->assertRedirect();
+        $this->actingAs($superAdmin)->delete(route('pengajuan-izin.destroy', $izin))->assertRedirect();
+        $this->actingAs($superAdmin)->delete(route('proses-payroll.item.destroy', $payrollItem))->assertRedirect();
+        $this->actingAs($superAdmin)->delete(route('presensi-mesin.destroy'), [
+            'tanggal_mulai' => '2027-02-01',
+            'tanggal_selesai' => '2027-02-28',
+        ])->assertRedirect();
+
+        $this->assertDatabaseMissing('pengajuan_cutis', ['id' => $cuti->id]);
+        $this->assertDatabaseMissing('pengajuan_izins', ['id' => $izin->id]);
+        $this->assertDatabaseMissing('payroll_items', ['id' => $payrollItem->id]);
+        $this->assertDatabaseMissing('presensi_mesins', ['id' => $mesin->id]);
     }
 }

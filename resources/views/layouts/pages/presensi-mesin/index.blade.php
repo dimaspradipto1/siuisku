@@ -115,6 +115,41 @@
             </div>
           </div>
         </div>
+
+        @if (auth()->user()?->isSuperAdmin())
+          <div class="col-12">
+            <div class="card border-danger-subtle">
+              <div class="card-header bg-danger-subtle text-danger-emphasis">
+                <h6 class="card-title mb-0 fw-bold"><i class="bi bi-trash me-1"></i> Hapus Log Presensi Finger (Super Admin)</h6>
+              </div>
+              <div class="card-body">
+                <form action="{{ route('presensi-mesin.destroy') }}" method="POST" class="row g-2 align-items-end" onsubmit="return confirm('Hapus permanen log presensi finger sesuai pilihan ini?')">
+                  @csrf
+                  @method('DELETE')
+                  <div class="col-md-3">
+                    <label class="form-label small">Tanggal Mulai</label>
+                    <input type="date" name="tanggal_mulai" class="form-control form-control-sm" value="{{ now()->startOfMonth()->format('Y-m-d') }}">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small">Tanggal Selesai</label>
+                    <input type="date" name="tanggal_selesai" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}">
+                  </div>
+                  <div class="col-md-3">
+                    <div class="form-check mb-1">
+                      <input class="form-check-input" type="checkbox" id="deleteAllFinger" name="delete_all" value="1">
+                      <label class="form-check-label small text-danger fw-semibold" for="deleteAllFinger">Hapus Semua Log</label>
+                    </div>
+                  </div>
+                  <div class="col-md-3 text-md-end">
+                    <button type="submit" class="btn btn-danger btn-sm w-100">
+                      <i class="bi bi-trash me-1"></i> Hapus Log Presensi
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        @endif
       </div>
     </div>
   </main>
