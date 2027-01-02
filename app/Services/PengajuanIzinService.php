@@ -206,11 +206,19 @@ class PengajuanIzinService
             return null;
         }
         $trimmed = trim($data);
-        if ($trimmed === '' || ! str_starts_with($trimmed, 'data:image/png;base64,')) {
+        if ($trimmed === '' || strlen($trimmed) > 500000) {
             return null;
         }
 
-        return strlen($trimmed) <= 500000 ? $trimmed : null;
+        if (str_starts_with($trimmed, 'data:image/png;base64,')) {
+            return $trimmed;
+        }
+
+        if (str_starts_with($trimmed, 'iVBORw0KGgo') && preg_match('/^[A-Za-z0-9+\/=]+$/', $trimmed) === 1) {
+            return 'data:image/png;base64,'.$trimmed;
+        }
+
+        return null;
     }
 
     /**

@@ -750,8 +750,12 @@ class PortalPegawaiController extends Controller
             'dokumen.max' => 'Ukuran dokumen PDF maksimal 10 MB.',
         ]);
 
-        if (! empty($validated['save_signature']) && str_starts_with((string) $validated['ttd_pemohon'], 'data:image/png;base64,')) {
-            $request->user()->forceFill(['digital_signature' => $validated['ttd_pemohon']])->save();
+        $rawSig = trim((string) $validated['ttd_pemohon']);
+        $normalizedSig = str_starts_with($rawSig, 'data:image/png;base64,')
+            ? $rawSig
+            : (str_starts_with($rawSig, 'iVBORw0KGgo') ? 'data:image/png;base64,'.$rawSig : null);
+        if (! empty($validated['save_signature']) && $normalizedSig !== null) {
+            $request->user()->forceFill(['digital_signature' => $normalizedSig])->save();
         }
         if (empty($pegawai->no_hp_utama) && ! empty($validated['no_hp_selama'])) {
             $pegawai->update(['no_hp_utama' => trim((string) $validated['no_hp_selama'])]);
@@ -890,8 +894,12 @@ class PortalPegawaiController extends Controller
             'dokumen.max' => 'Ukuran dokumen PDF maksimal 10 MB.',
         ]);
 
-        if (! empty($validated['save_signature']) && str_starts_with((string) $validated['ttd_pemohon'], 'data:image/png;base64,')) {
-            $request->user()->forceFill(['digital_signature' => $validated['ttd_pemohon']])->save();
+        $rawSig = trim((string) $validated['ttd_pemohon']);
+        $normalizedSig = str_starts_with($rawSig, 'data:image/png;base64,')
+            ? $rawSig
+            : (str_starts_with($rawSig, 'iVBORw0KGgo') ? 'data:image/png;base64,'.$rawSig : null);
+        if (! empty($validated['save_signature']) && $normalizedSig !== null) {
+            $request->user()->forceFill(['digital_signature' => $normalizedSig])->save();
         }
         if (empty($pegawai->no_hp_utama) && ! empty($validated['no_hp_selama'])) {
             $pegawai->update(['no_hp_utama' => trim((string) $validated['no_hp_selama'])]);

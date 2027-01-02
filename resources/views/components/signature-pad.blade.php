@@ -104,11 +104,23 @@
             return { x: e.clientX - rect.left, y: e.clientY - rect.top };
           }
 
+          function exportCompactBase64() {
+            const targetW = 420;
+            const targetH = Math.max(100, Math.round((canvas.height / Math.max(canvas.width, 1)) * targetW));
+            const off = document.createElement('canvas');
+            off.width = targetW;
+            off.height = targetH;
+            const octx = off.getContext('2d');
+            octx.drawImage(canvas, 0, 0, targetW, targetH);
+            const dataUrl = off.toDataURL('image/png');
+            return dataUrl.replace(/^data:image\/png;base64,/, '');
+          }
+
           function markSigned() {
             hasStroke = true;
             if (placeholder) placeholder.classList.add('d-none');
             if (errorEl) errorEl.classList.add('d-none');
-            input.value = canvas.toDataURL('image/png');
+            input.value = exportCompactBase64();
           }
 
           function clearPad() {
@@ -146,7 +158,7 @@
             drawing = false;
             lastPt = null;
             if (hasStroke) {
-              input.value = canvas.toDataURL('image/png');
+              input.value = exportCompactBase64();
             }
           };
           canvas.addEventListener('pointerup', endDraw);
@@ -169,9 +181,9 @@
               hasStroke = true;
               if (placeholder) placeholder.classList.add('d-none');
               if (errorEl) errorEl.classList.add('d-none');
-              input.value = saved;
+              input.value = saved.replace(/^data:image\/png;base64,/, '');
             };
-            img.src = saved;
+            img.src = saved.startsWith('data:image/') ? saved : ('data:image/png;base64,' + saved);
           });
 
           // Resize saat modal tempat canvas berada terbuka

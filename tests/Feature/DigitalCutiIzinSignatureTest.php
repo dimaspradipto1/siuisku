@@ -61,7 +61,7 @@ class DigitalCutiIzinSignatureTest extends TestCase
                 'no_hp_selama' => '082283736481',
                 'pengganti_pegawai_id' => $penggantiPegawai->id,
                 'pengganti_jabatan' => 'Divisi Pengembangan Aplikasi',
-                'ttd_pemohon' => self::FAKE_SIG,
+                'ttd_pemohon' => str_replace('data:image/png;base64,', '', self::FAKE_SIG),
                 'save_signature' => 1,
             ])
             ->assertRedirect(route('portal.cuti'));
