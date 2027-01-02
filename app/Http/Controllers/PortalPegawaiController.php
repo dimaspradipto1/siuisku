@@ -698,6 +698,7 @@ class PortalPegawaiController extends Controller
         PengajuanCutiService $pengajuanCutiService,
         \App\Services\JatahCutiAutoSyncService $autoSyncService,
     ): View {
+        \App\Services\HeaderNotificationService::markPortalSeen($request->user(), 'cuti');
         $autoSyncService->syncCurrentYear();
         $pegawai = $this->resolvePegawai($request);
         $items = collect();
@@ -851,6 +852,7 @@ class PortalPegawaiController extends Controller
 
     public function izin(Request $request): View
     {
+        \App\Services\HeaderNotificationService::markPortalSeen($request->user(), 'izin');
         $pegawai = $this->resolvePegawai($request);
         $items = collect();
         $jenisIzins = Schema::hasTable('jenis_izins') ? JenisIzin::query()->orderBy('nama')->get() : collect();

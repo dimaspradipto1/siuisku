@@ -94,17 +94,34 @@ class HeaderNotificationService
 
         $ownPegawaiId = $user->pegawai?->id;
         if ($ownPegawaiId) {
+            $cutiSeenRaw = session('portal_cuti_seen_at') ?? \Illuminate\Support\Facades\Cache::get("notif_seen:portal_cuti:{$user->id}");
+            $cutiSeenAt = $cutiSeenRaw ? Carbon::parse($cutiSeenRaw) : null;
             if (Schema::hasTable('pengajuan_cutis')) {
-                $counts['portal_cuti'] = PengajuanCuti::query()
-                    ->where('pegawai_id', $ownPegawaiId)
-                    ->where('status', PengajuanCuti::STATUS_DIAJUKAN)
-                    ->count();
+                $q = PengajuanCuti::query()->where('pegawai_id', $ownPegawaiId);
+                if ($cutiSeenAt !== null) {
+                    $q->where('updated_at', '>', $cutiSeenAt);
+                } else {
+                    $q->where(function (Builder $sub): void {
+                        $sub->where('status', PengajuanCuti::STATUS_DIAJUKAN)
+                            ->orWhere('updated_at', '>=', now()->subDays(7));
+                    });
+                }
+                $counts['portal_cuti'] = $q->count();
             }
+
+            $izinSeenRaw = session('portal_izin_seen_at') ?? \Illuminate\Support\Facades\Cache::get("notif_seen:portal_izin:{$user->id}");
+            $izinSeenAt = $izinSeenRaw ? Carbon::parse($izinSeenRaw) : null;
             if (Schema::hasTable('pengajuan_izins')) {
-                $counts['portal_izin'] = PengajuanIzin::query()
-                    ->where('pegawai_id', $ownPegawaiId)
-                    ->where('status', PengajuanIzin::STATUS_DIAJUKAN)
-                    ->count();
+                $q = PengajuanIzin::query()->where('pegawai_id', $ownPegawaiId);
+                if ($izinSeenAt !== null) {
+                    $q->where('updated_at', '>', $izinSeenAt);
+                } else {
+                    $q->where(function (Builder $sub): void {
+                        $sub->where('status', PengajuanIzin::STATUS_DIAJUKAN)
+                            ->orWhere('updated_at', '>=', now()->subDays(7));
+                    });
+                }
+                $counts['portal_izin'] = $q->count();
             }
         }
 
@@ -112,6 +129,16 @@ class HeaderNotificationService
         $counts['portal_total'] = $counts['portal_cuti'] + $counts['portal_izin'];
 
         return $counts;
+    }
+
+    public static function markPortalSeen(?User $user, string $tipe): void
+    {
+        if (! $user || ! in_array($tipe, ['cuti', 'izin'], true)) {
+            return;
+        }
+        $now = now()->addSecond()->toIso8601String();
+        session()->put("portal_{$tipe}_seen_at", $now);
+        \Illuminate\Support\Facades\Cache::forever("notif_seen:portal_{$tipe}:{$user->id}", $now);
     }
 
     /**
