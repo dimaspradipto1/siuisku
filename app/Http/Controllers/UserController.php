@@ -106,6 +106,61 @@ class UserController extends Controller
             ->with('success', 'User baru berhasil ditambahkan.');
     }
 
+    public function bulkResetPassword(Request $request)
+    {
+        abort_unless($request->user()?->hasPermission('users.update') || $request->user()?->isSuperAdmin(), 403);
+
+        $validated = $request->validate([
+            'selected_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'selected_ids.*' => ['required', 'integer', 'distinct', 'exists:users,id'],
+            'new_password' => ['nullable', 'string', 'min:6', 'max:100'],
+        ], [
+            'selected_ids.required' => 'Pilih minimal satu pengguna yang ingin direset password-nya.',
+            'new_password.min' => 'Password baru minimal 6 karakter (atau kosongkan untuk default: password).',
+        ]);
+
+        $newPassword = filled($validated['new_password'] ?? null)
+            ? (string) $validated['new_password']
+            : 'password';
+        $isDefault = ! filled($validated['new_password'] ?? null);
+
+        $users = User::query()
+            ->whereIn('id', array_map('intval', $validated['selected_ids']))
+            ->get();
+
+        $updatedNames = [];
+        foreach ($users as $target) {
+            // Lindungi akun superadmin agar tidak direset oleh non-superadmin
+            if (strtolower((string) $target->username) === 'superadmin' && ! $request->user()?->isSuperAdmin()) {
+                continue;
+            }
+            $target->password = $newPassword;
+            $target->save();
+            $updatedNames[] = $target->username;
+        }
+
+        $count = count($updatedNames);
+        if ($count === 0) {
+            return redirect()
+                ->route('users.index')
+                ->with('error', 'Tidak ada pengguna yang dapat direset password-nya.');
+        }
+
+        ActivityLog::record(
+            Auth::user(),
+            'security',
+            'Reset password massal pengguna',
+            "Mereset password untuk {$count} pengguna (".implode(', ', array_slice($updatedNames, 0, 10)).($count > 10 ? ', ...' : '').').',
+            'warning',
+        );
+
+        $pwdInfo = $isDefault ? 'password default (password)' : 'password baru yang ditentukan';
+
+        return redirect()
+            ->route('users.index')
+            ->with('success', "Password {$count} pengguna terpilih berhasil direset ke {$pwdInfo}.");
+    }
+
     public function avatar(User $user): BinaryFileResponse
     {
         abort_unless(filled($user->photo) && Storage::disk('public')->exists($user->photo), 404);

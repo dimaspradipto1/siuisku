@@ -22,6 +22,9 @@ class UsersDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
             ->addIndexColumn()
+            ->addColumn('select', function (User $user): string {
+                return '<input type="checkbox" class="form-check-input user-select-cb" value="'.$user->id.'" aria-label="Pilih '.e($user->name).'">';
+            })
             ->editColumn('name', function (User $user) {
                 $url = route('users.show', $user->id);
 
@@ -84,7 +87,7 @@ class UsersDataTable extends DataTable
                     </div>
                 ';
             })
-            ->rawColumns(['name', 'username', 'roles', 'action'])
+            ->rawColumns(['select', 'name', 'username', 'roles', 'action'])
             ->setRowId('id');
     }
 
@@ -125,7 +128,7 @@ class UsersDataTable extends DataTable
             ->addTableClass('table table-hover align-middle w-100 mb-0')
             ->columns($this->getColumns())
             ->minifiedAjax($ajaxUrl)
-            ->orderBy(1, 'asc')
+            ->orderBy(2, 'asc')
             ->parameters([
                 'responsive' => true,
                 'autoWidth' => false,
@@ -145,6 +148,14 @@ class UsersDataTable extends DataTable
     public function getColumns(): array
     {
         return [
+            Column::computed('select')
+                ->title('<input type="checkbox" class="form-check-input" id="selectAllUsers" title="Pilih semua pengguna di halaman ini">')
+                ->addClass('text-center')
+                ->width('3%')
+                ->orderable(false)
+                ->searchable(false)
+                ->exportable(false)
+                ->printable(false),
             Column::make('DT_RowIndex')
                 ->title('No')
                 ->addClass('text-center')

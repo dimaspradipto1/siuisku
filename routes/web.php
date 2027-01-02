@@ -149,6 +149,7 @@ Route::middleware(['auth', 'checkrole'])->group(function () {
     Route::get('users/{user}/avatar', [UserController::class, 'avatar'])->name('users.avatar');
 
     Route::middleware('permission:users.view')->group(function () {
+        Route::post('users/bulk-reset-password', [UserController::class, 'bulkResetPassword'])->name('users.bulk-reset-password');
         Route::resource('users', UserController::class);
     });
 

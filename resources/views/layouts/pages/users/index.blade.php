@@ -90,7 +90,10 @@
                             </div>
                         </div>
 
-                        <div class="users-toolbar-right">
+                        <div class="users-toolbar-right d-flex flex-wrap align-items-center gap-2">
+                            <button type="button" id="btnBulkResetPassword" class="btn btn-outline-warning btn-sm fw-semibold" disabled>
+                                <i class="bi bi-key me-1"></i>Reset Password (<span id="selectedUsersCount">0</span>)
+                            </button>
                             <div class="dropdown">
                                 @php
                                     $activeRoleFilter = $roles->firstWhere('id', (int) $selectedRoleId);
@@ -206,6 +209,43 @@
                         </div>
                     </div>
                 </div>
+
+    <!-- Modal Bulk Reset Password -->
+    <div class="modal fade" id="bulkResetPasswordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="bulkResetPasswordForm" action="{{ route('users.bulk-reset-password') }}" method="POST">
+                    @csrf
+                    <div id="bulkResetPasswordIds"></div>
+                    <div class="modal-header py-3">
+                        <div>
+                            <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #b45309;">Keamanan Akun</div>
+                            <h5 class="modal-title mb-0 fw-bold">Reset Password (<span id="modalResetCount">0</span> Pengguna Terpilih)</h5>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-2">
+                            <label for="bulkNewPasswordInput" class="form-label small fw-semibold">Password Baru <small class="text-muted fw-normal">(opsional, min. 6 karakter)</small></label>
+                            <div class="input-group input-group-sm">
+                                <input type="password" id="bulkNewPasswordInput" name="new_password" class="form-control" minlength="6" maxlength="100" placeholder="Kosongkan untuk reset ke default: password" autocomplete="new-password">
+                                <button type="button" class="btn btn-outline-secondary" id="toggleBulkPwdBtn" title="Tampilkan / Sembunyikan Password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="form-text" style="font-size: 11.5px;">Jika dikosongkan, password seluruh akun terpilih akan direset menjadi <code>password</code>.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer py-2">
+                        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-warning btn-sm text-white fw-semibold px-3">
+                            <i class="bi bi-key-fill me-1"></i>Reset Password Sekarang
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('style')
@@ -234,4 +274,74 @@
     @else
         {!! $dataTable->scripts() !!}
     @endif
+    <script>
+        (function () {
+            const selectedIds = new Set();
+            const btnReset = document.getElementById('btnBulkResetPassword');
+            const countEl = document.getElementById('selectedUsersCount');
+            const modalEl = document.getElementById('bulkResetPasswordModal');
+            const modalCountEl = document.getElementById('modalResetCount');
+            const idsWrap = document.getElementById('bulkResetPasswordIds');
+
+            function syncUi() {
+                const count = selectedIds.size;
+                if (countEl) countEl.textContent = String(count);
+                if (btnReset) btnReset.disabled = count === 0;
+
+                const rowCbs = Array.from(document.querySelectorAll('#users-table tbody .user-select-cb'));
+                rowCbs.forEach((cb) => {
+                    cb.checked = selectedIds.has(cb.value);
+                });
+                const checkedInPage = rowCbs.filter((cb) => cb.checked).length;
+                document.querySelectorAll('#selectAllUsers').forEach((master) => {
+                    master.checked = rowCbs.length > 0 && checkedInPage === rowCbs.length;
+                    master.indeterminate = checkedInPage > 0 && checkedInPage < rowCbs.length;
+                });
+            }
+
+            document.addEventListener('change', function (e) {
+                const target = e.target;
+                if (!(target instanceof HTMLInputElement)) return;
+
+                if (target.id === 'selectAllUsers') {
+                    const isChecked = target.checked;
+                    document.querySelectorAll('#users-table tbody .user-select-cb').forEach((cb) => {
+                        if (isChecked) selectedIds.add(cb.value);
+                        else selectedIds.delete(cb.value);
+                    });
+                    syncUi();
+                } else if (target.classList.contains('user-select-cb')) {
+                    if (target.checked) selectedIds.add(target.value);
+                    else selectedIds.delete(target.value);
+                    syncUi();
+                }
+            });
+
+            if (window.jQuery) {
+                window.jQuery('#users-table').on('draw.dt', syncUi);
+            }
+
+            btnReset?.addEventListener('click', function () {
+                if (selectedIds.size === 0 || !modalEl || !idsWrap) return;
+                idsWrap.replaceChildren();
+                selectedIds.forEach((id) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'selected_ids[]';
+                    input.value = id;
+                    idsWrap.appendChild(input);
+                });
+                if (modalCountEl) modalCountEl.textContent = String(selectedIds.size);
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            });
+
+            document.getElementById('toggleBulkPwdBtn')?.addEventListener('click', function () {
+                const pwd = document.getElementById('bulkNewPasswordInput');
+                if (!pwd) return;
+                const isPwd = pwd.type === 'password';
+                pwd.type = isPwd ? 'text' : 'password';
+                this.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+            });
+        })();
+    </script>
 @endpush
