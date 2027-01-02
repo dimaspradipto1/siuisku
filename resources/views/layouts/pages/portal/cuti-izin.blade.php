@@ -269,7 +269,7 @@
                     </div>
                   </div>
 
-                  <div class="mb-0">
+                  <div class="mb-0 d-none">
                     <label class="form-label small fw-semibold">Dokumen Pendukung (PDF) <small class="text-muted fw-normal">(opsional, maks. 10 MB)</small></label>
                     <input type="file" id="dokumenPdfInput" name="dokumen" accept=".pdf,application/pdf" class="form-control form-control-sm">
                     <div id="dokumenPdfError" class="text-danger small mt-1 d-none"></div>
